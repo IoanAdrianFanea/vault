@@ -42,3 +42,8 @@ The repo-wide rules are in `../CLAUDE.md`.
 - New environment variables are declared and validated in `src/config/env.validation.ts`, and added to `.env.example` and the tables in `README.md` and `docs/deploy.md`.
 - Schema changes: edit `prisma/schema.prisma`, then `npx prisma migrate dev --name <descriptive_name>`. Never edit an existing migration.
 - New columns on existing tables must be nullable or have a default, because production already has data.
+
+## Tests
+
+- Unit tests sit next to the code as `*.spec.ts` (`npm test`). End-to-end tests live in `test/` as `*.e2e-spec.ts` (`npm run test:e2e`) and start the real app with `createTestApp()` from `test/e2e-app.ts`: a temporary SQLite database built from the migrations, temporary file storage and stubbed email. Don't mock Prisma in e2e tests.
+- Keep test files independent so Jest can run them in parallel. Each e2e file starts its own app and database with `createTestApp()` and never relies on another file's data or on files running in a particular order. Within one file, tests may share setup and run in order.
