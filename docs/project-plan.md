@@ -27,7 +27,7 @@ Project-scoped visibility replaced an earlier company-wide model. It is implemen
 
 **Phase 4: project archive and storage structure.** Admins archive a project into a verified zip with a manifest, download it, restore it, or delete it through the recycle bin. Storage uses a per-project layout (`active/`, `archived/`, `deleted/`), large files are gzipped when it saves enough space, and `npm run storage:migrate` moved legacy files to the new layout.
 
-**UI redesign.** A spreadsheet-style design system: role-based Tailwind tokens, a shared component library in `client/src/components/ui/`, a new app shell, and restyled documents, search, upload, jobs, sign-in and admin screens. The rules are in `.github/copilot-instructions.md`.
+**UI redesign.** A spreadsheet-style design system: role-based Tailwind tokens, a shared component library in `client/src/components/ui/`, a new app shell, and restyled documents, search, upload, jobs, sign-in and admin screens. The rules are in `CLAUDE.md`.
 
 **Phase 4.5: pilot readiness.**
 
