@@ -28,7 +28,6 @@ A multi-user web app for uploading, organising, searching and retrieving project
 client/   React app (src/api, components, hooks, pages, utils)
 server/   NestJS API, Prisma schema and migrations
 docs/     Project plan, backlog and deployment guide
-spdd/     SPDD analysis, prompt and requirement records
 ```
 
 ## Running locally
