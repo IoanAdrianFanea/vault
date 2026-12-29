@@ -32,7 +32,7 @@ docs/     Project plan, backlog and deployment guide
 
 ## Running locally
 
-Requires Node.js 20 (see `.nvmrc`) and npm.
+Requires Node.js 24 (see `.nvmrc`) and npm.
 
 ### Server
 

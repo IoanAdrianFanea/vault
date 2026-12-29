@@ -63,7 +63,7 @@
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
     "@types/multer": "^2.0.0",
-    "@types/node": "^22.10.7",
+    "@types/node": "^24.19.5",
     "@types/nodemailer": "^8.0.1",
     "@types/supertest": "^6.0.2",
     "@types/yauzl": "^3.4.0",
@@ -102,10 +102,10 @@
   },
   "allowScripts": {
     "@nestjs/core@11.1.14": true,
-    "@prisma/engines@7.4.2": true,
     "argon2@0.44.0": true,
     "better-sqlite3@12.6.2": true,
-    "prisma@7.4.2": true,
-    "unrs-resolver@1.11.1": true
+    "unrs-resolver@1.11.1": true,
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true
   }
 }
