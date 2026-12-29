@@ -1,0 +1,74 @@
+name: Release
+
+# Releases a branch to production: runs CI on the branch, then merges the
+# commit that passed into main. Render deploys main.
+# Start it from the Actions tab: Release > Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to release into main
+        type: choice
+        options: [testing]
+        default: testing
+
+permissions:
+  contents: read
+
+# One release at a time. A second one waits instead of cancelling the first.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: Find the commit to release
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      # Fixes the commit now, so commits pushed to the branch during the run
+      # are not released without being checked.
+      - id: sha
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$BRANCH" --jq .sha)
+          echo "Releasing $BRANCH at $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  ci:
+    name: CI
+    needs: resolve
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.resolve.outputs.sha }}
+
+  merge:
+    name: Merge into main
+    needs: [resolve, ci]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - env:
+          BRANCH: ${{ inputs.branch }}
+          SHA: ${{ needs.resolve.outputs.sha }}
+        run: |
+          if git merge-base --is-ancestor "$SHA" HEAD; then
+            echo "::notice::main already has $BRANCH at ${SHA:0:7}. Nothing to release."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git merge --no-ff "$SHA" -m "Release $BRANCH (${SHA:0:7})"; then
+            echo "::error::$BRANCH does not merge cleanly into main. Nothing was pushed."
+            exit 1
+          fi
+          git push origin HEAD:main
+          echo "::notice::Released $BRANCH at ${SHA:0:7} into main."
