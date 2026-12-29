@@ -14,6 +14,7 @@ import {
   BadRequestException,
   ForbiddenException,
   ConflictException,
+  type OnApplicationBootstrap,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ExtractionService } from './extraction.service';
@@ -32,7 +33,14 @@ import {
   LIVE_PROJECT_WHERE,
   WRITABLE_PROJECT_WHERE,
 } from '../projects/project-visibility';
-import { deletedDocumentKey, storageFileName } from '../storage/storage-keys';
+import {
+  activeDocumentKey,
+  COMPRESSED_SUFFIX,
+  deletedDocumentKey,
+  documentFileName,
+  extensionForMimeType,
+  storageFileName,
+} from '../storage/storage-keys';
 import {
   buildCustomFilterWhereClauses,
   parseQueryCustomFilters,
@@ -44,10 +52,12 @@ import {
 // Shown on documents whose file is stored but whose text couldn't be read.
 export const UNREADABLE_PDF_MESSAGE = "Couldn't read text from this file.";
 export const UNREADABLE_IMAGE_MESSAGE = "Couldn't read text from this image.";
+export const INTERRUPTED_MESSAGE =
+  'Text reading was interrupted by a restart. You can still open and download this file.';
 
 // Documents business logic
 @Injectable()
-export class DocumentsService {
+export class DocumentsService implements OnApplicationBootstrap {
   private readonly logger = new Logger(DocumentsService.name);
 
   constructor(
@@ -55,6 +65,58 @@ export class DocumentsService {
     private readonly extractionService: ExtractionService,
     @Inject(BLOB_STORE) private readonly blobStore: BlobStore,
   ) {}
+
+  /**
+   * Uploads are processed inside their request, so at start-up none can still
+   * be running: any document left on UPLOADED or PROCESSING was cut off by a
+   * restart. Those with a stored file are marked FAILED and keep the file.
+   * Leftover rows without a recorded file are removed, together with a file
+   * saved just before the restart but not yet recorded. The API runs as a
+   * single instance, so this can't touch another instance's uploads.
+   */
+  async onApplicationBootstrap(): Promise<void> {
+    const interrupted = await this.prisma.document.findMany({
+      where: {
+        status: { in: [DocumentStatus.UPLOADED, DocumentStatus.PROCESSING] },
+      },
+      select: { id: true, projectId: true, mimeType: true, storageKey: true },
+    });
+    if (interrupted.length === 0) return;
+
+    const withFile = interrupted.filter((doc) => doc.storageKey !== '');
+    const withoutFile = interrupted.filter((doc) => doc.storageKey === '');
+
+    if (withFile.length > 0) {
+      await this.prisma.document.updateMany({
+        where: { id: { in: withFile.map((doc) => doc.id) } },
+        data: {
+          status: DocumentStatus.FAILED,
+          errorMessage: INTERRUPTED_MESSAGE,
+        },
+      });
+      this.logger.warn(
+        `Marked ${withFile.length} document(s) interrupted by a restart as FAILED; their files are kept.`,
+      );
+    }
+
+    for (const doc of withoutFile) {
+      const fileKey = activeDocumentKey(
+        doc.projectId,
+        documentFileName(doc.id, extensionForMimeType(doc.mimeType)),
+      );
+      await this.discardFailedUpload(doc.id, fileKey);
+      await this.blobStore
+        .deleteFile(fileKey + COMPRESSED_SUFFIX)
+        .catch((error: unknown) => {
+          this.logger.error(
+            `Couldn't remove the file of failed upload ${doc.id}: ${String(error)}`,
+          );
+        });
+      this.logger.warn(
+        `Removed document ${doc.id}: its upload was interrupted before the file was stored.`,
+      );
+    }
+  }
 
   /**
    * Upload and process a document
