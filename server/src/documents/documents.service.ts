@@ -41,6 +41,10 @@ import {
   validateFilterValues,
 } from './filter-values.util';
 
+// Shown on documents whose file is stored but whose text couldn't be read.
+export const UNREADABLE_PDF_MESSAGE = "Couldn't read text from this file.";
+export const UNREADABLE_IMAGE_MESSAGE = "Couldn't read text from this image.";
+
 // Documents business logic
 @Injectable()
 export class DocumentsService {
@@ -166,73 +170,10 @@ export class DocumentsService {
         );
       }
 
-      if (file.mimetype === 'application/pdf') {
-        // Set status to processing
-        await this.prisma.document.update({
-          where: { id: document.id },
-          data: { status: DocumentStatus.PROCESSING },
-        });
-
-        // Extract text from PDF
-        const { text: extractedText, pageCount } =
-          await this.extractionService.extractTextFromPdfBuffer(file.buffer);
-
-        // Save extracted text
-        await this.prisma.documentText.upsert({
-          where: { documentId: document.id },
-          create: {
-            documentId: document.id,
-            extractedText,
-            pageCount,
-          },
-          update: {
-            extractedText,
-            pageCount,
-          },
-        });
-      } else if (
-        file.mimetype === 'image/jpeg' ||
-        file.mimetype === 'image/png'
-      ) {
-        // OCR for images (Phase 3) so they participate in full-text search.
-        // A failed OCR pass must not fail the whole upload — the file itself is
-        // fine, only its searchable text is unavailable — so errors are logged
-        // and swallowed rather than propagated to the outer catch below.
-        await this.prisma.document.update({
-          where: { id: document.id },
-          data: { status: DocumentStatus.PROCESSING },
-        });
-
-        try {
-          const { text: extractedText } =
-            await this.extractionService.extractTextFromImageBuffer(
-              file.buffer,
-            );
-
-          if (extractedText.trim().length > 0) {
-            await this.prisma.documentText.upsert({
-              where: { documentId: document.id },
-              create: { documentId: document.id, extractedText },
-              update: { extractedText },
-            });
-          }
-        } catch (ocrError) {
-          this.logger.warn(
-            `OCR failed for document ${document.id}: ${String(ocrError)}`,
-          );
-        }
-      }
-
-      // Mark as processed
-      await this.prisma.document.update({
-        where: { id: document.id },
-        data: { status: DocumentStatus.PROCESSED },
-      });
-
-      return {
-        id: document.id,
-        status: DocumentStatus.PROCESSED,
-      };
+      // The file is stored: from here on the upload succeeds even if its text
+      // can't be read.
+      const status = await this.readText(document.id, file);
+      return { id: document.id, status };
     } catch (error) {
       // Mark document as failed if any step fails
       if (documentId) {
@@ -252,6 +193,68 @@ export class DocumentsService {
       }
 
       throw error;
+    }
+  }
+
+  /**
+   * Reads the text of a stored upload so it becomes searchable: pdf.js for
+   * PDFs, OCR for JPEG and PNG images. Never fails the upload. If the text
+   * can't be read, the document is marked FAILED with a reason users can see,
+   * and the file can still be opened and downloaded.
+   */
+  private async readText(
+    documentId: string,
+    file: Express.Multer.File,
+  ): Promise<DocumentStatus> {
+    const isPdf = file.mimetype === 'application/pdf';
+    const isImage =
+      file.mimetype === 'image/jpeg' || file.mimetype === 'image/png';
+
+    try {
+      if (isPdf || isImage) {
+        await this.prisma.document.update({
+          where: { id: documentId },
+          data: { status: DocumentStatus.PROCESSING },
+        });
+
+        const { text: extractedText, pageCount } = isPdf
+          ? await this.extractionService.extractTextFromPdfBuffer(file.buffer)
+          : {
+              ...(await this.extractionService.extractTextFromImageBuffer(
+                file.buffer,
+              )),
+              pageCount: undefined,
+            };
+
+        // An image with no text in it is fine: there is just nothing to search.
+        if (isPdf || extractedText.trim().length > 0) {
+          await this.prisma.documentText.upsert({
+            where: { documentId },
+            create: { documentId, extractedText, pageCount },
+            update: { extractedText, pageCount },
+          });
+        }
+      }
+
+      await this.prisma.document.update({
+        where: { id: documentId },
+        data: { status: DocumentStatus.PROCESSED },
+      });
+      return DocumentStatus.PROCESSED;
+    } catch (error) {
+      this.logger.warn(
+        `Couldn't read the text of document ${documentId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      await this.prisma.document.update({
+        where: { id: documentId },
+        data: {
+          status: DocumentStatus.FAILED,
+          errorMessage: isPdf
+            ? UNREADABLE_PDF_MESSAGE
+            : UNREADABLE_IMAGE_MESSAGE,
+        },
+      });
+      return DocumentStatus.FAILED;
     }
   }
 
