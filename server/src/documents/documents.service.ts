@@ -65,7 +65,9 @@ export class DocumentsService {
     projectId?: string,
     rawFilterValues?: string,
   ): Promise<{ id: string; status: DocumentStatus }> {
+    // What this upload has created so far, removed again if it fails.
     let documentId: string | undefined;
+    let storageKey: string | undefined;
 
     try {
       if (!projectId) {
@@ -145,12 +147,12 @@ export class DocumentsService {
       }
 
       // Save file to storage
-      const { storageKey } = await this.blobStore.saveFile(
+      ({ storageKey } = await this.blobStore.saveFile(
         projectId,
         document.id,
         file.buffer,
         file.mimetype,
-      );
+      ));
 
       // Update document with storage key
       await this.prisma.document.update({
@@ -162,9 +164,6 @@ export class DocumentsService {
         where: { id: projectId, ...WRITABLE_PROJECT_WHERE },
       });
       if (stillWritable === 0) {
-        await this.blobStore.deleteFile(storageKey);
-        await this.prisma.document.delete({ where: { id: document.id } });
-        documentId = undefined;
         throw new ConflictException(
           'This project is being archived. Please try again later.',
         );
@@ -175,25 +174,41 @@ export class DocumentsService {
       const status = await this.readText(document.id, file);
       return { id: document.id, status };
     } catch (error) {
-      // Mark document as failed if any step fails
+      // The upload failed: remove what it created, so trying again doesn't
+      // leave a duplicate or a broken document behind.
       if (documentId) {
         this.logger.error(
-          `Processing failed for document ${documentId}: ${error instanceof Error ? error.message : String(error)}`,
+          `Upload of document ${documentId} failed, removing it: ${error instanceof Error ? error.message : String(error)}`,
         );
-        await this.prisma.document.update({
-          where: { id: documentId },
-          data: {
-            status: DocumentStatus.FAILED,
-            errorMessage:
-              file.mimetype === 'application/pdf'
-                ? "Couldn't read text from this file."
-                : "Couldn't process this image.",
-          },
-        });
+        await this.discardFailedUpload(documentId, storageKey);
       }
-
       throw error;
     }
+  }
+
+  /**
+   * Removes the stored file and the row of an upload that failed. Errors are
+   * logged rather than thrown, so the caller still reports the original error.
+   * Deleting the row also deletes its filter values and text.
+   */
+  private async discardFailedUpload(
+    documentId: string,
+    storageKey: string | undefined,
+  ): Promise<void> {
+    if (storageKey) {
+      await this.blobStore.deleteFile(storageKey).catch((error: unknown) => {
+        this.logger.error(
+          `Couldn't remove the file of failed upload ${documentId}: ${String(error)}`,
+        );
+      });
+    }
+    await this.prisma.document
+      .delete({ where: { id: documentId } })
+      .catch((error: unknown) => {
+        this.logger.error(
+          `Couldn't remove failed upload ${documentId}: ${String(error)}`,
+        );
+      });
   }
 
   /**
