@@ -221,17 +221,25 @@ export class AuthService {
       throw new UnauthorizedException(ACCOUNT_NOT_ACTIVE_MESSAGE);
     }
 
-    // Claim the row
+    // Token rotation: issue the new session first, then claim the old one. A
+    // password reset or logout revokes every active session in one step.
+    // Wherever it lands, either the claim below fails and the new session is
+    // revoked here, or the reset revokes the new session too. Claiming first
+    // would leave a moment in which a new session appears after the reset.
+    const tokens = await this.generateTokens(user);
     const claimed = await this.prisma.refreshToken.updateMany({
       where: { id: storedToken.id, revokedAt: null },
       data: { revokedAt: new Date() },
     });
     if (claimed.count === 0) {
+      await this.prisma.refreshToken.updateMany({
+        where: { tokenHash: this.sha256Hex(tokens.refreshToken) },
+        data: { revokedAt: new Date() },
+      });
       throw new UnauthorizedException('Refresh token not found or expired');
     }
 
-    // Generate new tokens (token rotation)
-    return this.generateTokens(user);
+    return tokens;
   }
 
   // Revoke all refresh tokens for user (logout from all devices)

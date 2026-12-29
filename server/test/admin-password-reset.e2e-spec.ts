@@ -1,8 +1,10 @@
 /*
 End-to-end checks for an admin setting a new temporary password for a user:
-every existing session of that user ends, and nobody else's does.
+every existing session of that user ends, and nobody else's does, even when
+one of those sessions is being renewed at the same moment.
 */
 
+import type { Prisma } from '@prisma/client';
 import * as argon2 from 'argon2';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -102,5 +104,48 @@ describe('Admin password reset (e2e)', () => {
 
   it('the user can sign in with the new password', async () => {
     await signIn('user@vault.test', RESET_PASSWORD);
+  });
+
+  it('a session renewed at the same moment as the reset ends too', async () => {
+    const racerId = await seedUser('racer@vault.test', 'USER');
+    const admin = await signIn('admin@vault.test');
+    const racer = await signIn('racer@vault.test');
+
+    // Force the worst timing: the admin's reset lands right after the refresh
+    // has claimed the old session, before it has finished renewing.
+    const sessions = t.prisma.refreshToken;
+    const claim = sessions.updateMany.bind(sessions) as (
+      args: Prisma.RefreshTokenUpdateManyArgs,
+    ) => Promise<Prisma.BatchPayload>;
+    let resetDone = false;
+    const spy = vi.spyOn(sessions, 'updateMany').mockImplementation((async (
+      args: Prisma.RefreshTokenUpdateManyArgs,
+    ) => {
+      const result = await claim(args);
+      if (!resetDone && args.where?.id) {
+        resetDone = true;
+        await request(server)
+          .patch(`/users/${racerId}`)
+          .set(bearer(admin.token))
+          .send({ password: RESET_PASSWORD })
+          .expect(200);
+      }
+      return result;
+    }) as never);
+
+    try {
+      await racer.agent.post('/auth/refresh');
+    } finally {
+      spy.mockRestore();
+    }
+    expect(resetDone).toBe(true);
+
+    // No session of the racer survives the reset.
+    await racer.agent.post('/auth/refresh').expect(401);
+    expect(
+      await t.prisma.refreshToken.count({
+        where: { userId: racerId, revokedAt: null },
+      }),
+    ).toBe(0);
   });
 });
