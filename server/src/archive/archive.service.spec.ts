@@ -107,24 +107,24 @@ describe('ArchiveService', () => {
     fakeBlobStore = new FakeBlobStore();
     mockPrisma = {
       project: {
-        findMany: jest.fn(),
-        findUnique: jest.fn(),
-        findFirst: jest.fn(),
-        update: jest.fn(),
-        updateMany: jest.fn(),
+        findMany: vi.fn(),
+        findUnique: vi.fn(),
+        findFirst: vi.fn(),
+        update: vi.fn(),
+        updateMany: vi.fn(),
       },
       document: {
-        findMany: jest.fn(),
-        update: jest.fn(),
-        updateMany: jest.fn(),
+        findMany: vi.fn(),
+        update: vi.fn(),
+        updateMany: vi.fn(),
       },
       user: {
-        findUnique: jest.fn(),
+        findUnique: vi.fn(),
       },
       deletionLog: {
-        createMany: jest.fn(),
+        createMany: vi.fn(),
       },
-      $transaction: jest.fn((callbackOrArray) => {
+      $transaction: vi.fn((callbackOrArray) => {
         if (typeof callbackOrArray === 'function') {
           return callbackOrArray(mockPrisma);
         }

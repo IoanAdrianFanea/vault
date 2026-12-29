@@ -15,22 +15,22 @@ describe('UsersService', () => {
   beforeEach(() => {
     mockPrisma = {
       user: {
-        findUnique: jest.fn(),
-        findMany: jest.fn(),
-        create: jest.fn(),
-        update: jest.fn(),
-        delete: jest.fn(),
-        count: jest.fn(),
+        findUnique: vi.fn(),
+        findMany: vi.fn(),
+        create: vi.fn(),
+        update: vi.fn(),
+        delete: vi.fn(),
+        count: vi.fn(),
       },
       document: {
-        count: jest.fn(),
-        delete: jest.fn(),
-        deleteMany: jest.fn(),
+        count: vi.fn(),
+        delete: vi.fn(),
+        deleteMany: vi.fn(),
       },
       refreshToken: {
-        updateMany: jest.fn(),
+        updateMany: vi.fn(),
       },
-      $transaction: jest.fn(async (cb) => {
+      $transaction: vi.fn(async (cb) => {
         if (typeof cb === 'function') {
           return cb(mockPrisma);
         }

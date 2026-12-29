@@ -8,6 +8,8 @@ server/.env
 server/data/
 *.pdf
 *.PDF
+# Test fixtures are made-up sample files
+!server/test/fixtures/*.pdf
 
 # Prisma SQLite database
 server/dev.db
@@ -37,4 +39,3 @@ dist/
 
 # Misc
 learning.txt
-.github/*

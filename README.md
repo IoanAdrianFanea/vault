@@ -19,7 +19,7 @@ A multi-user web app for uploading, organising, searching and retrieving project
 ## Tech stack
 
 - **Client:** React 19, TypeScript, Vite, Tailwind CSS, React Router 7.
-- **Server:** NestJS 11, Prisma 7 with SQLite (better-sqlite3), JWT access and refresh tokens, Argon2, `pdf-parse`, `tesseract.js`, `archiver`, `nodemailer`, `helmet`, `@nestjs/throttler` and `@nestjs/schedule`.
+- **Server:** NestJS 12, Prisma 7 with SQLite (better-sqlite3), JWT access and refresh tokens, Argon2, `unpdf`, `tesseract.js`, `archiver`, `nodemailer`, `helmet`, `@nestjs/throttler` and `@nestjs/schedule`.
 - **Hosting:** one Render web service. In production Nest serves the built client, and the database, files and backups live on a persistent disk. See [docs/deploy.md](docs/deploy.md).
 
 ## Project structure
@@ -28,18 +28,17 @@ A multi-user web app for uploading, organising, searching and retrieving project
 client/   React app (src/api, components, hooks, pages, utils)
 server/   NestJS API, Prisma schema and migrations
 docs/     Project plan, backlog and deployment guide
-spdd/     SPDD analysis, prompt and requirement records
 ```
 
 ## Running locally
 
-Requires Node.js 20 (see `.nvmrc`) and npm.
+Requires Node.js 24 (see `.nvmrc`) and npm.
 
 ### Server
 
 ```bash
 cd server
-npm install
+npm install              # also generates the Prisma client
 cp .env.example .env     # then fill in the two JWT secrets
 npm run db:migrate       # applies migrations and creates dev.db
 npm run start:dev        # http://localhost:3000, with hot reload
@@ -76,11 +75,13 @@ The client talks to `http://localhost:3000` by default. To change that, set `VIT
 | server | `db:generate` | Regenerates the Prisma client |
 | server | `db:studio` | Opens Prisma Studio |
 | server | `storage:migrate` | One-off move of files from the old per-user layout to the per-project layout |
-| server | `test`, `test:watch`, `test:cov` | Jest unit tests |
+| server | `test`, `test:watch`, `test:cov` | Vitest unit tests |
+| server | `test:e2e` | Vitest end-to-end tests. Run `build` first: the smoke tests start the compiled API |
 | server | `lint`, `format` | ESLint (with fixes) and Prettier |
 | client | `dev` | Runs the Vite dev server |
 | client | `build` | Type-checks and builds to `client/dist/` |
 | client | `lint` | Runs ESLint |
+| client | `test`, `test:watch` | Vitest tests with Testing Library, in a simulated browser (jsdom) |
 | client | `preview` | Serves the built client |
 
 ## Environment variables

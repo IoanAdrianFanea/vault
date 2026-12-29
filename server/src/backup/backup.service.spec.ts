@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { promises as fs } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -13,11 +14,11 @@ describe('BackupService', () => {
   let tempDir: string;
   let backupDir: string;
   let prismaMock: {
-    $executeRaw: jest.Mock;
-    $executeRawUnsafe?: jest.Mock;
+    $executeRaw: Mock;
+    $executeRawUnsafe?: Mock;
   };
   let configMock: {
-    get: jest.Mock;
+    get: Mock;
   };
 
   beforeEach(async () => {
@@ -26,7 +27,7 @@ describe('BackupService', () => {
     await fs.mkdir(backupDir, { recursive: true });
 
     prismaMock = {
-      $executeRaw: jest.fn(
+      $executeRaw: vi.fn(
         async (_strings: TemplateStringsArray, boundPath: string) => {
           await fs.writeFile(boundPath, 'sqlite-database-data');
           return 1;
@@ -35,7 +36,7 @@ describe('BackupService', () => {
     };
 
     configMock = {
-      get: jest.fn((key: string) => {
+      get: vi.fn((key: string) => {
         if (key === 'BACKUP_DIR') return backupDir;
         if (key === 'BACKUP_KEEP') return 2;
         return undefined;

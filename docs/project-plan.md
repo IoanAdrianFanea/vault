@@ -27,7 +27,7 @@ Project-scoped visibility replaced an earlier company-wide model. It is implemen
 
 **Phase 4: project archive and storage structure.** Admins archive a project into a verified zip with a manifest, download it, restore it, or delete it through the recycle bin. Storage uses a per-project layout (`active/`, `archived/`, `deleted/`), large files are gzipped when it saves enough space, and `npm run storage:migrate` moved legacy files to the new layout.
 
-**UI redesign.** A spreadsheet-style design system: role-based Tailwind tokens, a shared component library in `client/src/components/ui/`, a new app shell, and restyled documents, search, upload, jobs, sign-in and admin screens. The rules are in `.github/copilot-instructions.md`.
+**UI redesign.** A spreadsheet-style design system: role-based Tailwind tokens, a shared component library in `client/src/components/ui/`, a new app shell, and restyled documents, search, upload, jobs, sign-in and admin screens. The rules are in `CLAUDE.md`.
 
 **Phase 4.5: pilot readiness.**
 
@@ -94,7 +94,7 @@ Status: **not started.** Native app evaluation, email attachment ingestion, offl
 - **Deleted projects:** the recycle bin's Documents tab lists every deleted document, with a "Project deleted" badge on those removed with their project. Documents of a deleted archived project live only in the archive zip, so they appear only when you open that project.
 - **Single instance:** rate limits are in memory and the purge and backup jobs run in-process, so the API must run as one instance.
 - **Placeholders waiting for the backend:** Retry on failed documents, Generate register PDF in the export menu, and Download, Delete and Retry in the unrouted Jobs page. Each is a `TODO(backend)` handler that does nothing.
-- **PDF parsing:** `pdf-parse` 1.1.1 can throw spurious errors on some valid PDFs, which marks the upload `FAILED`. Consider a replacement.
+- **PDF parsing:** `unpdf` (a current build of Mozilla's pdf.js) reads PDF text. It replaced `pdf-parse` 1.1.1, which failed with "bad XRef entry" or "Illegal character" on small valid PDFs, because it read past the upload into neighbouring memory.
 - **OCR:** `tesseract.js` needs an explicit `errorHandler`, otherwise a worker failure can crash the Node process. `ExtractionService` passes a no-op handler and treats OCR failures per document. The English language data is downloaded on first use.
 - **Archive recovery:** on start-up `ArchiveService` finishes any archive, restore or delete operation interrupted by a restart, using `Project.archiveOperation`.
 - **Database copies don't include files:** a restored database won't list files uploaded after the backup, though they remain on disk.
