@@ -163,10 +163,21 @@ export class UsersService {
       return user!;
     }
 
-    return this.prisma.user.update({
-      where: { id },
-      data,
-      select: userSelect,
+    // A new temporary password also ends every session the user has, so the
+    // old password stops working everywhere at once.
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.user.update({
+        where: { id },
+        data,
+        select: userSelect,
+      });
+      if (dto.password !== undefined) {
+        await tx.refreshToken.updateMany({
+          where: { userId: id, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+      }
+      return updated;
     });
   }
 
