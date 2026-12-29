@@ -1,18 +1,22 @@
 /*
 Page shown after a first sign-in with a temporary password, forcing the user to
-set a new one that meets the password rules before continuing.
+set a new one that meets the password rules before continuing. Users who don't
+have their temporary password (for example right after an admin reset it) can
+sign out here instead.
 */
 
 
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authService } from '../api/auth';
+import { clearAccessToken } from '../api/http';
 import {
   Button,
   FormField,
   InlineAlert,
   PasswordChecklist,
   PasswordInput,
+  TextAction,
 } from '../components/ui';
 import { AuthLayout } from '../components/layout/AuthLayout';
 import { meetsPasswordRules } from '../utils/passwordRules';
@@ -44,10 +48,28 @@ export default function ChangePassword() {
     }
   };
 
+  const handleSignOut = async () => {
+    try {
+      await authService.logout();
+    } catch {
+      // Signed out locally either way; the server ends the session on expiry.
+    }
+    clearAccessToken();
+    navigate('/login', { replace: true });
+  };
+
   return (
     <AuthLayout
       title="Set a new password"
       description="Your account requires a new password before you can continue."
+      footer={
+        <>
+          Don't have your temporary password? Ask an admin, or{' '}
+          <TextAction variant="inline" onClick={handleSignOut}>
+            Sign out
+          </TextAction>
+        </>
+      }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <InlineAlert tone="error">{error}</InlineAlert>}
