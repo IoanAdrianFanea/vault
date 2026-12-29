@@ -19,5 +19,10 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      // New in eslint-plugin-react-hooks 7.1. Existing modals and pages reset
+      // their state inside useEffect; a warning until the frontend cleanup fixes them.
+      'react-hooks/set-state-in-effect': 'warn',
+    },
   },
 ])

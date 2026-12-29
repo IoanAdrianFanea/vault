@@ -1,12 +1,13 @@
 /*
-Extracts searchable text from uploads: pdf-parse for PDFs and English
-tesseract.js OCR for JPEG and PNG images. Used by DocumentsService during
+Extracts searchable text from uploads: unpdf (Mozilla's pdf.js) for PDFs and
+English tesseract.js OCR for JPEG and PNG images. Used by DocumentsService during
 upload.
 */
 
 
 import { Injectable } from '@nestjs/common';
 import { recognize } from 'tesseract.js';
+import { extractText, getDocumentProxy } from 'unpdf';
 
 // PDF text extraction and image OCR service
 @Injectable()
@@ -17,17 +18,19 @@ export class ExtractionService {
   async extractTextFromPdfBuffer(
     buffer: Buffer,
   ): Promise<{ text: string; pageCount: number }> {
-    // Parse PDF and extract text
-    const pdfParse = require('pdf-parse');
-    const data = await pdfParse(buffer);
+    // Give pdf.js its own copy. An upload can be a slice of a larger shared
+    // memory block, and the reader must only ever see this file's bytes.
+    const pdf = await getDocumentProxy(new Uint8Array(buffer));
+    try {
+      const { totalPages, text } = await extractText(pdf, { mergePages: true });
 
-    // Normalize whitespace in extracted text
-    const normalizedText = data.text.replace(/\s+/g, ' ').trim();
-
-    return {
-      text: normalizedText,
-      pageCount: data.numpages,
-    };
+      return {
+        text: text.replace(/\s+/g, ' ').trim(),
+        pageCount: totalPages,
+      };
+    } finally {
+      await pdf.loadingTask.destroy();
+    }
   }
 
   /**

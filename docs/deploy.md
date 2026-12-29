@@ -13,7 +13,7 @@ How to deploy, back up and restore the app on Render. For local setup, see the [
 | Setting | Value |
 |---|---|
 | Root directory | `server` |
-| Node version | 20, matching `.nvmrc` |
+| Node version | 24, matching `.nvmrc` |
 | Build command | `npm install --include=dev && npx prisma generate && npm run build:full` |
 | Start command | `npm run start:render` |
 | Disk mount path | `/data` |

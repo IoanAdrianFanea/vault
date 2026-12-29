@@ -46,4 +46,5 @@ The repo-wide rules are in `../CLAUDE.md`.
 ## Tests
 
 - Unit tests sit next to the code as `*.spec.ts` (`npm test`). End-to-end tests live in `test/` as `*.e2e-spec.ts` (`npm run test:e2e`) and start the real app with `createTestApp()` from `test/e2e-app.ts`: a temporary SQLite database built from the migrations, temporary file storage and stubbed email. Don't mock Prisma in e2e tests.
-- Keep test files independent so Jest can run them in parallel. Each e2e file starts its own app and database with `createTestApp()` and never relies on another file's data or on files running in a particular order. Within one file, tests may share setup and run in order.
+- A few smoke tests (`test/built-app.e2e-spec.ts`) start the compiled server as a separate Node process with `startBuiltApp()` from `test/built-app.ts`, for bugs that only show outside the test runner. Run `npx nest build` before `npm run test:e2e`.
+- Keep test files independent so Vitest can run them in parallel. Each e2e file starts its own app and database with `createTestApp()` and never relies on another file's data or on files running in a particular order. Within one file, tests may share setup and run in order.
