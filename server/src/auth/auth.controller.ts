@@ -23,7 +23,7 @@ import {
 import type { Response, Request } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
-import { AuthService } from './auth.service';
+import { AuthService, toProfile } from './auth.service';
 import { parseDurationMs } from './duration.util';
 import { FIFTEEN_MINUTES_MS } from '../common/throttle';
 import { RegisterDto } from './dto/register.dto';
@@ -128,10 +128,8 @@ export class AuthController {
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @AllowWithTemporaryPassword()
-  async getMe(@Req() req: RequestWithUser) {
-    // Return user without sensitive data
-    const { passwordHash, ...userWithoutPassword } = req.user;
-    return userWithoutPassword;
+  getMe(@Req() req: RequestWithUser) {
+    return toProfile(req.user);
   }
 
   // PATCH /auth/me - Update current authenticated user profile

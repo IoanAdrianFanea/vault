@@ -8,6 +8,7 @@ The repo-wide rules are in `../CLAUDE.md`.
 - Controllers stay thin: one service call each. Setting cookies and streaming files may stay in the controller.
 - Every request body has a DTO validated with class-validator. The global `ValidationPipe` uses `whitelist` and `forbidNonWhitelisted`, so every accepted field must be declared on the DTO.
 - Throw NestJS built-in exceptions with clear user-facing messages.
+- Return users through an explicit field list (`userSelect` in `UsersService`, `toProfile` in `AuthService`), never a whole `User` record: it holds the password hash and the email verification token.
 
 ## Access and Status Codes
 
