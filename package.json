@@ -1,0 +1,13 @@
+{
+  "name": "vault",
+  "private": true,
+  "description": "Commands for the whole app. The server and the client keep their own packages.",
+  "scripts": {
+    "setup": "cd server && npm install && cd ../client && npm install",
+    "dev": "node scripts/dev.mjs",
+    "build": "cd client && npm run build && cd ../server && npm run build"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
