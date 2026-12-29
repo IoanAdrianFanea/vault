@@ -19,7 +19,7 @@ A multi-user web app for uploading, organising, searching and retrieving project
 ## Tech stack
 
 - **Client:** React 19, TypeScript, Vite, Tailwind CSS, React Router 7.
-- **Server:** NestJS 11, Prisma 7 with SQLite (better-sqlite3), JWT access and refresh tokens, Argon2, `pdf-parse`, `tesseract.js`, `archiver`, `nodemailer`, `helmet`, `@nestjs/throttler` and `@nestjs/schedule`.
+- **Server:** NestJS 12, Prisma 7 with SQLite (better-sqlite3), JWT access and refresh tokens, Argon2, `pdf-parse`, `tesseract.js`, `archiver`, `nodemailer`, `helmet`, `@nestjs/throttler` and `@nestjs/schedule`.
 - **Hosting:** one Render web service. In production Nest serves the built client, and the database, files and backups live on a persistent disk. See [docs/deploy.md](docs/deploy.md).
 
 ## Project structure
