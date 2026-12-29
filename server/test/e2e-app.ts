@@ -38,7 +38,7 @@ export interface TestApp {
 }
 
 /** Runs every migration.sql in order, the same SQL `prisma migrate deploy` applies. */
-function applyMigrations(dbFile: string): void {
+export function applyMigrations(dbFile: string): void {
   const db = new SqliteDb(dbFile);
   try {
     const migrations = fs
@@ -193,11 +193,9 @@ export async function createTestApp(): Promise<TestApp> {
 /**
  * Reads a PDF from test/fixtures. alpha.pdf and bravo.pdf are one-page PDFs
  * printed by a browser, whose text is 'Alpha site survey' and 'Bravo site
- * survey', plus an image of random pixels.
- *
- * They are deliberately over 64 KB. Smaller uploads can arrive as a slice of
- * a shared buffer, and pdf-parse then fails to read them: a known upload bug
- * that is out of scope for these access tests.
+ * survey', plus an image of random pixels, which makes them over 64 KB.
+ * charlie.pdf is a small (16 KB) one-page PDF whose text is 'Charlie site
+ * survey'.
  */
 export function loadFixture(name: string): Buffer {
   return fs.readFileSync(path.join(__dirname, 'fixtures', name));

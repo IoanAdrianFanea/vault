@@ -4,7 +4,7 @@ Rules for the whole repo. Backend rules are in `server/CLAUDE.md` and frontend r
 
 ## Stack
 
-- **Backend**: NestJS 12, Prisma 7 with SQLite (better-sqlite3 adapter), JWT access + refresh tokens (refresh in HttpOnly cookie), Argon2, `pdf-parse`, `tesseract.js`, `archiver`, `nodemailer`, `helmet`, `@nestjs/throttler`, `@nestjs/schedule`
+- **Backend**: NestJS 12, Prisma 7 with SQLite (better-sqlite3 adapter), JWT access + refresh tokens (refresh in HttpOnly cookie), Argon2, `unpdf`, `tesseract.js`, `archiver`, `nodemailer`, `helmet`, `@nestjs/throttler`, `@nestjs/schedule`
 - **Frontend**: React 19, TypeScript, Vite, Tailwind CSS, React Router v7
 - **Hosting**: Render (single service). Nest serves the built client in production. Database and uploaded files live on a persistent disk at `/data`.
 - **Dev machine**: Windows / PowerShell
