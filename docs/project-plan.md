@@ -82,7 +82,7 @@ Status: **not started.** Native app evaluation, email attachment ingestion, offl
 
 - **Visibility and 404s:** out-of-scope documents return 404, not 403, so their existence isn't revealed. Access is resolved by `getAccessibleProjectIds` in the documents and exports services, which returns `null` for admins.
 - **Admin checks:** controllers repeat an inline `role !== 'ADMIN'` check rather than using a shared guard.
-- **Temporary passwords:** `POST /users` has no password policy and `PATCH /users/:id` only needs 8 characters. This is deliberate, because the user must change it at first sign-in.
+- **Temporary passwords:** `POST /users` and `PATCH /users/:id` only require the 10-character minimum, not the full policy. This is deliberate, because the user must change it at first sign-in.
 - **Email verification:** the emailed link says it is valid for 24 hours, but no expiry is stored and there is no resend. The hashed token lives on `User`.
 - **Approval:** admins approve in `/admin/pending`. The admin email is only a notification.
 - **Search:** `searchDocuments` loads every accessible document with text into memory and filters in JavaScript, and returns at most 20 results. `GET /documents` returns at most 50 rows with no pagination.
