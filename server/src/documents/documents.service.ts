@@ -14,6 +14,7 @@ import {
   BadRequestException,
   ForbiddenException,
   ConflictException,
+  type OnApplicationBootstrap,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ExtractionService } from './extraction.service';
@@ -32,7 +33,14 @@ import {
   LIVE_PROJECT_WHERE,
   WRITABLE_PROJECT_WHERE,
 } from '../projects/project-visibility';
-import { deletedDocumentKey, storageFileName } from '../storage/storage-keys';
+import {
+  activeDocumentKey,
+  COMPRESSED_SUFFIX,
+  deletedDocumentKey,
+  documentFileName,
+  extensionForMimeType,
+  storageFileName,
+} from '../storage/storage-keys';
 import {
   buildCustomFilterWhereClauses,
   parseQueryCustomFilters,
@@ -41,9 +49,15 @@ import {
   validateFilterValues,
 } from './filter-values.util';
 
+// Shown on documents whose file is stored but whose text couldn't be read.
+export const UNREADABLE_PDF_MESSAGE = "Couldn't read text from this file.";
+export const UNREADABLE_IMAGE_MESSAGE = "Couldn't read text from this image.";
+export const INTERRUPTED_MESSAGE =
+  'Text reading was interrupted by a restart. You can still open and download this file.';
+
 // Documents business logic
 @Injectable()
-export class DocumentsService {
+export class DocumentsService implements OnApplicationBootstrap {
   private readonly logger = new Logger(DocumentsService.name);
 
   constructor(
@@ -51,6 +65,58 @@ export class DocumentsService {
     private readonly extractionService: ExtractionService,
     @Inject(BLOB_STORE) private readonly blobStore: BlobStore,
   ) {}
+
+  /**
+   * Uploads are processed inside their request, so at start-up none can still
+   * be running: any document left on UPLOADED or PROCESSING was cut off by a
+   * restart. Those with a stored file are marked FAILED and keep the file.
+   * Leftover rows without a recorded file are removed, together with a file
+   * saved just before the restart but not yet recorded. The API runs as a
+   * single instance, so this can't touch another instance's uploads.
+   */
+  async onApplicationBootstrap(): Promise<void> {
+    const interrupted = await this.prisma.document.findMany({
+      where: {
+        status: { in: [DocumentStatus.UPLOADED, DocumentStatus.PROCESSING] },
+      },
+      select: { id: true, projectId: true, mimeType: true, storageKey: true },
+    });
+    if (interrupted.length === 0) return;
+
+    const withFile = interrupted.filter((doc) => doc.storageKey !== '');
+    const withoutFile = interrupted.filter((doc) => doc.storageKey === '');
+
+    if (withFile.length > 0) {
+      await this.prisma.document.updateMany({
+        where: { id: { in: withFile.map((doc) => doc.id) } },
+        data: {
+          status: DocumentStatus.FAILED,
+          errorMessage: INTERRUPTED_MESSAGE,
+        },
+      });
+      this.logger.warn(
+        `Marked ${withFile.length} document(s) interrupted by a restart as FAILED; their files are kept.`,
+      );
+    }
+
+    for (const doc of withoutFile) {
+      const fileKey = activeDocumentKey(
+        doc.projectId,
+        documentFileName(doc.id, extensionForMimeType(doc.mimeType)),
+      );
+      await this.discardFailedUpload(doc.id, fileKey);
+      await this.blobStore
+        .deleteFile(fileKey + COMPRESSED_SUFFIX)
+        .catch((error: unknown) => {
+          this.logger.error(
+            `Couldn't remove the file of failed upload ${doc.id}: ${String(error)}`,
+          );
+        });
+      this.logger.warn(
+        `Removed document ${doc.id}: its upload was interrupted before the file was stored.`,
+      );
+    }
+  }
 
   /**
    * Upload and process a document
@@ -61,7 +127,9 @@ export class DocumentsService {
     projectId?: string,
     rawFilterValues?: string,
   ): Promise<{ id: string; status: DocumentStatus }> {
+    // What this upload has created so far, removed again if it fails.
     let documentId: string | undefined;
+    let storageKey: string | undefined;
 
     try {
       if (!projectId) {
@@ -141,12 +209,12 @@ export class DocumentsService {
       }
 
       // Save file to storage
-      const { storageKey } = await this.blobStore.saveFile(
+      ({ storageKey } = await this.blobStore.saveFile(
         projectId,
         document.id,
         file.buffer,
         file.mimetype,
-      );
+      ));
 
       // Update document with storage key
       await this.prisma.document.update({
@@ -158,100 +226,112 @@ export class DocumentsService {
         where: { id: projectId, ...WRITABLE_PROJECT_WHERE },
       });
       if (stillWritable === 0) {
-        await this.blobStore.deleteFile(storageKey);
-        await this.prisma.document.delete({ where: { id: document.id } });
-        documentId = undefined;
         throw new ConflictException(
           'This project is being archived. Please try again later.',
         );
       }
 
-      if (file.mimetype === 'application/pdf') {
-        // Set status to processing
+      // The file is stored: from here on the upload succeeds even if its text
+      // can't be read.
+      const status = await this.readText(document.id, file);
+      return { id: document.id, status };
+    } catch (error) {
+      // The upload failed: remove what it created, so trying again doesn't
+      // leave a duplicate or a broken document behind.
+      if (documentId) {
+        this.logger.error(
+          `Upload of document ${documentId} failed, removing it: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        await this.discardFailedUpload(documentId, storageKey);
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Removes the stored file and the row of an upload that failed. Errors are
+   * logged rather than thrown, so the caller still reports the original error.
+   * Deleting the row also deletes its filter values and text.
+   */
+  private async discardFailedUpload(
+    documentId: string,
+    storageKey: string | undefined,
+  ): Promise<void> {
+    if (storageKey) {
+      await this.blobStore.deleteFile(storageKey).catch((error: unknown) => {
+        this.logger.error(
+          `Couldn't remove the file of failed upload ${documentId}: ${String(error)}`,
+        );
+      });
+    }
+    await this.prisma.document
+      .delete({ where: { id: documentId } })
+      .catch((error: unknown) => {
+        this.logger.error(
+          `Couldn't remove failed upload ${documentId}: ${String(error)}`,
+        );
+      });
+  }
+
+  /**
+   * Reads the text of a stored upload so it becomes searchable: pdf.js for
+   * PDFs, OCR for JPEG and PNG images. Never fails the upload. If the text
+   * can't be read, the document is marked FAILED with a reason users can see,
+   * and the file can still be opened and downloaded.
+   */
+  private async readText(
+    documentId: string,
+    file: Express.Multer.File,
+  ): Promise<DocumentStatus> {
+    const isPdf = file.mimetype === 'application/pdf';
+    const isImage =
+      file.mimetype === 'image/jpeg' || file.mimetype === 'image/png';
+
+    try {
+      if (isPdf || isImage) {
         await this.prisma.document.update({
-          where: { id: document.id },
+          where: { id: documentId },
           data: { status: DocumentStatus.PROCESSING },
         });
 
-        // Extract text from PDF
-        const { text: extractedText, pageCount } =
-          await this.extractionService.extractTextFromPdfBuffer(file.buffer);
+        const { text: extractedText, pageCount } = isPdf
+          ? await this.extractionService.extractTextFromPdfBuffer(file.buffer)
+          : {
+              ...(await this.extractionService.extractTextFromImageBuffer(
+                file.buffer,
+              )),
+              pageCount: undefined,
+            };
 
-        // Save extracted text
-        await this.prisma.documentText.upsert({
-          where: { documentId: document.id },
-          create: {
-            documentId: document.id,
-            extractedText,
-            pageCount,
-          },
-          update: {
-            extractedText,
-            pageCount,
-          },
-        });
-      } else if (
-        file.mimetype === 'image/jpeg' ||
-        file.mimetype === 'image/png'
-      ) {
-        // OCR for images (Phase 3) so they participate in full-text search.
-        // A failed OCR pass must not fail the whole upload — the file itself is
-        // fine, only its searchable text is unavailable — so errors are logged
-        // and swallowed rather than propagated to the outer catch below.
-        await this.prisma.document.update({
-          where: { id: document.id },
-          data: { status: DocumentStatus.PROCESSING },
-        });
-
-        try {
-          const { text: extractedText } =
-            await this.extractionService.extractTextFromImageBuffer(
-              file.buffer,
-            );
-
-          if (extractedText.trim().length > 0) {
-            await this.prisma.documentText.upsert({
-              where: { documentId: document.id },
-              create: { documentId: document.id, extractedText },
-              update: { extractedText },
-            });
-          }
-        } catch (ocrError) {
-          this.logger.warn(
-            `OCR failed for document ${document.id}: ${String(ocrError)}`,
-          );
+        // An image with no text in it is fine: there is just nothing to search.
+        if (isPdf || extractedText.trim().length > 0) {
+          await this.prisma.documentText.upsert({
+            where: { documentId },
+            create: { documentId, extractedText, pageCount },
+            update: { extractedText, pageCount },
+          });
         }
       }
 
-      // Mark as processed
       await this.prisma.document.update({
-        where: { id: document.id },
+        where: { id: documentId },
         data: { status: DocumentStatus.PROCESSED },
       });
-
-      return {
-        id: document.id,
-        status: DocumentStatus.PROCESSED,
-      };
+      return DocumentStatus.PROCESSED;
     } catch (error) {
-      // Mark document as failed if any step fails
-      if (documentId) {
-        this.logger.error(
-          `Processing failed for document ${documentId}: ${error instanceof Error ? error.message : String(error)}`,
-        );
-        await this.prisma.document.update({
-          where: { id: documentId },
-          data: {
-            status: DocumentStatus.FAILED,
-            errorMessage:
-              file.mimetype === 'application/pdf'
-                ? "Couldn't read text from this file."
-                : "Couldn't process this image.",
-          },
-        });
-      }
-
-      throw error;
+      this.logger.warn(
+        `Couldn't read the text of document ${documentId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      await this.prisma.document.update({
+        where: { id: documentId },
+        data: {
+          status: DocumentStatus.FAILED,
+          errorMessage: isPdf
+            ? UNREADABLE_PDF_MESSAGE
+            : UNREADABLE_IMAGE_MESSAGE,
+        },
+      });
+      return DocumentStatus.FAILED;
     }
   }
 

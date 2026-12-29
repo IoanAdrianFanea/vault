@@ -14,6 +14,7 @@ Rules for the whole repo. Backend rules are in `server/CLAUDE.md` and frontend r
 - `main` is production. Every merge to `main` deploys to Render. Never push or merge to `main`: the owner does that when deploying.
 - `testing` is where finished branches are merged and checked before they go to `main`.
 - Workflow: work on a separate branch. When the batch is finished and approved, push it and open a pull request into `testing` without waiting to be asked. CI runs on the pull request. Only the owner merges or closes a pull request; never do either unless asked.
+- Pull request descriptions are brief and written in ASD-STE100 Simplified Technical English: short sentences (20 words or fewer), active voice, one idea per sentence and simple, common words. Say what changed, why, and how it was tested. Leave out long background.
 - Never merge locally into `testing` or `main`. Every change reaches them through a pull request, so CI checks it first.
 
 ## Working Rules
