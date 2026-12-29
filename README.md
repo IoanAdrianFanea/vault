@@ -38,7 +38,7 @@ Requires Node.js 24 (see `.nvmrc`) and npm.
 
 ```bash
 cd server
-npm install
+npm install              # also generates the Prisma client
 cp .env.example .env     # then fill in the two JWT secrets
 npm run db:migrate       # applies migrations and creates dev.db
 npm run start:dev        # http://localhost:3000, with hot reload
