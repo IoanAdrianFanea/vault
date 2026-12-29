@@ -140,7 +140,7 @@ describe('DocumentsService', () => {
       });
     });
 
-    it('updates document with FAILED status and user-facing error message when PDF extraction fails, and rethrows', async () => {
+    it('keeps the upload and marks it FAILED with a user-facing message when PDF extraction fails', async () => {
       mockPrisma.project.findFirst.mockResolvedValue({ id: 'proj-1' });
       mockPrisma.project.count.mockResolvedValue(1);
       mockPrisma.user.findUnique.mockResolvedValue({
@@ -156,7 +156,7 @@ describe('DocumentsService', () => {
 
       await expect(
         service.uploadDocument('user-1', mockFile, 'proj-1'),
-      ).rejects.toThrow('Corrupt PDF syntax at offset 0x42');
+      ).resolves.toEqual({ id: 'doc-fail-1', status: DocumentStatus.FAILED });
 
       expect(mockPrisma.document.update).toHaveBeenCalledWith({
         where: { id: 'doc-fail-1' },

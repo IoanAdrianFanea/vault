@@ -2,7 +2,8 @@
 Shared request helper for every API call: adds the access token, refreshes it
 once on a 401 and retries, and turns network, rate-limit and size failures into
 readable errors. It also holds the access token in session storage and sends the
-user to the login page when their session has ended.
+user to the login page when their session has ended, or to the change-password
+page when the server says they must replace a temporary password.
 */
 
 
@@ -12,6 +13,11 @@ export const API_URL =
 export const TOO_MANY_ATTEMPTS_MESSAGE = 'Too many attempts. Wait a few minutes and try again.';
 export const SESSION_ENDED_MESSAGE = 'Your session has ended. Sign in again.';
 export const SERVER_UNAVAILABLE_MESSAGE = "Can't reach the server right now. Try again in a moment.";
+export const PASSWORD_CHANGE_REQUIRED_MESSAGE = 'Change your password to continue.';
+
+// The server's error code for a user who must change a temporary password.
+const PASSWORD_CHANGE_REQUIRED = 'PASSWORD_CHANGE_REQUIRED';
+const CHANGE_PASSWORD_PATH = '/change-password';
 
 const ACCESS_TOKEN_KEY = 'accessToken';
 const PUBLIC_PATHS = ['/login', '/register', '/verify-email'];
@@ -101,6 +107,14 @@ function handleSessionEnded(): void {
   );
 }
 
+let redirectingToPasswordChange = false;
+
+function handlePasswordChangeRequired(): void {
+  if (redirectingToPasswordChange || window.location.pathname === CHANGE_PASSWORD_PATH) return;
+  redirectingToPasswordChange = true;
+  window.location.assign(CHANGE_PASSWORD_PATH);
+}
+
 export async function apiFetch(
   path: string,
   init: RequestInit & { auth?: boolean } = {},
@@ -153,6 +167,16 @@ export async function apiFetch(
     if (response.status === 401) {
       handleSessionEnded();
       throw new Error(SESSION_ENDED_MESSAGE);
+    }
+  }
+
+  if (auth && response.status === 403) {
+    const body = await response.clone().json().catch(() => null);
+    if (body?.code === PASSWORD_CHANGE_REQUIRED) {
+      handlePasswordChangeRequired();
+      throw new Error(
+        typeof body.message === 'string' ? body.message : PASSWORD_CHANGE_REQUIRED_MESSAGE,
+      );
     }
   }
 

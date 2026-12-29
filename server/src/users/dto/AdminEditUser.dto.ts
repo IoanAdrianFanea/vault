@@ -4,8 +4,9 @@ Request body for an admin editing a user's name, email or temporary password.
 
 
 import { Transform } from 'class-transformer';
-import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsOptional, IsString } from 'class-validator';
 import { normalizeEmail } from '../../common/email.util';
+import { IsTemporaryPassword } from '../../auth/dto/password-policy.decorator';
 
 /**
  * DTO for admin editing any user's profile.
@@ -22,7 +23,6 @@ export class AdminEditUserDto {
   email?: string;
 
   @IsOptional()
-  @IsString()
-  @MinLength(8, { message: 'Temporary password must be at least 8 characters' })
+  @IsTemporaryPassword()
   password?: string;
 }
