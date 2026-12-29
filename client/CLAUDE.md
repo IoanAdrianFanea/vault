@@ -11,6 +11,12 @@ The repo-wide rules are in `../CLAUDE.md`.
 - Tailwind only, using the role-based tokens and shared components described below. No new UI libraries.
 - The build runs `tsc` with `noUnusedLocals` and `noUnusedParameters`. Do not leave unused variables or imports.
 
+## Tests
+
+- Tests sit next to the code as `*.spec.ts` or `*.spec.tsx` (`npm test`). They run in Vitest with jsdom, a simulated browser, and use Testing Library to render components and act like a user: find elements by role, label or text, not by CSS class.
+- Fake only the network: stub `fetch` with `vi.stubGlobal` and answer like the server would. Use the real pages, router and `src/api/` helpers. Wrap a page in a `MemoryRouter` with stub routes for the pages it navigates to.
+- `src/test/setup.ts` resets the page and `sessionStorage` after each test, and Vitest undoes stubs and spies, so tests stay independent.
+
 ## UI Rules
 
 The frontend follows one spreadsheet-style design system. These rules apply to all new and restyled UI.

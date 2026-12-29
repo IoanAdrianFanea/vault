@@ -81,6 +81,7 @@ The client talks to `http://localhost:3000` by default. To change that, set `VIT
 | client | `dev` | Runs the Vite dev server |
 | client | `build` | Type-checks and builds to `client/dist/` |
 | client | `lint` | Runs ESLint |
+| client | `test`, `test:watch` | Vitest tests with Testing Library, in a simulated browser (jsdom) |
 | client | `preview` | Serves the built client |
 
 ## Environment variables
