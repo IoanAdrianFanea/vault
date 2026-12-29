@@ -16,6 +16,7 @@ Rules for the whole repo. Backend rules are in `server/CLAUDE.md` and frontend r
 - Workflow: work on a separate branch. When the batch is finished and approved, push it and open a pull request into `testing` without waiting to be asked. CI runs on the pull request. Only the owner merges or closes a pull request; never do either unless asked.
 - Pull request descriptions are brief and written in ASD-STE100 Simplified Technical English: short sentences (20 words or fewer), active voice, one idea per sentence and simple, common words. Say what changed, why, and how it was tested. Leave out long background.
 - Never merge locally into `testing` or `main`. Every change reaches them through a pull request, so CI checks it first.
+- Delete a branch once its pull request is merged: when the owner says it is merged, and again before starting new work from `testing`. Check on GitHub that the pull request is merged first, then delete the local branch with `git branch -d` (not `-D`). GitHub deletes the remote branch itself. Never delete `main`, `testing` or a branch whose pull request is still open.
 
 ## Working Rules
 
