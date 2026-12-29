@@ -12,25 +12,25 @@ describe('RecycleBinService', () => {
 
   beforeEach(() => {
     prisma = {
-      user: { findUnique: jest.fn().mockResolvedValue({ role: 'ADMIN' }) },
+      user: { findUnique: vi.fn().mockResolvedValue({ role: 'ADMIN' }) },
       document: {
-        findMany: jest.fn().mockResolvedValue([]),
-        findFirst: jest.fn(),
-        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findMany: vi.fn().mockResolvedValue([]),
+        findFirst: vi.fn(),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
       deletionLog: {
-        findMany: jest.fn().mockResolvedValue([]),
-        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findMany: vi.fn().mockResolvedValue([]),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
       project: {
-        findFirst: jest.fn(),
-        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findFirst: vi.fn(),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
     };
     blobStore = {
-      moveFile: jest.fn().mockResolvedValue(undefined),
-      deleteFile: jest.fn().mockResolvedValue(undefined),
+      moveFile: vi.fn().mockResolvedValue(undefined),
+      deleteFile: vi.fn().mockResolvedValue(undefined),
     };
     service = new RecycleBinService(prisma, blobStore);
   });

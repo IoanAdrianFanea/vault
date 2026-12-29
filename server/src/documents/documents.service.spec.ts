@@ -11,42 +11,42 @@ describe('DocumentsService', () => {
   beforeEach(() => {
     mockPrisma = {
       user: {
-        findUnique: jest.fn(),
+        findUnique: vi.fn(),
       },
       project: {
-        findFirst: jest.fn(),
-        count: jest.fn(),
+        findFirst: vi.fn(),
+        count: vi.fn(),
       },
       projectMembership: {
-        findMany: jest.fn(),
-        findUnique: jest.fn(),
+        findMany: vi.fn(),
+        findUnique: vi.fn(),
       },
       document: {
-        findMany: jest.fn(),
-        create: jest.fn(),
-        update: jest.fn(),
+        findMany: vi.fn(),
+        create: vi.fn(),
+        update: vi.fn(),
       },
       documentText: {
-        upsert: jest.fn(),
+        upsert: vi.fn(),
       },
       documentFilterValue: {
-        createMany: jest.fn(),
+        createMany: vi.fn(),
       },
       filterDefinition: {
-        findMany: jest.fn(),
+        findMany: vi.fn(),
       },
     };
 
     mockExtractionService = {
-      extractTextFromPdfBuffer: jest.fn(),
-      extractTextFromImageBuffer: jest.fn(),
+      extractTextFromPdfBuffer: vi.fn(),
+      extractTextFromImageBuffer: vi.fn(),
     };
 
     mockBlobStore = {
-      saveFile: jest
+      saveFile: vi
         .fn()
         .mockResolvedValue({ storageKey: 'active/proj/doc.pdf' }),
-      deleteFile: jest.fn(),
+      deleteFile: vi.fn(),
     };
 
     service = new DocumentsService(

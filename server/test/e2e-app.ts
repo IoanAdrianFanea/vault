@@ -131,15 +131,10 @@ export async function createTestApp(): Promise<TestApp> {
     applyMigrations(path.join(tmpDir, 'e2e.db'));
 
     // 4. Load the app now. A normal `import` at the top of the file would load
-    //    it before step 2. The `as typeof import(...)` keeps the types.
-    /* eslint-disable @typescript-eslint/no-require-imports */
-    const { AppModule } =
-      require('../src/app.module') as typeof import('../src/app.module');
-    const { EmailService } =
-      require('../src/email/email.service') as typeof import('../src/email/email.service');
-    const { PrismaService } =
-      require('../src/prisma/prisma.service') as typeof import('../src/prisma/prisma.service');
-    /* eslint-enable @typescript-eslint/no-require-imports */
+    //    it before step 2.
+    const { AppModule } = await import('../src/app.module.js');
+    const { EmailService } = await import('../src/email/email.service.js');
+    const { PrismaService } = await import('../src/prisma/prisma.service.js');
 
     // 5. Email stub: records what would have been sent instead of sending it.
     const sentEmails: CapturedEmail[] = [];

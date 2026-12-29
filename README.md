@@ -75,7 +75,7 @@ The client talks to `http://localhost:3000` by default. To change that, set `VIT
 | server | `db:generate` | Regenerates the Prisma client |
 | server | `db:studio` | Opens Prisma Studio |
 | server | `storage:migrate` | One-off move of files from the old per-user layout to the per-project layout |
-| server | `test`, `test:watch`, `test:cov` | Jest unit tests |
+| server | `test`, `test:watch`, `test:cov` | Vitest unit tests |
 | server | `lint`, `format` | ESLint (with fixes) and Prettier |
 | client | `dev` | Runs the Vite dev server |
 | client | `build` | Type-checks and builds to `client/dist/` |

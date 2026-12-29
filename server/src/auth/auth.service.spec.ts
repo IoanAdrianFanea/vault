@@ -30,7 +30,7 @@ describe('AuthService', () => {
     jwtService = new JwtService({});
 
     mockConfig = {
-      get: jest.fn((key: string) => {
+      get: vi.fn((key: string) => {
         if (key === 'JWT_ACCESS_SECRET') return accessSecret;
         if (key === 'JWT_REFRESH_SECRET') return refreshSecret;
         if (key === 'JWT_ACCESS_TOKEN_EXPIRATION') return '15m';
@@ -41,7 +41,7 @@ describe('AuthService', () => {
 
     mockPrisma = {
       refreshToken: {
-        create: jest.fn(async ({ data }) => {
+        create: vi.fn(async ({ data }) => {
           const row: StoredRefreshToken = {
             id: data.id,
             userId: data.userId,
@@ -53,7 +53,7 @@ describe('AuthService', () => {
           tokens.push(row);
           return row;
         }),
-        findFirst: jest.fn(async ({ where }) => {
+        findFirst: vi.fn(async ({ where }) => {
           return (
             tokens.find((t) => {
               if (where.id && t.id !== where.id) return false;
@@ -66,7 +66,7 @@ describe('AuthService', () => {
             }) ?? null
           );
         }),
-        updateMany: jest.fn(async ({ where, data }) => {
+        updateMany: vi.fn(async ({ where, data }) => {
           let count = 0;
           for (const t of tokens) {
             if (where.id && t.id !== where.id) continue;
@@ -79,21 +79,21 @@ describe('AuthService', () => {
         }),
       },
       user: {
-        findMany: jest.fn(),
-        update: jest.fn(),
+        findMany: vi.fn(),
+        update: vi.fn(),
       },
     };
 
     mockUsersService = {
-      findByEmailInsensitive: jest.fn(),
-      findById: jest.fn(),
-      create: jest.fn(),
+      findByEmailInsensitive: vi.fn(),
+      findById: vi.fn(),
+      create: vi.fn(),
     };
 
     mockEmailService = {
-      sendVerificationEmail: jest.fn(),
-      sendAdminApprovalNotification: jest.fn(),
-      isConfigured: jest.fn().mockReturnValue(true),
+      sendVerificationEmail: vi.fn(),
+      sendAdminApprovalNotification: vi.fn(),
+      isConfigured: vi.fn().mockReturnValue(true),
     };
 
     service = new AuthService(
