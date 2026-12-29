@@ -56,6 +56,19 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 `VITE_*` variables are baked in at build time, so changing them needs a new build.
 
+## Releasing
+
+Render deploys the `main` branch. Finished work is merged into `testing` first, then released to `main` with the **Release** workflow:
+
+1. On GitHub, open **Actions** > **Release** > **Run workflow**.
+2. Pick the branch to release (today only `testing`) and run it.
+
+The workflow runs CI on the branch. If CI passes, it merges the commit it checked into `main` and pushes, and Render deploys it. If CI fails or the branch doesn't merge cleanly, nothing changes on `main`. If `main` already has the branch, it stops with nothing to release.
+
+- GitHub shows the **Run workflow** button only when `release.yml` is on the repository's default branch.
+- If `main` gets branch protection, allow GitHub Actions to push to it. Otherwise the merge step fails.
+- Before releasing a migration, take a backup first (next section).
+
 ## Before deploying a migration
 
 Take a manual backup from the Render Shell first. Replace `YYYYMMDD-HHmm` with the current date and time:

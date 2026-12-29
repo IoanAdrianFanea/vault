@@ -4,12 +4,21 @@ on:
   pull_request:
   push:
     branches: [main]
+  # The release workflow runs these checks on the commit it is about to release.
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to check
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Includes the workflow name, so a release's checks never cancel, or get
+  # cancelled by, an ordinary CI run on the same branch.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -24,6 +33,9 @@ jobs:
       DATABASE_URL: file:./ci.db
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Empty except in a release, where it is the commit being released.
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -45,6 +57,9 @@ jobs:
         working-directory: client
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Empty except in a release, where it is the commit being released.
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc

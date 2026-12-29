@@ -28,11 +28,26 @@ A multi-user web app for uploading, organising, searching and retrieving project
 client/   React app (src/api, components, hooks, pages, utils)
 server/   NestJS API, Prisma schema and migrations
 docs/     Project plan, backlog and deployment guide
+scripts/  Root helper scripts (dev.mjs runs the API and the client together)
 ```
 
 ## Running locally
 
 Requires Node.js 24 (see `.nvmrc`) and npm.
+
+### Quick start
+
+From the project root:
+
+```bash
+npm run setup            # installs the server and the client
+npm run dev              # runs the API and the client together; Ctrl+C stops both
+npm run build            # builds the client, then the API
+```
+
+The first time, also create `server/.env` and the database (see [Server](#server) below). `npm run dev` prefixes each line with `[server]` or `[client]`. If one of them stops, the other is stopped too.
+
+To run one side on its own, use the commands below.
 
 ### Server
 
@@ -66,6 +81,9 @@ The client talks to `http://localhost:3000` by default. To change that, set `VIT
 
 | Where | Script | What it does |
 |---|---|---|
+| root | `setup` | Installs the server and the client |
+| root | `dev` | Runs the API and the client together |
+| root | `build` | Builds the client, then the API |
 | server | `start:dev` | Runs the API in watch mode |
 | server | `build` | Compiles the API to `dist/` |
 | server | `build:full` | Builds the client, then the API. This is what Render runs |
