@@ -51,6 +51,20 @@ interface AuthTokens {
 }
 
 // Return type for registration (no tokens — user starts as PENDING)
+/**
+ * The signed-in user's own profile, as /auth/me returns it. Listed field by
+ * field so hashes, tokens and internal flags never reach the response.
+ */
+export type Profile = Pick<
+  User,
+  'id' | 'email' | 'role' | 'fullName' | 'language' | 'timezone' | 'createdAt'
+>;
+
+export function toProfile(user: User): Profile {
+  const { id, email, role, fullName, language, timezone, createdAt } = user;
+  return { id, email, role, fullName, language, timezone, createdAt };
+}
+
 export interface RegisterResult {
   message: string;
 }
@@ -207,17 +221,25 @@ export class AuthService {
       throw new UnauthorizedException(ACCOUNT_NOT_ACTIVE_MESSAGE);
     }
 
-    // Claim the row
+    // Token rotation: issue the new session first, then claim the old one. A
+    // password reset or logout revokes every active session in one step.
+    // Wherever it lands, either the claim below fails and the new session is
+    // revoked here, or the reset revokes the new session too. Claiming first
+    // would leave a moment in which a new session appears after the reset.
+    const tokens = await this.generateTokens(user);
     const claimed = await this.prisma.refreshToken.updateMany({
       where: { id: storedToken.id, revokedAt: null },
       data: { revokedAt: new Date() },
     });
     if (claimed.count === 0) {
+      await this.prisma.refreshToken.updateMany({
+        where: { tokenHash: this.sha256Hex(tokens.refreshToken) },
+        data: { revokedAt: new Date() },
+      });
       throw new UnauthorizedException('Refresh token not found or expired');
     }
 
-    // Generate new tokens (token rotation)
-    return this.generateTokens(user);
+    return tokens;
   }
 
   // Revoke all refresh tokens for user (logout from all devices)
@@ -370,10 +392,7 @@ export class AuthService {
     return { refreshToken };
   }
 
-  async updateMe(
-    userId: string,
-    dto: ProfileDto,
-  ): Promise<Omit<User, 'passwordHash'>> {
+  async updateMe(userId: string, dto: ProfileDto): Promise<Profile> {
     const existingUser = await this.usersService.findById(userId);
     if (!existingUser) {
       throw new UnauthorizedException('User not found');
@@ -429,8 +448,7 @@ export class AuthService {
 
     // If PATCH body is empty, return current profile safely.
     if (Object.keys(data).length === 0) {
-      const { passwordHash, ...safeUser } = existingUser;
-      return safeUser;
+      return toProfile(existingUser);
     }
 
     const updatedUser = await this.prisma.user.update({
@@ -446,7 +464,6 @@ export class AuthService {
       );
     }
 
-    const { passwordHash, ...safeUser } = updatedUser;
-    return safeUser;
+    return toProfile(updatedUser);
   }
 }

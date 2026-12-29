@@ -23,7 +23,7 @@ import {
 import type { Response, Request } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
-import { AuthService } from './auth.service';
+import { AuthService, toProfile } from './auth.service';
 import { parseDurationMs } from './duration.util';
 import { FIFTEEN_MINUTES_MS } from '../common/throttle';
 import { RegisterDto } from './dto/register.dto';
@@ -31,6 +31,7 @@ import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ProfileDto } from './dto/UpdateMe.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { AllowWithTemporaryPassword } from './temporary-password';
 import { User } from '@prisma/client';
 
 // Extend Request type to include authenticated user (added by JWT guard)
@@ -104,6 +105,7 @@ export class AuthController {
   // POST /auth/logout - Revoke refresh tokens and clear cookie (requires authentication)
   @Post('logout')
   @UseGuards(JwtAuthGuard)
+  @AllowWithTemporaryPassword()
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(
     @Req() req: RequestWithUser,
@@ -125,10 +127,9 @@ export class AuthController {
   // GET /auth/me - Get current authenticated user profile
   @Get('me')
   @UseGuards(JwtAuthGuard)
-  async getMe(@Req() req: RequestWithUser) {
-    // Return user without sensitive data
-    const { passwordHash, ...userWithoutPassword } = req.user;
-    return userWithoutPassword;
+  @AllowWithTemporaryPassword()
+  getMe(@Req() req: RequestWithUser) {
+    return toProfile(req.user);
   }
 
   // PATCH /auth/me - Update current authenticated user profile
@@ -141,6 +142,7 @@ export class AuthController {
   // PATCH /auth/me/password - Change own password (requires current password)
   @Patch('me/password')
   @UseGuards(JwtAuthGuard)
+  @AllowWithTemporaryPassword()
   @HttpCode(HttpStatus.NO_CONTENT)
   async changePassword(
     @Req() req: RequestWithUser,

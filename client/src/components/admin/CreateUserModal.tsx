@@ -15,6 +15,10 @@ import {
   PasswordInput,
   Select,
 } from '../ui';
+import {
+  PASSWORD_MIN_LENGTH,
+  TEMPORARY_PASSWORD_TOO_SHORT_MESSAGE,
+} from '../../utils/passwordRules';
 
 export interface CreateUserModalProps {
   isOpen: boolean;
@@ -68,6 +72,10 @@ export function CreateUserModal({
     }
     if (!form.password) {
       setError('Password is required.');
+      return;
+    }
+    if (form.password.length < PASSWORD_MIN_LENGTH) {
+      setError(TEMPORARY_PASSWORD_TOO_SHORT_MESSAGE);
       return;
     }
 
@@ -150,6 +158,7 @@ export function CreateUserModal({
         <FormField
           label="Temporary password"
           htmlFor="create-user-password"
+          hint={`Minimum ${PASSWORD_MIN_LENGTH} characters.`}
         >
           <PasswordInput
             id="create-user-password"

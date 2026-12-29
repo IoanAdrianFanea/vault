@@ -8,13 +8,14 @@ import { UserRole } from '@prisma/client';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsString } from 'class-validator';
 import { normalizeEmail } from '../../common/email.util';
+import { IsTemporaryPassword } from '../../auth/dto/password-policy.decorator';
 
 export class CreateUserDto {
   @Transform(({ value }) => normalizeEmail(value))
   @IsEmail()
   email: string;
 
-  @IsString()
+  @IsTemporaryPassword()
   password: string;
 
   @IsString()

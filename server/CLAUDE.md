@@ -8,10 +8,12 @@ The repo-wide rules are in `../CLAUDE.md`.
 - Controllers stay thin: one service call each. Setting cookies and streaming files may stay in the controller.
 - Every request body has a DTO validated with class-validator. The global `ValidationPipe` uses `whitelist` and `forbidNonWhitelisted`, so every accepted field must be declared on the DTO.
 - Throw NestJS built-in exceptions with clear user-facing messages.
+- Return users through an explicit field list (`userSelect` in `UsersService`, `toProfile` in `AuthService`), never a whole `User` record: it holds the password hash and the email verification token.
 
 ## Access and Status Codes
 
 - Admin-only endpoints will use an `@Roles('ADMIN')` decorator and guard. It doesn't exist yet: today each controller checks `req.user.role` inline, and some of those checks wrongly throw 400. Until the guard exists, new admin checks throw `ForbiddenException`.
+- Users with a temporary password (`mustChangePassword`) are blocked by `JwtAuthGuard` with 403 `PASSWORD_CHANGE_REQUIRED` on every route except those marked `@AllowWithTemporaryPassword()` (from `auth/temporary-password.ts`). New routes are blocked for them by default; only add the marker to a route they need before changing their password.
 - Project membership checks stay in services. Admins see every project; other users only projects they are members of (the `getAccessibleProjectIds` pattern in `DocumentsService` and `ExportsService`). Reuse `LIVE_PROJECT_WHERE` and `WRITABLE_PROJECT_WHERE` from `projects/project-visibility.ts` rather than writing new visibility logic.
 - Status codes:
   - 401: not signed in.

@@ -54,7 +54,7 @@ Most of these are planned for Phase 5.5 in the [project plan](project-plan.md).
 - **Refresh token lookup:** tokens are looked up by session id (`jti`), so several devices can stay signed in (Phase 4.5).
 - **Admin account protection:** admins can't delete, demote or deactivate themselves, or remove the last active admin (409) (Phase 4.5).
 - **Upload size limit:** 50 MB by default, set with `MAX_UPLOAD_MB`, with a file content check (Phase 4.5).
-- **Forced password change on first sign-in:** `mustChangePassword` is set for admin-created users and after an admin sets a password.
+- **Forced password change on first sign-in:** `mustChangePassword` is set for admin-created users and after an admin sets a password. Until it is changed, the server refuses everything but the password change, refresh, own profile and logout (403 `PASSWORD_CHANGE_REQUIRED`), and an admin setting a password ends all of that user's sessions.
 - **Full name on self-registration:** the Register page sends it and the server stores it.
 - **Custom filter access:** any signed-in user can read the filters. Only admins can manage them.
 - **Compression thresholds:** 5 MB and a 10% minimum saving, both configurable.

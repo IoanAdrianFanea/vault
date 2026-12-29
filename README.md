@@ -143,9 +143,11 @@ A `.gz` suffix marks a file that was compressed because it saved enough space. R
 
 **Admin-created users:** these are `ACTIVE` and verified straight away, and must change their temporary password at first sign-in.
 
+**Temporary passwords:** until a user with a temporary password (`mustChangePassword`, read from the database on every request) changes it, every endpoint answers 403 with `code: "PASSWORD_CHANGE_REQUIRED"`, except `PATCH /auth/me/password`, `POST /auth/refresh`, `GET /auth/me` and `POST /auth/logout`. The client sends them to the change-password page. When an admin sets a new password for a user, all of that user's sessions end.
+
 **Protections:** only `ACTIVE` accounts can use the app, and an account that stops being active is refused on its next request. Admins can't delete, demote or deactivate themselves, and the last active admin can't be removed (409). Deleting a user keeps their documents, which then show the uploader's email from a stored copy.
 
-**Passwords:** at least 10 characters with an uppercase letter, a lowercase letter, a number and a special character. Temporary passwords set by an admin only need 8 characters.
+**Passwords:** at least 10 characters with an uppercase letter, a lowercase letter, a number and a special character. Temporary passwords set by an admin need at least 10 characters.
 
 **Sessions:** the access token is held in `sessionStorage`, and the refresh token is an HttpOnly cookie that rotates on each use. The client refreshes silently when the access token is missing or expires. Changing your password signs out your other sessions.
 

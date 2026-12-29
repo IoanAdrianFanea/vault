@@ -14,6 +14,7 @@ import {
   Modal,
   PasswordInput,
 } from '../ui';
+import { PASSWORD_MIN_LENGTH } from '../../utils/passwordRules';
 
 export interface EditUserModalProps {
   isOpen: boolean;
@@ -151,7 +152,7 @@ export function EditUserModal({
         <FormField
           label="New temporary password"
           htmlFor="edit-user-password"
-          hint="Minimum 8 characters. They'll be asked to set a stronger password at next sign-in."
+          hint={`Minimum ${PASSWORD_MIN_LENGTH} characters. Setting one signs them out on every device, and they'll be asked to set their own password at next sign-in.`}
         >
           <PasswordInput
             id="edit-user-password"
@@ -160,7 +161,7 @@ export function EditUserModal({
             value={form.password}
             onChange={(e) => set('password', e.target.value)}
             disabled={isSubmitting}
-            minLength={form.password ? 8 : undefined}
+            minLength={form.password ? PASSWORD_MIN_LENGTH : undefined}
           />
         </FormField>
       </form>
