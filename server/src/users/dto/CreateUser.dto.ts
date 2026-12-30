@@ -6,7 +6,7 @@ password and a role.
 
 import { UserRole } from '@prisma/client';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsString } from 'class-validator';
+import { IsEmail, IsEnum, IsString } from 'class-validator';
 import { normalizeEmail } from '../../common/email.util';
 import { IsTemporaryPassword } from '../../auth/dto/password-policy.decorator';
 
@@ -21,6 +21,6 @@ export class CreateUserDto {
   @IsString()
   fullName: string;
 
-  @IsString()
+  @IsEnum(UserRole, { message: 'role must be USER or ADMIN' })
   role: UserRole;
 }

@@ -140,4 +140,16 @@ describe('Error responses (e2e)', () => {
       await addMember({}).expect(400);
     });
   });
+
+  it('refuses to create a user with an unknown role', async () => {
+    const res = await request(server).post('/users').set(bearer()).send({
+      email: 'boss@vault.test',
+      password: 'Temporary-pass-1',
+      fullName: 'Boss',
+      role: 'BOSS',
+    });
+
+    expect(res.status).toBe(400);
+    expect(messageOf(res)).toMatch(/role must be USER or ADMIN/i);
+  });
 });
