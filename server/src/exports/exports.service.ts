@@ -140,7 +140,11 @@ export class ExportsService {
         document.storageKey &&
         (await this.blobStore.exists(document.storageKey))
       ) {
-        archive.append(this.blobStore.createReadStream(document.storageKey), {
+        const source = this.blobStore.createReadStream(document.storageKey);
+        // archiver doesn't stop when a file fails while being read (for
+        // example a corrupt one), so stop the archive with that error.
+        source.on('error', (error) => archive.destroy(error));
+        archive.append(source, {
           name: toZipEntryName(document.originalFilename, usedNames, ''),
         });
       } else {

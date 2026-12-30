@@ -1,10 +1,12 @@
 /*
 End-to-end checks for ZIP exports: files with the same name get unique names,
 files missing from storage are listed in MISSING_FILES.txt while the rest are
-exported.
+exported, and a stored file that can't be read ends the request instead of
+leaving it hanging.
 */
 
 import * as argon2 from 'argon2';
+import { Readable } from 'stream';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import yauzl from 'yauzl';
@@ -12,7 +14,10 @@ import {
   BLOB_STORE,
   type BlobStore,
 } from '../src/storage/blob-store.interface';
-import { activeDocumentKey } from '../src/storage/storage-keys';
+import {
+  activeDocumentKey,
+  COMPRESSED_SUFFIX,
+} from '../src/storage/storage-keys';
 import { binaryParser, createTestApp, TestApp } from './e2e-app';
 
 const PASSWORD = 'Correct-horse-battery-9';
@@ -150,5 +155,22 @@ describe('ZIP exports (e2e)', () => {
       'present.pdf',
     ]);
     expect(String(entries.get('MISSING_FILES.txt'))).toContain('lost.pdf');
+  });
+
+  it('ends the request when a stored file cannot be read', async () => {
+    const key = activeDocumentKey(projectId, `corrupt.pdf${COMPRESSED_SUFFIX}`);
+    await store.writeStream(key, Readable.from([Buffer.from('not gzip data')]));
+    const corrupt = await addDocument('corrupt.pdf', key);
+
+    const outcome = await exportDocuments([corrupt])
+      .timeout(10_000)
+      .then(
+        (res) => `answered ${res.status}`,
+        (err: { timeout?: number; message: string }) =>
+          err.timeout ? 'hung' : 'connection ended with an error',
+      );
+
+    expect(outcome).not.toBe('hung');
+    expect(outcome).not.toBe('answered 200');
   });
 });
