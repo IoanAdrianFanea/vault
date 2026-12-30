@@ -45,8 +45,12 @@ export function CreateProjectModal({
       const project = await createProject(trimmed);
       onCreated(project);
       onClose();
-    } catch {
-      setError('Failed to create project. Please try again.');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to create project. Please try again.',
+      );
     } finally {
       setIsSubmitting(false);
     }
