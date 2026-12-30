@@ -37,8 +37,7 @@ export async function createUser(payload: CreateUserPayload): Promise<UserSummar
   });
 
   if (!response.ok) {
-    const data = await response.json().catch(() => null);
-    throw new Error(data?.message ?? 'Failed to create user');
+    throw new Error(await readErrorMessage(response, 'Failed to create user'));
   }
 
   return response.json();
@@ -118,8 +117,7 @@ export async function updateUserAccountStatus(
   });
 
   if (!response.ok) {
-    const data = await response.json().catch(() => null);
-    throw new Error(data?.message ?? 'Failed to update account status');
+    throw new Error(await readErrorMessage(response, 'Failed to update account status'));
   }
 
   return response.json();
@@ -141,8 +139,7 @@ export async function adminEditUser(userId: string, payload: AdminEditUserPayloa
   });
 
   if (!response.ok) {
-    const data = await response.json().catch(() => null);
-    throw new Error(data?.message ?? 'Failed to update user');
+    throw new Error(await readErrorMessage(response, 'Failed to update user'));
   }
 
   return response.json();
