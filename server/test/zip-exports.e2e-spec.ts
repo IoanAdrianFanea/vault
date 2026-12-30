@@ -1,5 +1,7 @@
 /*
-End-to-end checks for ZIP exports: files with the same name get unique names.
+End-to-end checks for ZIP exports: files with the same name get unique names,
+files missing from storage are listed in MISSING_FILES.txt while the rest are
+exported.
 */
 
 import * as argon2 from 'argon2';
@@ -10,6 +12,7 @@ import {
   BLOB_STORE,
   type BlobStore,
 } from '../src/storage/blob-store.interface';
+import { activeDocumentKey } from '../src/storage/storage-keys';
 import { binaryParser, createTestApp, TestApp } from './e2e-app';
 
 const PASSWORD = 'Correct-horse-battery-9';
@@ -129,5 +132,23 @@ describe('ZIP exports (e2e)', () => {
     expect([...entries.values()].map(String).sort()).toEqual(
       [first, second].map(String).sort(),
     );
+  });
+
+  it('exports the rest and lists missing files in MISSING_FILES.txt', async () => {
+    const present = await addStoredDocument('present.pdf', Buffer.from('%PDF'));
+    const missing = await addDocument(
+      'lost.pdf',
+      activeDocumentKey(projectId, 'not-stored.pdf'),
+    );
+
+    const entries = await unzip(
+      (await exportDocuments([present, missing]).expect(200)).body as Buffer,
+    );
+
+    expect([...entries.keys()].sort()).toEqual([
+      'MISSING_FILES.txt',
+      'present.pdf',
+    ]);
+    expect(String(entries.get('MISSING_FILES.txt'))).toContain('lost.pdf');
   });
 });
