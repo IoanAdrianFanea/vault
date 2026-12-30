@@ -123,9 +123,6 @@ export default function Upload() {
         if (!isActive) return;
         setProjects(data);
         setProjectsError(null);
-        if (data.length > 0) {
-          setSelectedProjectId(data[0].id);
-        }
       })
       .catch((error) => {
         if (!isActive) return;
@@ -404,11 +401,16 @@ export default function Upload() {
                 project
               </option>
             ) : (
-              projects.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.name}
+              <>
+                <option value="" disabled>
+                  Choose a project
                 </option>
-              ))
+                {projects.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name}
+                  </option>
+                ))}
+              </>
             )}
           </Select>
         </FormField>

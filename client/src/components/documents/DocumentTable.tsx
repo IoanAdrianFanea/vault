@@ -27,7 +27,8 @@ export interface DocumentTableProps {
   onToggleSelect: (id: string) => void;
   onSelectAll: (checked: boolean) => void;
   onDownload: (id: string) => void;
-  onRetry: (id: string) => void;
+  /** Retry is shown on failed rows only when this is given. */
+  onRetry?: (id: string) => void;
 }
 
 export function DocumentTable({
@@ -150,7 +151,7 @@ export function DocumentTable({
                 </TableCell>
                 <TableCell align="end" onClick={(e) => e.stopPropagation()}>
                   <div className="inline-flex items-center gap-1.5">
-                    {isFailed ? (
+                    {isFailed && onRetry ? (
                       <TextAction
                         tone="danger"
                         aria-label={`Retry processing ${doc.fileName}`}

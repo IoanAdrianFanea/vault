@@ -1,10 +1,10 @@
 /*
 Root Nest module: loads and validates config, sets up scheduling and the
-global rate limit, and imports every feature module.
+global rate limit, logs every request, and imports every feature module.
 */
 
 
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -12,6 +12,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { validateEnv } from './config/env.validation';
 import { AppThrottlerGuard } from './common/app-throttler.guard';
 import { ONE_MINUTE_MS, TOO_MANY_ATTEMPTS_MESSAGE } from './common/throttle';
+import { RequestLoggerMiddleware } from './common/request-logger.middleware';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
@@ -23,6 +24,7 @@ import { RecycleBinModule } from './recycle-bin/recycle-bin.module';
 import { FiltersModule } from './filters/filters.module';
 import { ArchiveModule } from './archive/archive.module';
 import { BackupModule } from './backup/backup.module';
+import { HealthModule } from './health/health.module';
 import path from 'path';
 
 @Module({
@@ -48,6 +50,7 @@ import path from 'path';
     FiltersModule,
     ArchiveModule,
     BackupModule,
+    HealthModule,
   ],
   controllers: [],
   providers: [
@@ -57,4 +60,8 @@ import path from 'path';
     },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(RequestLoggerMiddleware).forRoutes('{*path}');
+  }
+}

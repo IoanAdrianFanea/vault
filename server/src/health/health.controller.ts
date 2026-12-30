@@ -1,0 +1,22 @@
+/*
+Health check for the hosting platform. It needs no sign-in, returns 200 when
+the database answers and 503 when it doesn't, and gives no other details.
+*/
+
+import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+@Controller('health')
+export class HealthController {
+  constructor(private prisma: PrismaService) {}
+
+  @Get()
+  async check() {
+    try {
+      await this.prisma.$queryRaw`SELECT 1`;
+    } catch {
+      throw new ServiceUnavailableException();
+    }
+    return { status: 'ok' };
+  }
+}

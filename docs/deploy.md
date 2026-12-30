@@ -17,11 +17,13 @@ How to deploy, back up and restore the app on Render. For local setup, see the [
 | Build command | `npm install --include=dev && npx prisma generate && npm run build:full` |
 | Start command | `npm run start:render` |
 | Disk mount path | `/data` |
-| Health check path | `/` |
+| Health check path | `/api/health` |
 
 Dev dependencies are installed because the `prisma` CLI is needed at build and at start. `build:full` builds the client first, then the API.
 
-`start:render` does three things in order: it restores a database backup if one was requested (see [Restore from a backup copy](#restore-from-a-backup-copy)), runs `prisma migrate deploy`, then starts the API.
+`start:render` does three things in order: it restores a database backup if one was requested (see [Restore from a backup copy](#restore-from-a-backup-copy)), runs `prisma migrate deploy`, then starts the API. The API is started with `exec`, so Render's stop signal (SIGTERM) reaches it and it shuts down cleanly: it stops taking requests, stops scheduled jobs and closes the database.
+
+`/api/health` needs no sign-in. It returns 200 when the database answers and 503 when it doesn't, with no other details. The API logs one line per request with the method, path, status and duration, such as `GET /api/documents 200 12ms`. Query strings, headers, cookies and bodies are never logged.
 
 ## Environment variables
 
