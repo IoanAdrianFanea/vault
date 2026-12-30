@@ -84,6 +84,7 @@ export class ProjectsService {
   }
 
   async createProject(CreateProjectDto: CreateProjectDto) {
+    await this.assertNameAvailable(CreateProjectDto.name);
     return this.prisma.project.create({
       data: {
         name: CreateProjectDto.name,
@@ -95,6 +96,35 @@ export class ProjectsService {
         _count: { select: { memberships: true } },
       },
     });
+  }
+
+  /**
+   * Refuses (409) a name another project already uses, ignoring case and
+   * including archived and recycle-bin projects. `exceptId` is the project
+   * being renamed, so it can keep its own name or change only its case.
+   */
+  private async assertNameAvailable(name: string, exceptId?: string) {
+    // `contains` uses SQLite's LIKE, which ignores case.
+    const projects = await this.prisma.project.findMany({
+      where: { name: { contains: name }, id: { not: exceptId } },
+      select: { name: true, deletedAt: true, archivedAt: true },
+    });
+    const sameName = projects.find(
+      (project) => project.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (!sameName) return;
+
+    if (sameName.deletedAt) {
+      throw new ConflictException(
+        'A project with this name is in the recycle bin. Restore it or choose another name.',
+      );
+    }
+    if (sameName.archivedAt) {
+      throw new ConflictException(
+        'An archived project already has this name. Choose another name.',
+      );
+    }
+    throw new ConflictException('A project with this name already exists.');
   }
 
   private async assertProjectEditable(
@@ -228,6 +258,7 @@ export class ProjectsService {
 
   async updateProjectName(id: string, UpdateProjectDto: UpdateProjectDto) {
     await this.assertProjectEditable(id);
+    await this.assertNameAvailable(UpdateProjectDto.name, id);
     return this.prisma.project.update({
       where: { id },
       data: { name: UpdateProjectDto.name },
@@ -235,6 +266,12 @@ export class ProjectsService {
   }
 
   async getProjectMembers(id: string) {
+    const project = await this.prisma.project.findFirst({
+      where: { id, deletedAt: null },
+    });
+    if (!project) {
+      throw new NotFoundException('Project not found');
+    }
     return this.prisma.projectMembership.findMany({
       where: { projectId: id },
       select: {
@@ -252,6 +289,20 @@ export class ProjectsService {
 
   async addProjectMember(id: string, userId: string) {
     await this.assertProjectEditable(id);
+
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    const membership = await this.prisma.projectMembership.findUnique({
+      where: { userId_projectId: { userId, projectId: id } },
+    });
+    if (membership) {
+      throw new ConflictException(
+        'This user is already a member of this project.',
+      );
+    }
+
     return this.prisma.projectMembership.create({
       data: {
         projectId: id,
@@ -262,17 +313,21 @@ export class ProjectsService {
 
   async removeProjectMember(id: string, userId: string) {
     await this.assertProjectEditable(id);
-    return this.prisma.projectMembership.deleteMany({
+    const removed = await this.prisma.projectMembership.deleteMany({
       where: {
         projectId: id,
         userId,
       },
     });
+    if (removed.count === 0) {
+      throw new NotFoundException("This user isn't a member of this project.");
+    }
+    return removed;
   }
 
   async getProject(id: string) {
-    return this.prisma.project.findUnique({
-      where: { id },
+    const project = await this.prisma.project.findFirst({
+      where: { id, deletedAt: null },
       include: {
         memberships: {
           select: {
@@ -288,5 +343,9 @@ export class ProjectsService {
         },
       },
     });
+    if (!project) {
+      throw new NotFoundException('Project not found');
+    }
+    return project;
   }
 }

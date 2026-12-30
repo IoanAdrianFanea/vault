@@ -712,9 +712,6 @@ export class DocumentsService implements OnApplicationBootstrap {
       where: {
         deletedAt: null,
         project: LIVE_PROJECT_WHERE,
-        text: {
-          isNot: null,
-        },
         ...(allowedProjectIds !== null && {
           projectId: { in: allowedProjectIds },
         }),

@@ -13,6 +13,7 @@ import { UserRole } from '@prisma/client';
 import archiver from 'archiver';
 import { Readable } from 'stream';
 import { LIVE_PROJECT_WHERE } from '../projects/project-visibility';
+import { toZipEntryName } from '../archive/archive-zip';
 
 @Injectable()
 export class ExportsService {
@@ -125,42 +126,50 @@ export class ExportsService {
       throw new NotFoundException('One or more documents not found');
     }
 
-    // Create ZIP archive
-    const archive = archiver('zip', {
+    // Build the ZIP
+    const zip = archiver('zip', {
       zlib: { level: 9 }, // Maximum compression
     });
 
-    // Add each document to the archive
+    // Add each document to the ZIP. Files with the same name get unique
+    // names, and files missing from storage are listed in MISSING_FILES.txt.
+    const usedNames = new Set<string>();
+    const missingFiles: string[] = [];
     for (const document of documents) {
-      try {
-        if (
-          document.storageKey &&
-          (await this.blobStore.exists(document.storageKey))
-        ) {
-          archive.append(this.blobStore.createReadStream(document.storageKey), {
-            name: document.originalFilename,
-          });
-        } else {
-          this.logger.warn(
-            `Storage key missing or file does not exist for document ${document.id}`,
-          );
-        }
-      } catch (error) {
+      if (
+        document.storageKey &&
+        (await this.blobStore.exists(document.storageKey))
+      ) {
+        const source = this.blobStore.createReadStream(document.storageKey);
+        // archiver doesn't stop when a file fails while being read (for
+        // example a corrupt one), so stop the ZIP with that error.
+        source.on('error', (error) => zip.destroy(error));
+        zip.append(source, {
+          name: toZipEntryName(document.originalFilename, usedNames, ''),
+        });
+      } else {
         this.logger.warn(
-          `Failed to add document ${document.id} to archive: ${String(error)}`,
+          `File for document ${document.id} is missing from storage; it is left out of the export`,
         );
+        missingFiles.push(document.originalFilename);
       }
     }
+    if (missingFiles.length > 0) {
+      zip.append(
+        `These files are missing from storage, so they are not in this export:\n${missingFiles.join('\n')}\n`,
+        { name: 'MISSING_FILES.txt' },
+      );
+    }
 
-    // Finalize the archive (no more files will be added)
-    archive.finalize();
+    // Finalize the ZIP (no more files will be added)
+    zip.finalize();
 
     // Generate filename with timestamp
     const timestamp = new Date().toISOString().split('T')[0];
     const filename = `documents-export-${timestamp}.zip`;
 
     return {
-      stream: archive,
+      stream: zip,
       filename,
     };
   }

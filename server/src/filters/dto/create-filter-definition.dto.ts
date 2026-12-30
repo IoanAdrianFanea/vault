@@ -4,11 +4,12 @@ characters and its type.
 */
 
 
-import { IsEnum, IsString, Length } from 'class-validator';
+import { IsEnum, IsString, Length, Matches } from 'class-validator';
 import { FilterType } from '@prisma/client';
 
 export class CreateFilterDefinitionDto {
   @IsString()
+  @Matches(/\S/, { message: "Filter name can't be blank." })
   @Length(1, 60)
   name!: string;
 

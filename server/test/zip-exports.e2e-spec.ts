@@ -1,0 +1,176 @@
+/*
+End-to-end checks for ZIP exports: files with the same name get unique names,
+files missing from storage are listed in MISSING_FILES.txt while the rest are
+exported, and a stored file that can't be read ends the request instead of
+leaving it hanging.
+*/
+
+import * as argon2 from 'argon2';
+import { Readable } from 'stream';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import yauzl from 'yauzl';
+import {
+  BLOB_STORE,
+  type BlobStore,
+} from '../src/storage/blob-store.interface';
+import {
+  activeDocumentKey,
+  COMPRESSED_SUFFIX,
+} from '../src/storage/storage-keys';
+import { binaryParser, createTestApp, TestApp } from './e2e-app';
+
+const PASSWORD = 'Correct-horse-battery-9';
+
+/** Reads every entry of a ZIP into a map of entry name to content. */
+function unzip(zip: Buffer): Promise<Map<string, Buffer>> {
+  return new Promise((resolve, reject) => {
+    yauzl.fromBuffer(zip, { lazyEntries: true }, (err, zipfile) => {
+      if (err || !zipfile) return reject(err ?? new Error('Not a zip'));
+      const entries = new Map<string, Buffer>();
+      zipfile.on('error', reject);
+      zipfile.on('end', () => resolve(entries));
+      zipfile.on('entry', (entry: yauzl.Entry) => {
+        zipfile.openReadStream(entry, (streamErr, stream) => {
+          if (streamErr || !stream) {
+            return reject(streamErr ?? new Error('Unreadable entry'));
+          }
+          const chunks: Buffer[] = [];
+          stream.on('data', (chunk: Buffer) => chunks.push(chunk));
+          stream.on('end', () => {
+            entries.set(entry.fileName, Buffer.concat(chunks));
+            zipfile.readEntry();
+          });
+        });
+      });
+      zipfile.readEntry();
+    });
+  });
+}
+
+describe('ZIP exports (e2e)', () => {
+  let t: TestApp;
+  let server: App;
+  let store: BlobStore;
+  let token = '';
+  let projectId = '';
+
+  /** Creates a document row with the given name and stored file key. */
+  const addDocument = async (name: string, storageKey: string) =>
+    (
+      await t.prisma.document.create({
+        data: {
+          projectId,
+          originalFilename: name,
+          storageKey,
+          mimeType: 'application/pdf',
+          sizeBytes: 10,
+          status: 'PROCESSED',
+        },
+      })
+    ).id;
+
+  /** Creates a document and stores its file, as an upload would. */
+  const addStoredDocument = async (name: string, content: Buffer) => {
+    const id = await addDocument(name, '');
+    const { storageKey } = await store.saveFile(
+      projectId,
+      id,
+      content,
+      'application/pdf',
+    );
+    await t.prisma.document.update({ where: { id }, data: { storageKey } });
+    return id;
+  };
+
+  const exportDocuments = (documentIds: string[]) =>
+    request(server)
+      .post('/exports')
+      .set({ Authorization: `Bearer ${token}` })
+      .send({ documentIds })
+      .buffer(true)
+      .parse(binaryParser);
+
+  beforeAll(async () => {
+    t = await createTestApp();
+    server = t.app.getHttpServer() as App;
+    store = t.app.get<BlobStore>(BLOB_STORE);
+    await t.prisma.user.create({
+      data: {
+        email: 'admin@vault.test',
+        fullName: 'admin',
+        passwordHash: await argon2.hash(PASSWORD),
+        role: 'ADMIN',
+        accountStatus: 'ACTIVE',
+        emailVerifiedAt: new Date(),
+      },
+    });
+    projectId = (await t.prisma.project.create({ data: { name: 'Project' } }))
+      .id;
+    const login = await request(server)
+      .post('/auth/login')
+      .send({ email: 'admin@vault.test', password: PASSWORD })
+      .expect(200);
+    token = (login.body as { accessToken: string }).accessToken;
+  });
+
+  afterAll(async () => {
+    await t?.close();
+  });
+
+  it('gives files with the same name unique names', async () => {
+    const first = Buffer.from('%PDF-1.7 first');
+    const second = Buffer.from('%PDF-1.7 second');
+    const ids = [
+      await addStoredDocument('report.pdf', first),
+      await addStoredDocument('report.pdf', second),
+    ];
+
+    const entries = await unzip(
+      (await exportDocuments(ids).expect(200)).body as Buffer,
+    );
+
+    expect([...entries.keys()].sort()).toEqual([
+      'report (2).pdf',
+      'report.pdf',
+    ]);
+    expect([...entries.values()].map(String).sort()).toEqual(
+      [first, second].map(String).sort(),
+    );
+  });
+
+  it('exports the rest and lists missing files in MISSING_FILES.txt', async () => {
+    const present = await addStoredDocument('present.pdf', Buffer.from('%PDF'));
+    const missing = await addDocument(
+      'lost.pdf',
+      activeDocumentKey(projectId, 'not-stored.pdf'),
+    );
+
+    const entries = await unzip(
+      (await exportDocuments([present, missing]).expect(200)).body as Buffer,
+    );
+
+    expect([...entries.keys()].sort()).toEqual([
+      'MISSING_FILES.txt',
+      'present.pdf',
+    ]);
+    expect(String(entries.get('MISSING_FILES.txt'))).toContain('lost.pdf');
+  });
+
+  it('ends the request when a stored file cannot be read', async () => {
+    const key = activeDocumentKey(projectId, `corrupt.pdf${COMPRESSED_SUFFIX}`);
+    await store.writeStream(key, Readable.from([Buffer.from('not gzip data')]));
+    const corrupt = await addDocument('corrupt.pdf', key);
+
+    const outcome = await exportDocuments([corrupt])
+      .timeout(10_000)
+      .then(
+        (res) => `answered ${res.status}`,
+        (err: { timeout?: number; message: string }) =>
+          err.timeout ? 'hung' : 'connection ended with an error',
+      );
+
+    expect(outcome).not.toBe('hung');
+    expect(outcome).not.toBe('answered 200');
+  });
+});
