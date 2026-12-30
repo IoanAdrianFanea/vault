@@ -23,7 +23,7 @@ Dev dependencies are installed because the `prisma` CLI is needed at build and a
 
 `start:render` does three things in order: it restores a database backup if one was requested (see [Restore from a backup copy](#restore-from-a-backup-copy)), runs `prisma migrate deploy`, then starts the API. The API is started with `exec`, so Render's stop signal (SIGTERM) reaches it and it shuts down cleanly: it stops taking requests, stops scheduled jobs and closes the database.
 
-`/api/health` needs no sign-in. It returns 200 when the database answers and 503 when it doesn't, with no other details.
+`/api/health` needs no sign-in. It returns 200 when the database answers and 503 when it doesn't, with no other details. The API logs one line per request with the method, path, status and duration, such as `GET /api/documents 200 12ms`. Query strings, headers, cookies and bodies are never logged.
 
 ## Environment variables
 
