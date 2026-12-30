@@ -13,6 +13,7 @@ import { UserRole } from '@prisma/client';
 import archiver from 'archiver';
 import { Readable } from 'stream';
 import { LIVE_PROJECT_WHERE } from '../projects/project-visibility';
+import { toZipEntryName } from '../archive/archive-zip';
 
 @Injectable()
 export class ExportsService {
@@ -130,7 +131,9 @@ export class ExportsService {
       zlib: { level: 9 }, // Maximum compression
     });
 
-    // Add each document to the archive
+    // Add each document to the archive. Files with the same name get unique
+    // names.
+    const usedNames = new Set<string>();
     for (const document of documents) {
       try {
         if (
@@ -138,7 +141,7 @@ export class ExportsService {
           (await this.blobStore.exists(document.storageKey))
         ) {
           archive.append(this.blobStore.createReadStream(document.storageKey), {
-            name: document.originalFilename,
+            name: toZipEntryName(document.originalFilename, usedNames, ''),
           });
         } else {
           this.logger.warn(

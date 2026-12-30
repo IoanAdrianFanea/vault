@@ -53,11 +53,13 @@ export function sanitizeArchiveFileName(name: string): string {
 }
 
 /**
- * Generates a deduplicated zip entry name under files/.
+ * Generates a deduplicated zip entry name, under files/ unless another folder
+ * (or '' for the top level) is given.
  */
 export function toZipEntryName(
   originalFilename: string,
   usedNames: Set<string>,
+  folder = ARCHIVE_FILES_DIR,
 ): string {
   const base = sanitizeArchiveFileName(originalFilename);
   const extIndex = base.lastIndexOf('.');
@@ -72,7 +74,7 @@ export function toZipEntryName(
   }
 
   usedNames.add(candidate.toLowerCase());
-  return `${ARCHIVE_FILES_DIR}${candidate}`;
+  return `${folder}${candidate}`;
 }
 
 /**
