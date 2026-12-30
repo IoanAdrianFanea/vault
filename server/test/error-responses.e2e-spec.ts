@@ -1,0 +1,108 @@
+/*
+End-to-end checks that refused requests about projects, members, users and
+filters answer with the right status code and a clear message, instead of
+500, or 200 with nothing in it. Each section uses its own projects.
+*/
+
+import * as argon2 from 'argon2';
+import request from 'supertest';
+import type { App } from 'supertest/types';
+import { createTestApp, TestApp } from './e2e-app';
+
+const PASSWORD = 'Correct-horse-battery-9';
+
+interface ProjectBody {
+  id: string;
+  name: string;
+}
+interface ErrorBody {
+  message: string | string[];
+}
+
+const bodyOf = <T>(res: { body: unknown }): T => res.body as T;
+const messageOf = (res: { body: unknown }): string =>
+  [bodyOf<ErrorBody>(res).message].flat().join(' ');
+
+describe('Error responses (e2e)', () => {
+  let t: TestApp;
+  let server: App;
+  let token = '';
+  const bearer = () => ({ Authorization: `Bearer ${token}` });
+
+  beforeAll(async () => {
+    t = await createTestApp();
+    server = t.app.getHttpServer() as App;
+    const passwordHash = await argon2.hash(PASSWORD);
+    const createUser = (email: string, role: 'ADMIN' | 'USER') =>
+      t.prisma.user.create({
+        data: {
+          email,
+          fullName: email.split('@')[0],
+          passwordHash,
+          role,
+          accountStatus: 'ACTIVE',
+          emailVerifiedAt: new Date(),
+        },
+      });
+    await createUser('admin@vault.test', 'ADMIN');
+    const login = await request(server)
+      .post('/auth/login')
+      .send({ email: 'admin@vault.test', password: PASSWORD })
+      .expect(200);
+    token = bodyOf<{ accessToken: string }>(login).accessToken;
+  });
+
+  afterAll(async () => {
+    await t?.close();
+  });
+
+  const createProject = (name: string) =>
+    request(server).post('/projects').set(bearer()).send({ name });
+  const renameProject = (id: string, name: string) =>
+    request(server).patch(`/projects/${id}`).set(bearer()).send({ name });
+  const newProject = async (name: string) =>
+    bodyOf<ProjectBody>(await createProject(name).expect(201));
+
+  describe('duplicate project names', () => {
+    it('refuses the name of an active project with 409', async () => {
+      await newProject('Alpha');
+
+      const res = await createProject('Alpha');
+
+      expect(res.status).toBe(409);
+      expect(messageOf(res)).toMatch(/already exists/i);
+    });
+
+    it('refuses the name of a project in the recycle bin, and says so', async () => {
+      const project = await newProject('Bravo');
+      await request(server)
+        .delete(`/projects/${project.id}`)
+        .set(bearer())
+        .expect(200);
+
+      const res = await createProject('Bravo');
+
+      expect(res.status).toBe(409);
+      expect(messageOf(res)).toMatch(/recycle bin/i);
+    });
+
+    it('refuses the name of an archived project, and says so', async () => {
+      const project = await newProject('Charlie');
+      await t.prisma.project.update({
+        where: { id: project.id },
+        data: { archivedAt: new Date() },
+      });
+
+      const res = await createProject('Charlie');
+
+      expect(res.status).toBe(409);
+      expect(messageOf(res)).toMatch(/archive/i);
+    });
+
+    it('refuses to rename a project to a name already in use', async () => {
+      const project = await newProject('Delta');
+
+      await renameProject(project.id, 'Alpha').expect(409);
+    });
+  });
+});

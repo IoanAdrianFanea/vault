@@ -84,6 +84,7 @@ export class ProjectsService {
   }
 
   async createProject(CreateProjectDto: CreateProjectDto) {
+    await this.assertNameAvailable(CreateProjectDto.name);
     return this.prisma.project.create({
       data: {
         name: CreateProjectDto.name,
@@ -95,6 +96,31 @@ export class ProjectsService {
         _count: { select: { memberships: true } },
       },
     });
+  }
+
+  /**
+   * Refuses (409) a name another project already uses, including archived
+   * and recycle-bin projects. `exceptId` is the project being renamed, so it
+   * can keep its own name.
+   */
+  private async assertNameAvailable(name: string, exceptId?: string) {
+    const sameName = await this.prisma.project.findUnique({
+      where: { name },
+      select: { id: true, deletedAt: true, archivedAt: true },
+    });
+    if (!sameName || sameName.id === exceptId) return;
+
+    if (sameName.deletedAt) {
+      throw new ConflictException(
+        'A project with this name is in the recycle bin. Restore it or choose another name.',
+      );
+    }
+    if (sameName.archivedAt) {
+      throw new ConflictException(
+        'An archived project already has this name. Choose another name.',
+      );
+    }
+    throw new ConflictException('A project with this name already exists.');
   }
 
   private async assertProjectEditable(
@@ -228,6 +254,7 @@ export class ProjectsService {
 
   async updateProjectName(id: string, UpdateProjectDto: UpdateProjectDto) {
     await this.assertProjectEditable(id);
+    await this.assertNameAvailable(UpdateProjectDto.name, id);
     return this.prisma.project.update({
       where: { id },
       data: { name: UpdateProjectDto.name },
