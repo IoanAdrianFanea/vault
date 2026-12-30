@@ -183,6 +183,7 @@ All routes need a valid access token unless marked public. In production they si
 | Users (admin) | `GET /users`, `POST /users`, `GET /users/search?q=`, `GET /users/pending`, `GET /users/rejected`, `PATCH /users/:id`, `PATCH /users/:id/status`, `POST /users/:id/role`, `DELETE /users/:id`. `GET /users/:id` also works for your own profile |
 | Recycle bin (admin) | `GET /recycle-bin`, `POST /recycle-bin/:id/restore`, `DELETE /recycle-bin/:id`, `GET /recycle-bin/projects`, `GET /recycle-bin/projects/:id/documents`, `POST /recycle-bin/projects/:id/restore`, `DELETE /recycle-bin/projects/:id` |
 | Archive (admin) | `GET /archive`, `POST /archive/:id`, `POST /archive/:id/restore`, `GET /archive/:id/download`, `DELETE /archive/:id` |
+| Health | Public: `GET /health` (200 when the database answers, 503 when it doesn't) |
 
 Behaviour worth knowing:
 
