@@ -104,6 +104,11 @@ const EMPTY_DOCUMENTS: Document[] = [];
 const POLL_INTERVAL_MS = 5_000;
 const POLL_MAX_MS = 10 * 60_000;
 
+// Retry and Generate register PDF stay hidden until the backend has their
+// endpoints (see the TODO(backend) handlers below).
+const SHOW_RETRY = false;
+const SHOW_REGISTER_PDF = false;
+
 export default function Documents() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -584,12 +589,16 @@ export default function Documents() {
       disabled: selectedIds.size === 0,
       onSelect: handleOpenZipExport,
     },
-    {
-      id: 'generate-pdf',
-      label: 'Generate register PDF',
-      dividerBefore: true,
-      onSelect: handleGenerateRegisterPdf,
-    },
+    ...(SHOW_REGISTER_PDF
+      ? [
+          {
+            id: 'generate-pdf',
+            label: 'Generate register PDF',
+            dividerBefore: true,
+            onSelect: handleGenerateRegisterPdf,
+          },
+        ]
+      : []),
   ];
 
   const alerts = (
@@ -833,7 +842,7 @@ export default function Documents() {
               onToggleSelect={handleToggleSelect}
               onSelectAll={handleSelectAll}
               onDownload={handleDownloadDocument}
-              onRetry={handleRetryProcessing}
+              onRetry={SHOW_RETRY ? handleRetryProcessing : undefined}
             />
             {renderSummaryBar(false)}
           </>
