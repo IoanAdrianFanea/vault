@@ -27,6 +27,7 @@ describe('Error responses (e2e)', () => {
   let t: TestApp;
   let server: App;
   let token = '';
+  let userId = '';
   const bearer = () => ({ Authorization: `Bearer ${token}` });
 
   beforeAll(async () => {
@@ -45,6 +46,7 @@ describe('Error responses (e2e)', () => {
         },
       });
     await createUser('admin@vault.test', 'ADMIN');
+    userId = (await createUser('user@vault.test', 'USER')).id;
     const login = await request(server)
       .post('/auth/login')
       .send({ email: 'admin@vault.test', password: PASSWORD })
@@ -103,6 +105,39 @@ describe('Error responses (e2e)', () => {
       const project = await newProject('Delta');
 
       await renameProject(project.id, 'Alpha').expect(409);
+    });
+  });
+
+  describe('adding project members', () => {
+    let projectId = '';
+    const addMember = (body: object) =>
+      request(server)
+        .post(`/projects/${projectId}/members`)
+        .set(bearer())
+        .send(body);
+
+    beforeAll(async () => {
+      projectId = (await newProject('Members')).id;
+    });
+
+    it('refuses to add the same member twice with 409', async () => {
+      await addMember({ userId }).expect(201);
+
+      const res = await addMember({ userId });
+
+      expect(res.status).toBe(409);
+      expect(messageOf(res)).toMatch(/already a member/i);
+    });
+
+    it('answers 404 for a user that does not exist', async () => {
+      const res = await addMember({ userId: 'no-such-user' });
+
+      expect(res.status).toBe(404);
+      expect(messageOf(res)).toMatch(/user not found/i);
+    });
+
+    it('answers 400 for an empty body', async () => {
+      await addMember({}).expect(400);
     });
   });
 });

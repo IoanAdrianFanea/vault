@@ -279,6 +279,20 @@ export class ProjectsService {
 
   async addProjectMember(id: string, userId: string) {
     await this.assertProjectEditable(id);
+
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    const membership = await this.prisma.projectMembership.findUnique({
+      where: { userId_projectId: { userId, projectId: id } },
+    });
+    if (membership) {
+      throw new ConflictException(
+        'This user is already a member of this project.',
+      );
+    }
+
     return this.prisma.projectMembership.create({
       data: {
         projectId: id,
