@@ -126,12 +126,12 @@ export class ExportsService {
       throw new NotFoundException('One or more documents not found');
     }
 
-    // Create ZIP archive
-    const archive = archiver('zip', {
+    // Build the ZIP
+    const zip = archiver('zip', {
       zlib: { level: 9 }, // Maximum compression
     });
 
-    // Add each document to the archive. Files with the same name get unique
+    // Add each document to the ZIP. Files with the same name get unique
     // names, and files missing from storage are listed in MISSING_FILES.txt.
     const usedNames = new Set<string>();
     const missingFiles: string[] = [];
@@ -142,9 +142,9 @@ export class ExportsService {
       ) {
         const source = this.blobStore.createReadStream(document.storageKey);
         // archiver doesn't stop when a file fails while being read (for
-        // example a corrupt one), so stop the archive with that error.
-        source.on('error', (error) => archive.destroy(error));
-        archive.append(source, {
+        // example a corrupt one), so stop the ZIP with that error.
+        source.on('error', (error) => zip.destroy(error));
+        zip.append(source, {
           name: toZipEntryName(document.originalFilename, usedNames, ''),
         });
       } else {
@@ -155,21 +155,21 @@ export class ExportsService {
       }
     }
     if (missingFiles.length > 0) {
-      archive.append(
+      zip.append(
         `These files are missing from storage, so they are not in this export:\n${missingFiles.join('\n')}\n`,
         { name: 'MISSING_FILES.txt' },
       );
     }
 
-    // Finalize the archive (no more files will be added)
-    archive.finalize();
+    // Finalize the ZIP (no more files will be added)
+    zip.finalize();
 
     // Generate filename with timestamp
     const timestamp = new Date().toISOString().split('T')[0];
     const filename = `documents-export-${timestamp}.zip`;
 
     return {
-      stream: archive,
+      stream: zip,
       filename,
     };
   }
