@@ -312,7 +312,7 @@ export class ProjectsService {
   }
 
   async getProject(id: string) {
-    return this.prisma.project.findUnique({
+    const project = await this.prisma.project.findUnique({
       where: { id },
       include: {
         memberships: {
@@ -329,5 +329,9 @@ export class ProjectsService {
         },
       },
     });
+    if (!project) {
+      throw new NotFoundException('Project not found');
+    }
+    return project;
   }
 }

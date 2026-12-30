@@ -186,4 +186,24 @@ describe('Error responses (e2e)', () => {
       }
     });
   });
+
+  describe('records that are not there', () => {
+    it('answers 404 for a project that does not exist', async () => {
+      const res = await request(server)
+        .get('/projects/no-such-project')
+        .set(bearer());
+
+      expect(res.status).toBe(404);
+      expect(messageOf(res)).toMatch(/project not found/i);
+    });
+
+    it('answers 404 for a user that does not exist', async () => {
+      const res = await request(server)
+        .get('/users/no-such-user')
+        .set(bearer());
+
+      expect(res.status).toBe(404);
+      expect(messageOf(res)).toMatch(/user not found/i);
+    });
+  });
 });
