@@ -262,6 +262,12 @@ export class ProjectsService {
   }
 
   async getProjectMembers(id: string) {
+    const project = await this.prisma.project.findFirst({
+      where: { id, deletedAt: null },
+    });
+    if (!project) {
+      throw new NotFoundException('Project not found');
+    }
     return this.prisma.projectMembership.findMany({
       where: { projectId: id },
       select: {
@@ -303,17 +309,21 @@ export class ProjectsService {
 
   async removeProjectMember(id: string, userId: string) {
     await this.assertProjectEditable(id);
-    return this.prisma.projectMembership.deleteMany({
+    const removed = await this.prisma.projectMembership.deleteMany({
       where: {
         projectId: id,
         userId,
       },
     });
+    if (removed.count === 0) {
+      throw new NotFoundException("This user isn't a member of this project.");
+    }
+    return removed;
   }
 
   async getProject(id: string) {
-    const project = await this.prisma.project.findUnique({
-      where: { id },
+    const project = await this.prisma.project.findFirst({
+      where: { id, deletedAt: null },
       include: {
         memberships: {
           select: {

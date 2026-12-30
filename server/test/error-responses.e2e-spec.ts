@@ -205,5 +205,38 @@ describe('Error responses (e2e)', () => {
       expect(res.status).toBe(404);
       expect(messageOf(res)).toMatch(/user not found/i);
     });
+
+    it('answers 404 for the members of a project that does not exist', async () => {
+      await request(server)
+        .get('/projects/no-such-project/members')
+        .set(bearer())
+        .expect(404);
+    });
+
+    it('answers 404 for a project in the recycle bin', async () => {
+      const deleted = await t.prisma.project.create({
+        data: { name: 'Deleted', deletedAt: new Date() },
+      });
+
+      await request(server)
+        .get(`/projects/${deleted.id}`)
+        .set(bearer())
+        .expect(404);
+    });
+
+    it('answers 404 when removing a user who is not a member, and removes one who is', async () => {
+      const projectId = (await newProject('Lookups')).id;
+      const remove = () =>
+        request(server)
+          .delete(`/projects/${projectId}/members/${userId}`)
+          .set(bearer());
+
+      const notMember = await remove();
+      expect(notMember.status).toBe(404);
+      expect(messageOf(notMember)).toMatch(/(isn't|not) a member/i);
+
+      await t.prisma.projectMembership.create({ data: { projectId, userId } });
+      await remove().expect(200);
+    });
   });
 });
