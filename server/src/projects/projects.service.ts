@@ -99,16 +99,20 @@ export class ProjectsService {
   }
 
   /**
-   * Refuses (409) a name another project already uses, including archived
-   * and recycle-bin projects. `exceptId` is the project being renamed, so it
-   * can keep its own name.
+   * Refuses (409) a name another project already uses, ignoring case and
+   * including archived and recycle-bin projects. `exceptId` is the project
+   * being renamed, so it can keep its own name or change only its case.
    */
   private async assertNameAvailable(name: string, exceptId?: string) {
-    const sameName = await this.prisma.project.findUnique({
-      where: { name },
-      select: { id: true, deletedAt: true, archivedAt: true },
+    // `contains` uses SQLite's LIKE, which ignores case.
+    const projects = await this.prisma.project.findMany({
+      where: { name: { contains: name }, id: { not: exceptId } },
+      select: { name: true, deletedAt: true, archivedAt: true },
     });
-    if (!sameName || sameName.id === exceptId) return;
+    const sameName = projects.find(
+      (project) => project.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (!sameName) return;
 
     if (sameName.deletedAt) {
       throw new ConflictException(

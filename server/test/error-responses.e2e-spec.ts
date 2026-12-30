@@ -239,4 +239,20 @@ describe('Error responses (e2e)', () => {
       await remove().expect(200);
     });
   });
+
+  describe('project name matching', () => {
+    it('trims the name when creating a project', async () => {
+      expect((await newProject('  Foxtrot  ')).name).toBe('Foxtrot');
+    });
+
+    it('treats names that differ only in case as the same', async () => {
+      await createProject('FOXTROT').expect(409);
+    });
+
+    it('lets a project change the case of its own name', async () => {
+      const project = await newProject('India');
+
+      await renameProject(project.id, 'INDIA').expect(200);
+    });
+  });
 });
