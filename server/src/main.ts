@@ -1,7 +1,8 @@
 /*
 Server entry point: creates the Nest app and applies security headers, CORS,
-cookie parsing and global DTO validation. In production it also adds the /api
-prefix and serves the built React client.
+cookie parsing and global DTO validation, and closes cleanly when the host
+stops it. In production it also adds the /api prefix and serves the built
+React client.
 */
 
 
@@ -23,6 +24,10 @@ const DEV_ORIGIN_PATTERNS = [
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // On SIGTERM (Render restarting or redeploying) close the app before exiting:
+  // stop taking requests, stop scheduled jobs and disconnect the database.
+  app.enableShutdownHooks();
 
   const config = app.get(ConfigService);
   const isProduction = config.get('NODE_ENV') === 'production';
