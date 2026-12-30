@@ -127,8 +127,12 @@ export function ManageMembersModal({
       );
       onMembersUpdated(projectId, toAdd.length);
       onClose();
-    } catch {
-      setError('Failed to add some members. Please try again.');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to add some members. Please try again.',
+      );
     } finally {
       setIsSubmitting(false);
     }

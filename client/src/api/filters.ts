@@ -5,7 +5,7 @@ object.
 */
 
 
-import { apiFetch } from './http';
+import { apiFetch, readErrorMessage } from './http';
 
 export type FilterType = 'TEXT' | 'NUMBER' | 'DATE';
 
@@ -41,8 +41,7 @@ export const filtersService = {
     });
 
     if (!response.ok) {
-      const data = await response.json().catch(() => null);
-      throw new Error(data?.message ?? 'Failed to create filter');
+      throw new Error(await readErrorMessage(response, 'Failed to create filter'));
     }
 
     return response.json();
@@ -60,8 +59,7 @@ export const filtersService = {
     });
 
     if (!response.ok) {
-      const data = await response.json().catch(() => null);
-      throw new Error(data?.message ?? 'Failed to update filter');
+      throw new Error(await readErrorMessage(response, 'Failed to update filter'));
     }
 
     return response.json();
@@ -74,8 +72,7 @@ export const filtersService = {
     });
 
     if (!response.ok) {
-      const data = await response.json().catch(() => null);
-      throw new Error(data?.message ?? 'Failed to delete filter');
+      throw new Error(await readErrorMessage(response, 'Failed to delete filter'));
     }
   },
 };

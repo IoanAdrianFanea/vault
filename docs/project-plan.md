@@ -89,6 +89,7 @@ Status: **not started.** Native app evaluation, email attachment ingestion, offl
 - **Custom filters:** changing a filter's type discards values already entered for it. There is no way to edit a document's filter values after upload.
 - **Unused fields:** `User.language` and `User.timezone` are writable through `PATCH /auth/me` but never read.
 - **New projects** have no members until an admin adds some.
+- **Project names** are trimmed and unique across all projects, ignoring upper and lower case, including archived ones and those in the recycle bin. A name in use is refused with 409, and the message says if the other project is archived or in the recycle bin.
 - **Jobs:** the sidebar link shows a toast, and `/jobs` redirects to the documents list. The sample-data page and its components stay in `client/src/pages/Jobs.tsx` and `client/src/components/jobs/` for Phase 6.
 - **Live status:** upload processing (PDF text and OCR) runs inside the upload request, so a document is `PROCESSED` or `FAILED` when the upload returns. The Documents page still polls every 5 seconds while any listed document is in progress, for example one uploaded by someone else, and stops after 10 minutes.
 - **Upload failures:** if the text of a stored file can't be read (PDF or OCR), the upload still succeeds and the document is `FAILED` with a reason; it can still be opened and downloaded. If the upload itself fails, its row and any stored file are removed, so trying again doesn't create a duplicate.

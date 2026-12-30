@@ -54,8 +54,12 @@ export function RenameProjectModal({
       await renameProject(projectId, trimmed);
       onRenamed(projectId, trimmed);
       onClose();
-    } catch {
-      setError('Failed to rename project. Please try again.');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to rename project. Please try again.',
+      );
     } finally {
       setIsSubmitting(false);
     }

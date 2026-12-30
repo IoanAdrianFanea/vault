@@ -5,7 +5,7 @@ user can see or upload to.
 */
 
 
-import { apiFetch } from './http';
+import { apiFetch, readErrorMessage } from './http';
 
 export interface AdminProject {
   id: string;
@@ -34,7 +34,7 @@ export async function renameProject(id: string, name: string): Promise<AdminProj
   });
 
   if (!response.ok) {
-    throw new Error('Failed to rename project');
+    throw new Error(await readErrorMessage(response, 'Failed to rename project'));
   }
 
   return response.json();
@@ -50,7 +50,7 @@ export async function createProject(name: string): Promise<AdminProject> {
   });
 
   if (!response.ok) {
-    throw new Error('Failed to create project');
+    throw new Error(await readErrorMessage(response, 'Failed to create project'));
   }
 
   return response.json();
@@ -90,7 +90,9 @@ export async function addProjectMember(projectId: string, userId: string): Promi
     body: JSON.stringify({ userId }),
   });
 
-  if (!response.ok) throw new Error('Failed to add member');
+  if (!response.ok) {
+    throw new Error(await readErrorMessage(response, 'Failed to add member'));
+  }
 }
 
 export async function removeProjectMember(projectId: string, userId: string): Promise<void> {

@@ -72,11 +72,16 @@ export class UsersService {
   }
 
   // For controller responses - returns safe user without sensitive fields
-  async findByIdSafe(id: string): Promise<Partial<User> | null> {
-    return this.prisma.user.findUnique({
+  /** Returns a user without sensitive fields, or throws 404 if there is none. */
+  async findByIdSafe(id: string): Promise<Partial<User>> {
+    const user = await this.prisma.user.findUnique({
       where: { id },
       select: userSelect,
     });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    return user;
   }
 
   // Create new user with hashed password - REGISTERING
