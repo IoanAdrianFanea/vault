@@ -4,12 +4,13 @@ fields are optional.
 */
 
 
-import { IsEnum, IsOptional, IsString, Length } from 'class-validator';
+import { IsEnum, IsOptional, IsString, Length, Matches } from 'class-validator';
 import { FilterType } from '@prisma/client';
 
 export class UpdateFilterDefinitionDto {
   @IsOptional()
   @IsString()
+  @Matches(/\S/, { message: "Filter name can't be blank." })
   @Length(1, 60)
   name?: string;
 

@@ -152,4 +152,38 @@ describe('Error responses (e2e)', () => {
     expect(res.status).toBe(400);
     expect(messageOf(res)).toMatch(/role must be USER or ADMIN/i);
   });
+
+  describe('blank project and filter names', () => {
+    it('refuses to create or rename a project with a blank name', async () => {
+      const project = await newProject('Named');
+
+      const created = await createProject('   ');
+      const renamed = await renameProject(project.id, '   ');
+
+      for (const res of [created, renamed]) {
+        expect(res.status).toBe(400);
+        expect(messageOf(res)).toMatch(/project name can't be blank/i);
+      }
+    });
+
+    it('refuses to create or rename a filter with a blank name', async () => {
+      const filter = await t.prisma.filterDefinition.create({
+        data: { name: 'Client', type: 'TEXT' },
+      });
+
+      const created = await request(server)
+        .post('/filters')
+        .set(bearer())
+        .send({ name: '   ', type: 'TEXT' });
+      const renamed = await request(server)
+        .patch(`/filters/${filter.id}`)
+        .set(bearer())
+        .send({ name: '   ' });
+
+      for (const res of [created, renamed]) {
+        expect(res.status).toBe(400);
+        expect(messageOf(res)).toMatch(/filter name can't be blank/i);
+      }
+    });
+  });
 });
