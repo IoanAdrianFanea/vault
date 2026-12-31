@@ -14,12 +14,12 @@ How to deploy, back up and restore the app on Render. For local setup, see the [
 |---|---|
 | Root directory | `server` |
 | Node version | 24, matching `.nvmrc` |
-| Build command | `npm install --include=dev && npx prisma generate && npm run build:full` |
+| Build command | `npm ci --include=dev && npx prisma generate && npm run build:full` |
 | Start command | `npm run start:render` |
 | Disk mount path | `/data` |
 | Health check path | `/api/health` |
 
-Dev dependencies are installed because the `prisma` CLI is needed at build and at start. `build:full` builds the client first, then the API.
+Dev dependencies are installed because the `prisma` CLI is needed at build and at start. `npm ci` removes `node_modules` first, so native modules such as `better-sqlite3` are always rebuilt for the current Node version, even when Render restores an old build cache. `build:full` builds the client first, then the API.
 
 `start:render` does three things in order: it restores a database backup if one was requested (see [Restore from a backup copy](#restore-from-a-backup-copy)), runs `prisma migrate deploy`, then starts the API. The API is started with `exec`, so Render's stop signal (SIGTERM) reaches it and it shuts down cleanly: it stops taking requests, stops scheduled jobs and closes the database.
 
