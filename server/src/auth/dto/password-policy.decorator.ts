@@ -36,7 +36,7 @@ export function IsStrongPassword() {
     Matches(/[0-9]/, {
       message: 'Password must contain at least one number',
     }),
-    Matches(/[!@#$%^&*()\-_=+\[\]{};':",.<>?/\\|`~]/, {
+    Matches(/[!@#$%^&*()\-_=+[\]{};':",.<>?/\\|`~]/, {
       message: 'Password must contain at least one special character',
     }),
   );

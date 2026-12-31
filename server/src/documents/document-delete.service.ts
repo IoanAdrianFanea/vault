@@ -134,7 +134,7 @@ export class DocumentDeleteService {
       try {
         await this.deleteDocument(documentId, userId);
         deleted.push(documentId);
-      } catch (error) {
+      } catch {
         failed.push(documentId);
       }
     }

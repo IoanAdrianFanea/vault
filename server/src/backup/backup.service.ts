@@ -120,7 +120,7 @@ export class BackupService implements OnApplicationBootstrap {
   }
 
   private async listBackups(): Promise<{ name: string; createdAt: Date }[]> {
-    let entries: string[] = [];
+    let entries: string[];
     try {
       entries = await fs.readdir(this.backupDir);
     } catch {

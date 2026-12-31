@@ -117,7 +117,7 @@ export function readArchiveManifest(
               }
 
               const chunks: Buffer[] = [];
-              readStream.on('data', (chunk) =>
+              readStream.on('data', (chunk: Buffer | string) =>
                 chunks.push(
                   Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk),
                 ),
@@ -204,7 +204,7 @@ export function forEachArchiveEntry(
               }
 
               const chunks: Buffer[] = [];
-              readStream.on('data', (chunk) =>
+              readStream.on('data', (chunk: Buffer | string) =>
                 chunks.push(
                   Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk),
                 ),

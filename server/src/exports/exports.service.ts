@@ -130,7 +130,7 @@ export class ExportsService {
     }
 
     // Finalize the ZIP (no more files will be added)
-    zip.finalize();
+    void zip.finalize();
 
     // Generate filename with timestamp
     const timestamp = new Date().toISOString().split('T')[0];

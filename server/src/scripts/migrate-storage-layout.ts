@@ -46,7 +46,7 @@ async function main(): Promise<void> {
     { logger: ['log', 'warn', 'error'] },
   );
 
-  let total = 0;
+  let total: number;
   let moved = 0;
   let resumed = 0;
   let alreadyMigrated = 0;

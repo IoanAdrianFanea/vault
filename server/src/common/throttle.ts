@@ -9,7 +9,10 @@ export const TOO_MANY_ATTEMPTS_MESSAGE =
 export const ONE_MINUTE_MS = 60_000;
 export const FIFTEEN_MINUTES_MS = 15 * 60_000;
 
-export function loginThrottleTracker(req: Record<string, any>): string {
+export function loginThrottleTracker(req: {
+  ip?: string;
+  body?: { email?: unknown };
+}): string {
   const email =
     typeof req.body?.email === 'string'
       ? req.body.email.trim().toLowerCase()

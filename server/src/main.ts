@@ -7,6 +7,7 @@ React client.
 
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
+import type { NextFunction, Request, Response } from 'express';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import cookieParser from 'cookie-parser';
@@ -71,7 +72,7 @@ async function bootstrap() {
     app.useStaticAssets(clientDist);
 
     // Only serve index.html for non-API routes
-    app.use((req: any, res: any, next: any) => {
+    app.use((req: Request, res: Response, next: NextFunction) => {
       if (req.path.startsWith('/api')) {
         return next();
       }
@@ -81,4 +82,4 @@ async function bootstrap() {
 
   await app.listen(config.get('PORT') ?? 3000);
 }
-bootstrap();
+void bootstrap();

@@ -65,6 +65,7 @@
     "@types/express": "^5.0.0",
     "@types/multer": "^2.0.0",
     "@types/node": "^24.19.5",
+    "@types/passport-jwt": "^4.0.2",
     "@types/supertest": "^6.0.2",
     "@types/yauzl": "^3.4.0",
     "@vitest/coverage-v8": "^5.1.2",

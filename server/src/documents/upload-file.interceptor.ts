@@ -37,7 +37,7 @@ export class DocumentUploadInterceptor implements NestInterceptor {
     } catch (error) {
       if (
         error instanceof PayloadTooLargeException ||
-        error?.code === 'LIMIT_FILE_SIZE'
+        (error as { code?: unknown } | undefined)?.code === 'LIMIT_FILE_SIZE'
       ) {
         throw new PayloadTooLargeException(
           `File is larger than ${this.maxMb} MB.`,
