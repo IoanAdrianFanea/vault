@@ -49,7 +49,7 @@ class FakeBlobStore implements BlobStore {
 
   async writeStream(storageKey: string, source: Readable): Promise<number> {
     const chunks: Buffer[] = [];
-    for await (const chunk of source) {
+    for await (const chunk of source as AsyncIterable<Buffer | string>) {
       chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
     }
     const buf = Buffer.concat(chunks);

@@ -4,7 +4,6 @@ logout and the signed-in user's own profile and password. The refresh token
 travels only in an HttpOnly cookie; the access token is returned in the body.
 */
 
-
 import {
   Controller,
   Post,
@@ -16,7 +15,6 @@ import {
   Req,
   HttpCode,
   HttpStatus,
-  NotImplementedException,
 } from '@nestjs/common';
 import type { Response, Request } from 'express';
 import { ConfigService } from '@nestjs/config';
@@ -85,7 +83,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const refreshToken = req.cookies['refreshToken'];
+    const refreshToken = req.cookies['refreshToken'] as string | undefined;
 
     const { accessToken, refreshToken: newRefreshToken } =
       await this.authService.refresh(refreshToken);

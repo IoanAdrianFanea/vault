@@ -5,7 +5,6 @@ IsTemporaryPassword applies to passwords an admin sets: only the same minimum
 length, because the user must replace it at their next sign-in.
 */
 
-
 import { applyDecorators } from '@nestjs/common';
 import { IsString, MinLength, Matches } from 'class-validator';
 
@@ -37,7 +36,7 @@ export function IsStrongPassword() {
     Matches(/[0-9]/, {
       message: 'Password must contain at least one number',
     }),
-    Matches(/[!@#$%^&*()\-_=+\[\]{};':",.<>?/\\|`~]/, {
+    Matches(/[!@#$%^&*()\-_=+[\]{};':",.<>?/\\|`~]/, {
       message: 'Password must contain at least one special character',
     }),
   );

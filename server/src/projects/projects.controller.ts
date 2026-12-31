@@ -4,7 +4,6 @@ can see, and admins can create, rename and delete projects and manage their
 members.
 */
 
-
 import { Controller, Delete, Get, Patch, Post, Query } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user';
 import { Roles } from '../auth/roles';

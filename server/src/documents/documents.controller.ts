@@ -3,7 +3,6 @@ Authenticated HTTP endpoints for documents: upload, list, status counts,
 search, extracted text, download and single or bulk delete.
 */
 
-
 import {
   Controller,
   Post,

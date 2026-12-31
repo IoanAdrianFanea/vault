@@ -4,7 +4,6 @@ text-extraction services. Exports DocumentDeleteService for deleting a
 project's documents.
 */
 
-
 import { Module } from '@nestjs/common';
 import { DocumentsController } from './documents.controller';
 import { DocumentReadService } from './document-read.service';

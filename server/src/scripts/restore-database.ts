@@ -4,7 +4,6 @@ the database from a backup if one was requested. Exits with an error if the
 restore fails.
 */
 
-
 import 'dotenv/config';
 import { Logger } from '@nestjs/common';
 import { restoreDatabaseIfRequested } from '../backup/restore-database';

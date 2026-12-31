@@ -1,38 +1,47 @@
+import type { PrismaService } from '../prisma/prisma.service';
+import type { BlobStore } from '../storage/blob-store.interface';
 import { RecycleBinService } from './recycle-bin.service';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+const createPrisma = () => ({
+  user: { findUnique: vi.fn().mockResolvedValue({ role: 'ADMIN' }) },
+  document: {
+    findMany: vi.fn().mockResolvedValue([]),
+    findFirst: vi.fn(),
+    updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+    deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
+  },
+  deletionLog: {
+    findMany: vi.fn().mockResolvedValue([]),
+    updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+  },
+  project: {
+    findFirst: vi.fn(),
+    updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+  },
+});
+
+const createBlobStore = () => ({
+  moveFile: vi.fn().mockResolvedValue(undefined),
+  deleteFile: vi.fn().mockResolvedValue(undefined),
+});
 
 describe('RecycleBinService', () => {
   const projectDeletedAt = new Date(Date.now() - 2 * DAY_MS);
   const earlierDeletedAt = new Date(Date.now() - 5 * DAY_MS);
 
-  let prisma: any;
-  let blobStore: any;
+  let prisma: ReturnType<typeof createPrisma>;
+  let blobStore: ReturnType<typeof createBlobStore>;
   let service: RecycleBinService;
 
   beforeEach(() => {
-    prisma = {
-      user: { findUnique: vi.fn().mockResolvedValue({ role: 'ADMIN' }) },
-      document: {
-        findMany: vi.fn().mockResolvedValue([]),
-        findFirst: vi.fn(),
-        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
-        deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
-      },
-      deletionLog: {
-        findMany: vi.fn().mockResolvedValue([]),
-        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
-      },
-      project: {
-        findFirst: vi.fn(),
-        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
-      },
-    };
-    blobStore = {
-      moveFile: vi.fn().mockResolvedValue(undefined),
-      deleteFile: vi.fn().mockResolvedValue(undefined),
-    };
-    service = new RecycleBinService(prisma, blobStore);
+    prisma = createPrisma();
+    blobStore = createBlobStore();
+    service = new RecycleBinService(
+      prisma as unknown as PrismaService,
+      blobStore as unknown as BlobStore,
+    );
   });
 
   const deletedDoc = (
@@ -75,7 +84,10 @@ describe('RecycleBinService', () => {
 
       const result = await service.listDeletedDocuments('admin-1');
 
-      expect(prisma.document.findMany.mock.calls[0][0].where).toEqual({
+      const [query] = prisma.document.findMany.mock.calls[0] as [
+        { where: unknown },
+      ];
+      expect(query.where).toEqual({
         deletedAt: { not: null },
       });
       expect(result.map((d) => d.id)).toEqual([
@@ -181,8 +193,9 @@ describe('RecycleBinService', () => {
         { id: 'gone', storageKey: 'deleted/p1/gone.pdf' },
         { id: 'still-here', storageKey: 'deleted/p1/still-here.pdf' },
       ]);
-      prisma.document.updateMany.mockImplementation(({ where }: any) =>
-        Promise.resolve({ count: where.id === 'gone' ? 0 : 1 }),
+      prisma.document.updateMany.mockImplementation(
+        ({ where }: { where: { id: string } }) =>
+          Promise.resolve({ count: where.id === 'gone' ? 0 : 1 }),
       );
 
       const result = await service.restoreProject('p1', 'admin-1');

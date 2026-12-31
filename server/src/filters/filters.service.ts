@@ -4,7 +4,6 @@ MAX_ACTIVE_FILTERS), rename, change type and delete. Changing a filter's type
 discards the values already entered for it.
 */
 
-
 import {
   BadRequestException,
   ConflictException,

@@ -3,7 +3,6 @@ Request body for creating a custom filter field: a name of up to 60
 characters and its type.
 */
 
-
 import { IsEnum, IsString, Length, Matches } from 'class-validator';
 import { FilterType } from '@prisma/client';
 

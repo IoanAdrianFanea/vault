@@ -26,7 +26,7 @@ The repo-wide rules are in `../CLAUDE.md`.
 ## Naming
 
 - One folder per feature in `src/`, plural and kebab-case (`documents`, `recycle-bin`), holding `<feature>.module.ts`, `<feature>.controller.ts` and `<feature>.service.ts`. Unit tests sit next to the code as `*.spec.ts`.
-- File names are kebab-case. DTOs live in `<feature>/dto/` as `<action>-<thing>.dto.ts` with a class named `<Action><Thing>Dto` (`create-export.dto.ts`, `CreateExportDto`). Some older DTO files are PascalCase; don't rename them outside a cleanup branch.
+- File names are kebab-case. DTOs live in `<feature>/dto/` as `<action>-<thing>.dto.ts` with a class named `<Action><Thing>Dto` (`create-export.dto.ts`, `CreateExportDto`).
 - Routes are plural and kebab-case (`/recycle-bin`, `/documents/status-counts`). An action on one record is `POST /<resource>/:id/<action>` (`/recycle-bin/:id/restore`).
 - Prisma: models are singular PascalCase, fields camelCase, enums and their values UPPER_CASE, ids `cuid()`. Timestamps are named `<event>At` (`deletedAt`, `archivedAt`). Who did something is `<event>ById` plus a copied `<event>ByEmail`.
 

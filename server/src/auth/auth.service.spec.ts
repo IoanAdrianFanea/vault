@@ -1,8 +1,12 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/require-await */
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
+import type { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { AuthService, ACCOUNT_NOT_ACTIVE_MESSAGE } from './auth.service';
+import type { EmailService } from '../email/email.service';
+import type { PrismaService } from '../prisma/prisma.service';
+import type { UsersService } from '../users/users.service';
 
 interface StoredRefreshToken {
   id: string;
@@ -97,11 +101,11 @@ describe('AuthService', () => {
     };
 
     service = new AuthService(
-      mockPrisma,
-      mockUsersService,
+      mockPrisma as PrismaService,
+      mockUsersService as UsersService,
       jwtService,
-      mockConfig,
-      mockEmailService,
+      mockConfig as ConfigService,
+      mockEmailService as EmailService,
     );
   });
 

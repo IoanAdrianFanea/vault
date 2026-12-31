@@ -32,6 +32,6 @@ Rules for the whole repo. Backend rules are in `server/CLAUDE.md` and frontend r
 
 ## Before Saying a Change Is Done
 
-- Build and test the side you changed. Server: `npx nest build`, `npm test` and `npm run test:e2e` in `server/`. Client: `npm run lint`, `npm test` and `npm run build` in `client/`. CI runs both sides on every pull request.
+- Build and test the side you changed. Server: `npx nest build`, `npm run lint`, `npm test` and `npm run test:e2e` in `server/`. Client: `npm run lint`, `npm test` and `npm run build` in `client/`. CI runs both sides on every pull request.
 - When a change affects routes, environment variables, scripts or behaviour described in `README.md`, `docs/` or `server/.env.example`, update them in the same change. The code is the source of truth.
 - If storage paths or keys change, existing files on the production disk must be migrated. Say so explicitly.
