@@ -26,7 +26,7 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { User } from '@prisma/client';
-import { ProfileDto } from './dto/UpdateMe.dto';
+import { ProfileDto } from './dto/profile.dto';
 
 export const ACCOUNT_NOT_ACTIVE_MESSAGE =
   'Your account is no longer active. Contact an administrator.';

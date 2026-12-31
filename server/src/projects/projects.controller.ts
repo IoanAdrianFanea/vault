@@ -9,8 +9,8 @@ import { Controller, Delete, Get, Patch, Post, Query } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user';
 import { Roles } from '../auth/roles';
 import { ProjectsService } from './projects.service';
-import { CreateProjectDto } from './dto/CreateProject.dto';
-import { UpdateProjectDto } from './dto/UpdateProject.dto';
+import { CreateProjectDto } from './dto/create-project.dto';
+import { UpdateProjectDto } from './dto/update-project.dto';
 import { AddProjectMemberDto } from './dto/add-project-member.dto';
 import { Param, Body } from '@nestjs/common';
 

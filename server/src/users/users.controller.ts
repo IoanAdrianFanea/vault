@@ -5,10 +5,10 @@ own profile.
 */
 
 
-import { CreateUserDto } from './dto/CreateUser.dto';
-import { SetUserDto } from './dto/SetUser.dto';
-import { UpdateAccountStatusDto } from './dto/UpdateAccountStatus.dto';
-import { AdminEditUserDto } from './dto/AdminEditUser.dto';
+import { CreateUserDto } from './dto/create-user.dto';
+import { SetUserDto } from './dto/set-user.dto';
+import { UpdateAccountStatusDto } from './dto/update-account-status.dto';
+import { AdminEditUserDto } from './dto/admin-edit-user.dto';
 import {
   Controller,
   Get,
