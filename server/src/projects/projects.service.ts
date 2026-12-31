@@ -7,26 +7,21 @@ documents into the recycle bin together, and archived projects are read-only.
 
 import {
   Injectable,
-  Logger,
   NotFoundException,
   ConflictException,
-  Inject,
 } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { BLOB_STORE, type BlobStore } from '../storage/blob-store.interface';
+import { DocumentDeleteService } from '../documents/document-delete.service';
 import { LIVE_PROJECT_WHERE } from './project-visibility';
-import { deletedDocumentKey, storageFileName } from '../storage/storage-keys';
-import { CreateProjectDto } from './dto/CreateProject.dto';
-import { UpdateProjectDto } from './dto/UpdateProject.dto';
+import { CreateProjectDto } from './dto/create-project.dto';
+import { UpdateProjectDto } from './dto/update-project.dto';
 
 @Injectable()
 export class ProjectsService {
-  private readonly logger = new Logger(ProjectsService.name);
-
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(BLOB_STORE) private readonly blobStore: BlobStore,
+    private readonly documentDelete: DocumentDeleteService,
   ) {}
 
   /**
@@ -156,7 +151,7 @@ export class ProjectsService {
    *
    * The project and every one of its currently active documents are moved into the
    * recycle bin together (rather than being destroyed immediately): each active document
-   * is soft-deleted exactly like `DocumentsService.deleteDocument` would (file moved to the
+   * is soft-deleted exactly like `DocumentDeleteService.deleteDocument` would (file moved to the
    * `deleted/` holding area, a `DeletionLog` row written), all sharing the same `deletedAt`
    * timestamp as the project. That shared timestamp is what lets `RecycleBinService` restore
    * only the documents swept up by this project deletion — documents trashed individually
@@ -193,49 +188,23 @@ export class ProjectsService {
 
     const activeDocuments = await this.prisma.document.findMany({
       where: { projectId: id, deletedAt: null },
-      select: { id: true, storageKey: true, originalFilename: true },
+      select: {
+        id: true,
+        projectId: true,
+        storageKey: true,
+        originalFilename: true,
+      },
     });
 
     const deletedAt = new Date();
 
     for (const document of activeDocuments) {
-      const originalStorageKey = document.storageKey;
-      const deletedStorageKey = originalStorageKey
-        ? deletedDocumentKey(id, storageFileName(originalStorageKey))
-        : '';
-
-      if (originalStorageKey) {
-        try {
-          await this.blobStore.moveFile(document.storageKey, deletedStorageKey);
-        } catch (error) {
-          // A missing blob must not block the audit trail — log and continue.
-          this.logger.warn(
-            `Could not move file for document ${document.id} to the deleted area: ${String(error)}`,
-          );
-        }
-      }
-
-      await this.prisma.$transaction([
-        this.prisma.document.update({
-          where: { id: document.id },
-          data: {
-            deletedAt,
-            ...(originalStorageKey && { storageKey: deletedStorageKey }),
-          },
-        }),
-        this.prisma.deletionLog.create({
-          data: {
-            documentId: document.id,
-            projectId: id,
-            projectName: project.name,
-            originalFilename: document.originalFilename,
-            storageKey: originalStorageKey,
-            actorId: userId,
-            actorEmail: actor?.email ?? 'unknown',
-            deletedAt,
-          },
-        }),
-      ]);
+      await this.documentDelete.softDeleteDocument(
+        document,
+        project.name,
+        { id: userId, email: actor?.email ?? 'unknown' },
+        deletedAt,
+      );
     }
 
     const updated = await this.prisma.project.updateMany({

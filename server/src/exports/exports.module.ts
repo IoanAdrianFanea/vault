@@ -8,11 +8,11 @@ import { Module } from '@nestjs/common';
 import { ExportsController } from './exports.controller';
 import { ExportsService } from './exports.service';
 import { PrismaModule } from '../prisma/prisma.module';
-import { ProjectsModule } from '../projects/projects.module';
+import { ProjectAccessModule } from '../projects/project-access.module';
 import { StorageModule } from '../storage/storage.module';
 
 @Module({
-  imports: [PrismaModule, ProjectsModule, StorageModule],
+  imports: [PrismaModule, ProjectAccessModule, StorageModule],
   controllers: [ExportsController],
   providers: [ExportsService],
   exports: [ExportsService],

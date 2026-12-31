@@ -27,7 +27,7 @@ import { FIFTEEN_MINUTES_MS } from '../common/throttle';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
-import { ProfileDto } from './dto/UpdateMe.dto';
+import { ProfileDto } from './dto/profile.dto';
 import { CurrentUser } from './current-user';
 import { Public } from './public';
 import { AllowWithTemporaryPassword } from './temporary-password';

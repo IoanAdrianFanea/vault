@@ -14,9 +14,9 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma, User, UserRole, AccountStatus } from '@prisma/client';
-import { CreateUserDto } from './dto/CreateUser.dto';
-import { SetUserDto } from './dto/SetUser.dto';
-import { AdminEditUserDto } from './dto/AdminEditUser.dto';
+import { CreateUserDto } from './dto/create-user.dto';
+import { SetUserDto } from './dto/set-user.dto';
+import { AdminEditUserDto } from './dto/admin-edit-user.dto';
 import * as argon2 from 'argon2';
 
 export const SELF_DELETE_MESSAGE = "You can't delete your own account.";
