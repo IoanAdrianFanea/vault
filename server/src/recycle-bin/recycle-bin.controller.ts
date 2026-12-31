@@ -8,6 +8,7 @@ import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user';
 import { Roles } from '../auth/roles';
 import { RecycleBinService } from './recycle-bin.service';
+import { RestoreDocumentDto } from './dto/restore-document.dto';
 
 // Recycle bin — soft-deleted documents and projects within the retention window. ADMIN ONLY.
 @Roles('ADMIN')
@@ -60,13 +61,13 @@ export class RecycleBinController {
   @Post(':id/restore')
   async restoreDocument(
     @Param('id') id: string,
-    @Body() body: { targetProjectId?: string } = {},
+    @Body() dto: RestoreDocumentDto,
     @CurrentUser('id') userId: string,
   ) {
     return this.recycleBinService.restoreDocument(
       id,
       userId,
-      body?.targetProjectId,
+      dto.targetProjectId,
     );
   }
 
