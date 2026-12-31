@@ -54,6 +54,30 @@ export class DocumentDeleteService {
       throw new NotFoundException('Document not found');
     }
 
+    await this.softDeleteDocument(
+      document,
+      document.project.name,
+      { id: userId, email: user.email },
+      new Date(),
+    );
+  }
+
+  /**
+   * Moves one document into the recycle bin: the file goes to the deleted
+   * area, the row gets `deletedAt` and a DeletionLog row records who deleted
+   * it. Also used by ProjectsService when a whole project is deleted.
+   */
+  async softDeleteDocument(
+    document: {
+      id: string;
+      projectId: string;
+      storageKey: string;
+      originalFilename: string;
+    },
+    projectName: string,
+    actor: { id: string; email: string },
+    deletedAt: Date,
+  ): Promise<void> {
     const originalStorageKey = document.storageKey;
     const deletedStorageKey = originalStorageKey
       ? deletedDocumentKey(
@@ -68,16 +92,14 @@ export class DocumentDeleteService {
       } catch (error) {
         // A missing blob must not block the audit trail — log and continue.
         this.logger.warn(
-          `Could not move file for document ${documentId} to the deleted area: ${String(error)}`,
+          `Could not move file for document ${document.id} to the deleted area: ${String(error)}`,
         );
       }
     }
 
-    const deletedAt = new Date();
-
     await this.prisma.$transaction([
       this.prisma.document.update({
-        where: { id: documentId },
+        where: { id: document.id },
         data: {
           deletedAt,
           ...(originalStorageKey && { storageKey: deletedStorageKey }),
@@ -87,11 +109,11 @@ export class DocumentDeleteService {
         data: {
           documentId: document.id,
           projectId: document.projectId,
-          projectName: document.project.name,
+          projectName,
           originalFilename: document.originalFilename,
           storageKey: originalStorageKey,
-          actorId: userId,
-          actorEmail: user.email,
+          actorId: actor.id,
+          actorEmail: actor.email,
           deletedAt,
         },
       }),

@@ -1,6 +1,7 @@
 /*
 Nest module that wires the documents controller to the documents and
-text-extraction services, and exports DocumentsService.
+text-extraction services. Exports DocumentsService, and DocumentDeleteService
+for deleting a project's documents.
 */
 
 
@@ -12,13 +13,13 @@ import { DocumentSearchService } from './document-search.service';
 import { DocumentDeleteService } from './document-delete.service';
 import { ExtractionService } from './extraction.service';
 import { PrismaModule } from '../prisma/prisma.module';
-import { ProjectsModule } from '../projects/projects.module';
+import { ProjectAccessModule } from '../projects/project-access.module';
 import { StorageModule } from '../storage/storage.module';
 import { ExportsModule } from '../exports/exports.module';
 
 // Documents module for upload and text extraction
 @Module({
-  imports: [PrismaModule, ProjectsModule, StorageModule, ExportsModule],
+  imports: [PrismaModule, ProjectAccessModule, StorageModule, ExportsModule],
   controllers: [DocumentsController],
   providers: [
     DocumentsService,
@@ -27,6 +28,6 @@ import { ExportsModule } from '../exports/exports.module';
     DocumentDeleteService,
     ExtractionService,
   ],
-  exports: [DocumentsService],
+  exports: [DocumentsService, DocumentDeleteService],
 })
 export class DocumentsModule {}
