@@ -95,7 +95,7 @@ The client talks to `http://localhost:3000` by default. To change that, set `VIT
 | server | `storage:migrate` | One-off move of files from the old per-user layout to the per-project layout |
 | server | `test`, `test:watch`, `test:cov` | Vitest unit tests |
 | server | `test:e2e` | Vitest end-to-end tests. Run `build` first: the smoke tests start the compiled API |
-| server | `lint`, `format` | ESLint (with fixes) and Prettier |
+| server | `lint`, `lint:fix`, `format` | `lint` checks with ESLint and fails on any problem; `lint:fix` fixes what ESLint can; `format` runs Prettier |
 | client | `dev` | Runs the Vite dev server |
 | client | `build` | Type-checks and builds to `client/dist/` |
 | client | `lint` | Runs ESLint |
