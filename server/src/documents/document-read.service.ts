@@ -1,6 +1,6 @@
 /*
-Document business logic: listing with filters and sorting, status counts,
-and single documents with their text. Non-admins only see documents from
+Reading documents: listing with filters and sorting, status counts, and
+single documents with their text. Non-admins only see documents from
 projects they belong to, and soft-deleted documents never appear. Uploads are
 in DocumentUploadService, search in DocumentSearchService and deletion in
 DocumentDeleteService.
@@ -25,9 +25,8 @@ import {
   parseQueryCustomFilters,
 } from './filter-values.util';
 
-// Documents business logic
 @Injectable()
-export class DocumentsService {
+export class DocumentReadService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly projectAccess: ProjectAccessService,

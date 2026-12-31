@@ -18,7 +18,7 @@ import {
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user';
 import type { Response } from 'express';
-import { DocumentsService } from './documents.service';
+import { DocumentReadService } from './document-read.service';
 import { DocumentUploadService } from './document-upload.service';
 import { DocumentSearchService } from './document-search.service';
 import { DocumentDeleteService } from './document-delete.service';
@@ -32,7 +32,7 @@ import { ExportsService } from '../exports/exports.service';
 @Controller('documents')
 export class DocumentsController {
   constructor(
-    private readonly documentsService: DocumentsService,
+    private readonly readService: DocumentReadService,
     private readonly uploadService: DocumentUploadService,
     private readonly searchService: DocumentSearchService,
     private readonly deleteService: DocumentDeleteService,
@@ -76,7 +76,7 @@ export class DocumentsController {
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
   ) {
-    return this.documentsService.getDocumentText(id, userId);
+    return this.readService.getDocumentText(id, userId);
   }
 
   /**
@@ -104,7 +104,7 @@ export class DocumentsController {
     @CurrentUser('id') userId: string,
     @Query() query: ListDocumentsQueryDto,
   ) {
-    return this.documentsService.getStatusCounts(userId, query);
+    return this.readService.getStatusCounts(userId, query);
   }
 
   /**
@@ -115,7 +115,7 @@ export class DocumentsController {
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
   ) {
-    return this.documentsService.getDocument(id, userId);
+    return this.readService.getDocument(id, userId);
   }
 
   /**
@@ -126,7 +126,7 @@ export class DocumentsController {
     @CurrentUser('id') userId: string,
     @Query() query: ListDocumentsQueryDto,
   ) {
-    return this.documentsService.listDocuments(userId, query);
+    return this.readService.listDocuments(userId, query);
   }
 
   /**

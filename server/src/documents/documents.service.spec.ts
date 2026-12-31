@@ -1,12 +1,12 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call */
 import { UserRole, DocumentStatus } from '@prisma/client';
-import { DocumentsService } from './documents.service';
+import { DocumentReadService } from './document-read.service';
 import { DocumentUploadService } from './document-upload.service';
 import { ProjectAccessService } from '../projects/project-access.service';
 import type { PrismaService } from '../prisma/prisma.service';
 
-describe('DocumentsService', () => {
-  let service: DocumentsService;
+describe('Document services', () => {
+  let service: DocumentReadService;
   let uploadService: DocumentUploadService;
   let mockPrisma: any;
   let mockExtractionService: any;
@@ -54,7 +54,7 @@ describe('DocumentsService', () => {
     };
 
     const projectAccess = new ProjectAccessService(mockPrisma as PrismaService);
-    service = new DocumentsService(mockPrisma, projectAccess);
+    service = new DocumentReadService(mockPrisma, projectAccess);
     uploadService = new DocumentUploadService(
       mockPrisma,
       mockExtractionService,
