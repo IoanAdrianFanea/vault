@@ -48,6 +48,7 @@ import {
   toDocumentFilterValueCreateData,
   validateFilterValues,
 } from './filter-values.util';
+import { detectFileType } from './file-signature.util';
 
 // Shown on documents whose file is stored but whose text couldn't be read.
 export const UNREADABLE_PDF_MESSAGE = "Couldn't read text from this file.";
@@ -127,6 +128,22 @@ export class DocumentsService implements OnApplicationBootstrap {
     projectId?: string,
     rawFilterValues?: string,
   ): Promise<{ id: string; status: DocumentStatus }> {
+    if (!file) {
+      throw new BadRequestException('No file uploaded');
+    }
+
+    const allowedMimeTypes = ['application/pdf', 'image/jpeg', 'image/png'];
+
+    if (!allowedMimeTypes.includes(file.mimetype)) {
+      throw new BadRequestException(
+        'Only PDF, JPEG, and PNG files are supported',
+      );
+    }
+
+    if (detectFileType(file.buffer) !== file.mimetype) {
+      throw new BadRequestException("This file isn't a valid PDF, JPG or PNG.");
+    }
+
     // What this upload has created so far, removed again if it fails.
     let documentId: string | undefined;
     let storageKey: string | undefined;

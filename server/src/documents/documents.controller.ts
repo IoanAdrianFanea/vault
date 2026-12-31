@@ -1,8 +1,6 @@
 /*
 Authenticated HTTP endpoints for documents: upload, list, status counts,
-search, extracted text, download and single or bulk delete. Checks that
-uploads really are PDF, JPEG or PNG files before handing them to
-DocumentsService.
+search, extracted text, download and single or bulk delete.
 */
 
 
@@ -17,15 +15,14 @@ import {
   UseInterceptors,
   UploadedFile,
   Res,
-  BadRequestException,
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user';
 import type { Response } from 'express';
 import { DocumentsService } from './documents.service';
 import { DocumentUploadInterceptor } from './upload-file.interceptor';
-import { detectFileType } from './file-signature.util';
 import { SearchQueryDto } from './dto/search-query.dto';
 import { UploadDocumentDto } from './dto/upload-document.dto';
+import { BulkDeleteDocumentsDto } from './dto/bulk-delete-documents.dto';
 import { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import { ExportsService } from '../exports/exports.service';
 
@@ -46,22 +43,6 @@ export class DocumentsController {
     @Body() dto: UploadDocumentDto,
     @CurrentUser('id') userId: string,
   ) {
-    if (!file) {
-      throw new BadRequestException('No file uploaded');
-    }
-
-    const allowedMimeTypes = ['application/pdf', 'image/jpeg', 'image/png'];
-
-    if (!allowedMimeTypes.includes(file.mimetype)) {
-      throw new BadRequestException(
-        'Only PDF, JPEG, and PNG files are supported',
-      );
-    }
-
-    if (detectFileType(file.buffer) !== file.mimetype) {
-      throw new BadRequestException("This file isn't a valid PDF, JPG or PNG.");
-    }
-
     return this.documentsService.uploadDocument(
       userId,
       file,
@@ -159,17 +140,9 @@ export class DocumentsController {
    */
   @Post('bulk-delete')
   async bulkDeleteDocuments(
-    @Body() body: { documentIds: string[] },
+    @Body() dto: BulkDeleteDocumentsDto,
     @CurrentUser('id') userId: string,
   ) {
-    if (!Array.isArray(body.documentIds) || body.documentIds.length === 0) {
-      throw new BadRequestException('documentIds must be a non-empty array');
-    }
-
-    const result = await this.documentsService.bulkDeleteDocuments(
-      body.documentIds,
-      userId,
-    );
-    return result;
+    return this.documentsService.bulkDeleteDocuments(dto.documentIds, userId);
   }
 }

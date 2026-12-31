@@ -18,7 +18,6 @@ import {
   Param,
   Body,
   Query,
-  ForbiddenException,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
@@ -109,10 +108,6 @@ export class UsersController {
   // retrieve user by ID - ALL
   @Get(':id')
   async getUserById(@Param('id') id: string, @CurrentUser() user: User) {
-    if (user.role !== 'ADMIN' && user.id !== id) {
-      throw new ForbiddenException('You can only access your own profile');
-    }
-
-    return this.usersService.findByIdSafe(id);
+    return this.usersService.findByIdSafe(user, id);
   }
 }

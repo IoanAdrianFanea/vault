@@ -8,6 +8,7 @@ admin, and revokes sessions when an account is deactivated.
 import {
   Injectable,
   ConflictException,
+  ForbiddenException,
   NotFoundException,
   Logger,
 } from '@nestjs/common';
@@ -72,8 +73,15 @@ export class UsersService {
   }
 
   // For controller responses - returns safe user without sensitive fields
-  /** Returns a user without sensitive fields, or throws 404 if there is none. */
-  async findByIdSafe(id: string): Promise<Partial<User>> {
+  /**
+   * Returns a user without sensitive fields, or throws 404 if there is none.
+   * Only admins can read other users; everyone else only themselves (403).
+   */
+  async findByIdSafe(viewer: User, id: string): Promise<Partial<User>> {
+    if (viewer.role !== 'ADMIN' && viewer.id !== id) {
+      throw new ForbiddenException('You can only access your own profile');
+    }
+
     const user = await this.prisma.user.findUnique({
       where: { id },
       select: userSelect,

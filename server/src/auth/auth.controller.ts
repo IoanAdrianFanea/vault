@@ -17,7 +17,6 @@ import {
   HttpCode,
   HttpStatus,
   NotImplementedException,
-  BadRequestException,
 } from '@nestjs/common';
 import type { Response, Request } from 'express';
 import { ConfigService } from '@nestjs/config';
@@ -56,9 +55,6 @@ export class AuthController {
   @Get('verify-email')
   @HttpCode(HttpStatus.OK)
   async verifyEmail(@Query('token') token: string) {
-    if (!token) {
-      throw new BadRequestException('Verification token is required');
-    }
     return this.authService.verifyEmail(token);
   }
 

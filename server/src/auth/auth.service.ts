@@ -325,6 +325,10 @@ export class AuthService {
 
   // Verify email address using the raw token from the email link
   async verifyEmail(rawToken: string): Promise<{ message: string }> {
+    if (!rawToken) {
+      throw new BadRequestException('Verification token is required');
+    }
+
     const tokenHash = crypto
       .createHash('sha256')
       .update(rawToken)
