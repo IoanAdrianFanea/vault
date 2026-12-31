@@ -9,10 +9,8 @@ import { CreateUserDto } from './dto/CreateUser.dto';
 import { SetUserDto } from './dto/SetUser.dto';
 import { UpdateAccountStatusDto } from './dto/UpdateAccountStatus.dto';
 import { AdminEditUserDto } from './dto/AdminEditUser.dto';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import {
   Controller,
-  UseGuards,
   Get,
   Post,
   Delete,
@@ -29,7 +27,6 @@ import {
 import { UsersService } from './users.service';
 
 @Controller('users')
-@UseGuards(JwtAuthGuard)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 

@@ -14,7 +14,6 @@ import {
   Query,
   Res,
   Req,
-  UseGuards,
   HttpCode,
   HttpStatus,
   NotImplementedException,
@@ -30,7 +29,7 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ProfileDto } from './dto/UpdateMe.dto';
-import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { Public } from './public';
 import { AllowWithTemporaryPassword } from './temporary-password';
 import { User } from '@prisma/client';
 
@@ -47,6 +46,7 @@ export class AuthController {
   ) {}
 
   // POST /auth/register - Create new user account (returns pending message, no tokens)
+  @Public()
   @Throttle({ default: { limit: 10, ttl: FIFTEEN_MINUTES_MS } })
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
@@ -55,6 +55,7 @@ export class AuthController {
   }
 
   // GET /auth/verify-email?token=xxx - Verify email address from link in email
+  @Public()
   @Throttle({ default: { limit: 10, ttl: FIFTEEN_MINUTES_MS } })
   @Get('verify-email')
   @HttpCode(HttpStatus.OK)
@@ -66,6 +67,7 @@ export class AuthController {
   }
 
   // POST /auth/login - Authenticate existing user
+  @Public()
   @Throttle({ default: { limit: 10, ttl: FIFTEEN_MINUTES_MS } })
   @Post('login')
   @HttpCode(HttpStatus.OK)
@@ -84,6 +86,7 @@ export class AuthController {
   }
 
   // POST /auth/refresh - Get new access token using refresh token from cookie
+  @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(
@@ -104,7 +107,6 @@ export class AuthController {
 
   // POST /auth/logout - Revoke refresh tokens and clear cookie (requires authentication)
   @Post('logout')
-  @UseGuards(JwtAuthGuard)
   @AllowWithTemporaryPassword()
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(
@@ -126,7 +128,6 @@ export class AuthController {
 
   // GET /auth/me - Get current authenticated user profile
   @Get('me')
-  @UseGuards(JwtAuthGuard)
   @AllowWithTemporaryPassword()
   getMe(@Req() req: RequestWithUser) {
     return toProfile(req.user);
@@ -134,14 +135,12 @@ export class AuthController {
 
   // PATCH /auth/me - Update current authenticated user profile
   @Patch('me')
-  @UseGuards(JwtAuthGuard)
   async updateMe(@Req() req: RequestWithUser, @Body() dto: ProfileDto) {
     return this.authService.updateMe(req.user.id, dto);
   }
 
   // PATCH /auth/me/password - Change own password (requires current password)
   @Patch('me/password')
-  @UseGuards(JwtAuthGuard)
   @AllowWithTemporaryPassword()
   @HttpCode(HttpStatus.NO_CONTENT)
   async changePassword(

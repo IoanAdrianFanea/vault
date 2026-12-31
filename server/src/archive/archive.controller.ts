@@ -18,15 +18,12 @@ import {
   Post,
   Request,
   Res,
-  UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { pipeline } from 'stream';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ArchiveService } from './archive.service';
 
 @Controller('archive')
-@UseGuards(JwtAuthGuard)
 export class ArchiveController {
   private readonly logger = new Logger(ArchiveController.name);
 

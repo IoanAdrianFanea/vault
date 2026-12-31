@@ -14,7 +14,6 @@ import {
   Body,
   Param,
   Query,
-  UseGuards,
   UseInterceptors,
   UploadedFile,
   Request,
@@ -22,7 +21,6 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { DocumentsService } from './documents.service';
 import { DocumentUploadInterceptor } from './upload-file.interceptor';
 import { detectFileType } from './file-signature.util';
@@ -32,7 +30,6 @@ import { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import { ExportsService } from '../exports/exports.service';
 
 @Controller('documents')
-@UseGuards(JwtAuthGuard)
 export class DocumentsController {
   constructor(
     private readonly documentsService: DocumentsService,

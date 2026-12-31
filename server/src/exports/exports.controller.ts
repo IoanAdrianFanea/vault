@@ -8,7 +8,6 @@ import {
   Controller,
   Post,
   Body,
-  UseGuards,
   Request,
   Res,
   HttpCode,
@@ -17,12 +16,10 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { pipeline } from 'stream';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ExportsService } from './exports.service';
 import { CreateExportDto } from './dto/create-export.dto';
 
 @Controller('exports')
-@UseGuards(JwtAuthGuard)
 export class ExportsController {
   private readonly logger = new Logger(ExportsController.name);
 

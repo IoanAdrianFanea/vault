@@ -14,14 +14,11 @@ import {
   Param,
   Post,
   Request,
-  UseGuards,
 } from '@nestjs/common';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RecycleBinService } from './recycle-bin.service';
 
 // Recycle bin — soft-deleted documents and projects within the retention window. ADMIN ONLY.
 @Controller('recycle-bin')
-@UseGuards(JwtAuthGuard)
 export class RecycleBinController {
   constructor(private readonly recycleBinService: RecycleBinService) {}
 

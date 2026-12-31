@@ -14,9 +14,7 @@ import {
   Patch,
   Post,
   Request,
-  UseGuards,
 } from '@nestjs/common';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { FiltersService } from './filters.service';
 import { CreateFilterDefinitionDto } from './dto/create-filter-definition.dto';
 import { UpdateFilterDefinitionDto } from './dto/update-filter-definition.dto';
@@ -25,7 +23,6 @@ import { UpdateFilterDefinitionDto } from './dto/update-filter-definition.dto';
 // (filters appear on the upload form and document list for everyone); managing them
 // (create/update/delete) is ADMIN ONLY.
 @Controller('filters')
-@UseGuards(JwtAuthGuard)
 export class FiltersController {
   constructor(private readonly filtersService: FiltersService) {}
 
