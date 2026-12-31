@@ -20,6 +20,7 @@ import { CurrentUser } from '../auth/current-user';
 import type { Response } from 'express';
 import { DocumentsService } from './documents.service';
 import { DocumentUploadService } from './document-upload.service';
+import { DocumentSearchService } from './document-search.service';
 import { DocumentUploadInterceptor } from './upload-file.interceptor';
 import { SearchQueryDto } from './dto/search-query.dto';
 import { UploadDocumentDto } from './dto/upload-document.dto';
@@ -32,6 +33,7 @@ export class DocumentsController {
   constructor(
     private readonly documentsService: DocumentsService,
     private readonly uploadService: DocumentUploadService,
+    private readonly searchService: DocumentSearchService,
     private readonly exportsService: ExportsService,
   ) {}
 
@@ -61,7 +63,7 @@ export class DocumentsController {
     @Query() searchQuery: SearchQueryDto,
     @CurrentUser('id') userId: string,
   ) {
-    return this.documentsService.searchDocuments(userId, searchQuery.q);
+    return this.searchService.searchDocuments(userId, searchQuery.q);
   }
 
   /**
