@@ -14,15 +14,13 @@ import {
   Body,
   Param,
   Query,
-  UseGuards,
   UseInterceptors,
   UploadedFile,
-  Request,
   Res,
   BadRequestException,
 } from '@nestjs/common';
+import { CurrentUser } from '../auth/current-user';
 import type { Response } from 'express';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { DocumentsService } from './documents.service';
 import { DocumentUploadInterceptor } from './upload-file.interceptor';
 import { detectFileType } from './file-signature.util';
@@ -32,7 +30,6 @@ import { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import { ExportsService } from '../exports/exports.service';
 
 @Controller('documents')
-@UseGuards(JwtAuthGuard)
 export class DocumentsController {
   constructor(
     private readonly documentsService: DocumentsService,
@@ -47,13 +44,8 @@ export class DocumentsController {
   async uploadDocument(
     @UploadedFile() file: Express.Multer.File,
     @Body() dto: UploadDocumentDto,
-    @Request() req,
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
     if (!file) {
       throw new BadRequestException('No file uploaded');
     }
@@ -82,12 +74,10 @@ export class DocumentsController {
    * Search documents by text content
    */
   @Get('search')
-  async searchDocuments(@Query() searchQuery: SearchQueryDto, @Request() req) {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
+  async searchDocuments(
+    @Query() searchQuery: SearchQueryDto,
+    @CurrentUser('id') userId: string,
+  ) {
     return this.documentsService.searchDocuments(userId, searchQuery.q);
   }
 
@@ -95,12 +85,10 @@ export class DocumentsController {
    * Get extracted text for a document
    */
   @Get(':id/text')
-  async getDocumentText(@Param('id') id: string, @Request() req) {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
+  async getDocumentText(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ) {
     return this.documentsService.getDocumentText(id, userId);
   }
 
@@ -110,14 +98,9 @@ export class DocumentsController {
   @Get(':id/download')
   async downloadDocument(
     @Param('id') id: string,
-    @Request() req,
+    @CurrentUser('id') userId: string,
     @Res() res: Response,
   ) {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
     const { buffer, filename, mimeType } =
       await this.exportsService.downloadDocument(id, userId);
 
@@ -130,12 +113,10 @@ export class DocumentsController {
    * Get document status counts
    */
   @Get('status-counts')
-  async getStatusCounts(@Request() req, @Query() query: ListDocumentsQueryDto) {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
+  async getStatusCounts(
+    @CurrentUser('id') userId: string,
+    @Query() query: ListDocumentsQueryDto,
+  ) {
     return this.documentsService.getStatusCounts(userId, query);
   }
 
@@ -143,12 +124,10 @@ export class DocumentsController {
    * Get a single document by ID
    */
   @Get(':id')
-  async getDocument(@Param('id') id: string, @Request() req) {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
+  async getDocument(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ) {
     return this.documentsService.getDocument(id, userId);
   }
 
@@ -156,12 +135,10 @@ export class DocumentsController {
    * List all documents for current user
    */
   @Get()
-  async listDocuments(@Request() req, @Query() query: ListDocumentsQueryDto) {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
+  async listDocuments(
+    @CurrentUser('id') userId: string,
+    @Query() query: ListDocumentsQueryDto,
+  ) {
     return this.documentsService.listDocuments(userId, query);
   }
 
@@ -169,12 +146,10 @@ export class DocumentsController {
    * Delete a single document
    */
   @Delete(':id')
-  async deleteDocument(@Param('id') id: string, @Request() req) {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
+  async deleteDocument(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ) {
     await this.documentsService.deleteDocument(id, userId);
     return { success: true };
   }
@@ -185,13 +160,8 @@ export class DocumentsController {
   @Post('bulk-delete')
   async bulkDeleteDocuments(
     @Body() body: { documentIds: string[] },
-    @Request() req,
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
     if (!Array.isArray(body.documentIds) || body.documentIds.length === 0) {
       throw new BadRequestException('documentIds must be a non-empty array');
     }
