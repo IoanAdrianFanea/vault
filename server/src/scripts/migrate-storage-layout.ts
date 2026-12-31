@@ -7,7 +7,6 @@ legacy folders afterwards.
 // Direct fs usage allowed: storage layout migration script (RQ7).
 // NOTE: The API server MUST be stopped while this migration script runs.
 
-
 import { Module, Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';

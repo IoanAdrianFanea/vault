@@ -4,7 +4,6 @@ onto req.user. Rejects tokens for users that no longer exist or are no longer
 active.
 */
 
-
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';

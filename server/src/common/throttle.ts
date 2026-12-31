@@ -4,7 +4,6 @@ the key that limits login attempts per IP address and email. Used by the
 global throttler and the stricter limits on auth endpoints.
 */
 
-
 export const TOO_MANY_ATTEMPTS_MESSAGE =
   'Too many attempts. Wait a few minutes and try again.';
 export const ONE_MINUTE_MS = 60_000;

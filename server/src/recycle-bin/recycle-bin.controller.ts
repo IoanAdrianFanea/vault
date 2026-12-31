@@ -3,7 +3,6 @@ Admin-only HTTP endpoints for the recycle bin: list deleted documents and
 projects, restore them or delete them permanently.
 */
 
-
 import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user';
 import { Roles } from '../auth/roles';

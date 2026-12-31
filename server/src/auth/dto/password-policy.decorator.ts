@@ -5,7 +5,6 @@ IsTemporaryPassword applies to passwords an admin sets: only the same minimum
 length, because the user must replace it at their next sign-in.
 */
 
-
 import { applyDecorators } from '@nestjs/common';
 import { IsString, MinLength, Matches } from 'class-validator';
 

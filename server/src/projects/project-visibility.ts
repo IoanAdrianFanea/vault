@@ -4,7 +4,6 @@ views) and writable (accepting changes). Used wherever projects or their
 documents are read or modified.
 */
 
-
 import type { Prisma } from '@prisma/client';
 
 /**

@@ -4,7 +4,6 @@ approve or reject, re-role and delete users. Non-admins can only fetch their
 own profile.
 */
 
-
 import { CreateUserDto } from './dto/create-user.dto';
 import { SetUserDto } from './dto/set-user.dto';
 import { UpdateAccountStatusDto } from './dto/update-account-status.dto';

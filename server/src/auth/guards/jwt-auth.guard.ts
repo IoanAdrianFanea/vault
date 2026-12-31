@@ -7,7 +7,6 @@ flag comes from the user record the strategy loads on every request, not from
 the token.
 */
 
-
 import { Injectable, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
