@@ -4,7 +4,6 @@ BLOB_STORE injection token. Keeps services independent of where files are
 actually kept.
 */
 
-
 import { Readable } from 'stream';
 
 export interface SavedBlob {

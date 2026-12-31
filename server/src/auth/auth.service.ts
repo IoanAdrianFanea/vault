@@ -5,7 +5,6 @@ self-service profile updates. Refresh tokens are stored only as SHA-256
 hashes, one row per session.
 */
 
-
 import {
   Injectable,
   UnauthorizedException,
@@ -15,7 +14,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { JwtService } from '@nestjs/jwt';
+import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from '../users/users.service';
 import { EmailService } from '../email/email.service';
@@ -26,7 +25,7 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { User } from '@prisma/client';
-import { ProfileDto } from './dto/UpdateMe.dto';
+import { ProfileDto } from './dto/profile.dto';
 
 export const ACCOUNT_NOT_ACTIVE_MESSAGE =
   'Your account is no longer active. Contact an administrator.';
@@ -178,7 +177,7 @@ export class AuthService {
       payload = this.jwtService.verify(refreshToken, {
         secret: this.config.get<string>('JWT_REFRESH_SECRET'),
       });
-    } catch (error) {
+    } catch {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
@@ -280,9 +279,9 @@ export class AuthService {
       { sub: payload.sub, email: payload.email },
       {
         secret: this.config.get<string>('JWT_ACCESS_SECRET'),
-        expiresIn:
-          this.config.get<string>('JWT_ACCESS_TOKEN_EXPIRATION') || '15m',
-      } as any,
+        expiresIn: (this.config.get<string>('JWT_ACCESS_TOKEN_EXPIRATION') ||
+          '15m') as JwtSignOptions['expiresIn'],
+      },
     );
 
     const sessionId = crypto.randomUUID();
@@ -294,7 +293,7 @@ export class AuthService {
       { sub: payload.sub, email: payload.email },
       {
         secret: this.config.get<string>('JWT_REFRESH_SECRET'),
-        expiresIn: refreshExpiration as any,
+        expiresIn: refreshExpiration as JwtSignOptions['expiresIn'],
         jwtid: sessionId,
       },
     );
@@ -325,6 +324,10 @@ export class AuthService {
 
   // Verify email address using the raw token from the email link
   async verifyEmail(rawToken: string): Promise<{ message: string }> {
+    if (!rawToken) {
+      throw new BadRequestException('Verification token is required');
+    }
+
     const tokenHash = crypto
       .createHash('sha256')
       .update(rawToken)

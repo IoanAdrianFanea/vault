@@ -4,7 +4,6 @@ logout and the signed-in user's own profile and password. The refresh token
 travels only in an HttpOnly cookie; the access token is returned in the body.
 */
 
-
 import {
   Controller,
   Post,
@@ -14,11 +13,8 @@ import {
   Query,
   Res,
   Req,
-  UseGuards,
   HttpCode,
   HttpStatus,
-  NotImplementedException,
-  BadRequestException,
 } from '@nestjs/common';
 import type { Response, Request } from 'express';
 import { ConfigService } from '@nestjs/config';
@@ -29,15 +25,11 @@ import { FIFTEEN_MINUTES_MS } from '../common/throttle';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
-import { ProfileDto } from './dto/UpdateMe.dto';
-import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { ProfileDto } from './dto/profile.dto';
+import { CurrentUser } from './current-user';
+import { Public } from './public';
 import { AllowWithTemporaryPassword } from './temporary-password';
-import { User } from '@prisma/client';
-
-// Extend Request type to include authenticated user (added by JWT guard)
-interface RequestWithUser extends Request {
-  user: User;
-}
+import type { User } from '@prisma/client';
 
 @Controller('auth')
 export class AuthController {
@@ -47,6 +39,7 @@ export class AuthController {
   ) {}
 
   // POST /auth/register - Create new user account (returns pending message, no tokens)
+  @Public()
   @Throttle({ default: { limit: 10, ttl: FIFTEEN_MINUTES_MS } })
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
@@ -55,17 +48,16 @@ export class AuthController {
   }
 
   // GET /auth/verify-email?token=xxx - Verify email address from link in email
+  @Public()
   @Throttle({ default: { limit: 10, ttl: FIFTEEN_MINUTES_MS } })
   @Get('verify-email')
   @HttpCode(HttpStatus.OK)
   async verifyEmail(@Query('token') token: string) {
-    if (!token) {
-      throw new BadRequestException('Verification token is required');
-    }
     return this.authService.verifyEmail(token);
   }
 
   // POST /auth/login - Authenticate existing user
+  @Public()
   @Throttle({ default: { limit: 10, ttl: FIFTEEN_MINUTES_MS } })
   @Post('login')
   @HttpCode(HttpStatus.OK)
@@ -84,13 +76,14 @@ export class AuthController {
   }
 
   // POST /auth/refresh - Get new access token using refresh token from cookie
+  @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const refreshToken = req.cookies['refreshToken'];
+    const refreshToken = req.cookies['refreshToken'] as string | undefined;
 
     const { accessToken, refreshToken: newRefreshToken } =
       await this.authService.refresh(refreshToken);
@@ -104,14 +97,13 @@ export class AuthController {
 
   // POST /auth/logout - Revoke refresh tokens and clear cookie (requires authentication)
   @Post('logout')
-  @UseGuards(JwtAuthGuard)
   @AllowWithTemporaryPassword()
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(
-    @Req() req: RequestWithUser,
+    @CurrentUser('id') userId: string,
     @Res({ passthrough: true }) res: Response,
   ) {
-    await this.authService.logout(req.user.id);
+    await this.authService.logout(userId);
 
     // Clear refresh token cookie
     res.clearCookie('refreshToken', {
@@ -126,33 +118,27 @@ export class AuthController {
 
   // GET /auth/me - Get current authenticated user profile
   @Get('me')
-  @UseGuards(JwtAuthGuard)
   @AllowWithTemporaryPassword()
-  getMe(@Req() req: RequestWithUser) {
-    return toProfile(req.user);
+  getMe(@CurrentUser() user: User) {
+    return toProfile(user);
   }
 
   // PATCH /auth/me - Update current authenticated user profile
   @Patch('me')
-  @UseGuards(JwtAuthGuard)
-  async updateMe(@Req() req: RequestWithUser, @Body() dto: ProfileDto) {
-    return this.authService.updateMe(req.user.id, dto);
+  async updateMe(@CurrentUser('id') userId: string, @Body() dto: ProfileDto) {
+    return this.authService.updateMe(userId, dto);
   }
 
   // PATCH /auth/me/password - Change own password (requires current password)
   @Patch('me/password')
-  @UseGuards(JwtAuthGuard)
   @AllowWithTemporaryPassword()
   @HttpCode(HttpStatus.NO_CONTENT)
   async changePassword(
-    @Req() req: RequestWithUser,
+    @CurrentUser('id') userId: string,
     @Body() dto: ChangePasswordDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { refreshToken } = await this.authService.changePassword(
-      req.user.id,
-      dto,
-    );
+    const { refreshToken } = await this.authService.changePassword(userId, dto);
     this.setRefreshTokenCookie(res, refreshToken);
   }
 

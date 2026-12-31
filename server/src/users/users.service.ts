@@ -4,18 +4,18 @@ admins changing or deleting their own account or removing the last active
 admin, and revokes sessions when an account is deactivated.
 */
 
-
 import {
   Injectable,
   ConflictException,
+  ForbiddenException,
   NotFoundException,
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma, User, UserRole, AccountStatus } from '@prisma/client';
-import { CreateUserDto } from './dto/CreateUser.dto';
-import { SetUserDto } from './dto/SetUser.dto';
-import { AdminEditUserDto } from './dto/AdminEditUser.dto';
+import { CreateUserDto } from './dto/create-user.dto';
+import { SetUserDto } from './dto/set-user.dto';
+import { AdminEditUserDto } from './dto/admin-edit-user.dto';
 import * as argon2 from 'argon2';
 
 export const SELF_DELETE_MESSAGE = "You can't delete your own account.";
@@ -72,8 +72,15 @@ export class UsersService {
   }
 
   // For controller responses - returns safe user without sensitive fields
-  /** Returns a user without sensitive fields, or throws 404 if there is none. */
-  async findByIdSafe(id: string): Promise<Partial<User>> {
+  /**
+   * Returns a user without sensitive fields, or throws 404 if there is none.
+   * Only admins can read other users; everyone else only themselves (403).
+   */
+  async findByIdSafe(viewer: User, id: string): Promise<Partial<User>> {
+    if (viewer.role !== 'ADMIN' && viewer.id !== id) {
+      throw new ForbiddenException('You can only access your own profile');
+    }
+
     const user = await this.prisma.user.findUnique({
       where: { id },
       select: userSelect,

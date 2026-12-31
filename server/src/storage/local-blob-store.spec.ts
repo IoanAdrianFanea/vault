@@ -96,7 +96,7 @@ describe('LocalBlobStore', () => {
 
     const stream = blobStore.createReadStream(result.storageKey);
     const chunks: Buffer[] = [];
-    for await (const chunk of stream) {
+    for await (const chunk of stream as AsyncIterable<Buffer | string>) {
       chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
     }
     const combined = Buffer.concat(chunks);

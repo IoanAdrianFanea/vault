@@ -5,7 +5,6 @@ bin. Each operation claims the project row first, and operations interrupted
 by a restart are cleaned up on startup.
 */
 
-
 import {
   Injectable,
   Inject,

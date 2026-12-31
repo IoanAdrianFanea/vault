@@ -4,7 +4,6 @@ pending-registration alerts to admins. Without SMTP settings it only logs
 them, and a send failure never fails the calling request.
 */
 
-
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';

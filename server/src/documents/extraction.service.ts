@@ -1,9 +1,7 @@
 /*
 Extracts searchable text from uploads: unpdf (Mozilla's pdf.js) for PDFs and
-English tesseract.js OCR for JPEG and PNG images. Used by DocumentsService during
-upload.
+English tesseract.js OCR for JPEG and PNG images. Used by DocumentUploadService.
 */
-
 
 import { Injectable } from '@nestjs/common';
 import { recognize } from 'tesseract.js';

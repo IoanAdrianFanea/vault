@@ -1,10 +1,7 @@
 /*
 Authenticated HTTP endpoints for documents: upload, list, status counts,
-search, extracted text, download and single or bulk delete. Checks that
-uploads really are PDF, JPEG or PNG files before handing them to
-DocumentsService.
+search, extracted text, download and single or bulk delete.
 */
-
 
 import {
   Controller,
@@ -14,28 +11,30 @@ import {
   Body,
   Param,
   Query,
-  UseGuards,
   UseInterceptors,
   UploadedFile,
-  Request,
   Res,
-  BadRequestException,
 } from '@nestjs/common';
+import { CurrentUser } from '../auth/current-user';
 import type { Response } from 'express';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { DocumentsService } from './documents.service';
+import { DocumentReadService } from './document-read.service';
+import { DocumentUploadService } from './document-upload.service';
+import { DocumentSearchService } from './document-search.service';
+import { DocumentDeleteService } from './document-delete.service';
 import { DocumentUploadInterceptor } from './upload-file.interceptor';
-import { detectFileType } from './file-signature.util';
 import { SearchQueryDto } from './dto/search-query.dto';
 import { UploadDocumentDto } from './dto/upload-document.dto';
+import { BulkDeleteDocumentsDto } from './dto/bulk-delete-documents.dto';
 import { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import { ExportsService } from '../exports/exports.service';
 
 @Controller('documents')
-@UseGuards(JwtAuthGuard)
 export class DocumentsController {
   constructor(
-    private readonly documentsService: DocumentsService,
+    private readonly readService: DocumentReadService,
+    private readonly uploadService: DocumentUploadService,
+    private readonly searchService: DocumentSearchService,
+    private readonly deleteService: DocumentDeleteService,
     private readonly exportsService: ExportsService,
   ) {}
 
@@ -47,30 +46,9 @@ export class DocumentsController {
   async uploadDocument(
     @UploadedFile() file: Express.Multer.File,
     @Body() dto: UploadDocumentDto,
-    @Request() req,
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
-    if (!file) {
-      throw new BadRequestException('No file uploaded');
-    }
-
-    const allowedMimeTypes = ['application/pdf', 'image/jpeg', 'image/png'];
-
-    if (!allowedMimeTypes.includes(file.mimetype)) {
-      throw new BadRequestException(
-        'Only PDF, JPEG, and PNG files are supported',
-      );
-    }
-
-    if (detectFileType(file.buffer) !== file.mimetype) {
-      throw new BadRequestException("This file isn't a valid PDF, JPG or PNG.");
-    }
-
-    return this.documentsService.uploadDocument(
+    return this.uploadService.uploadDocument(
       userId,
       file,
       dto.projectId,
@@ -82,26 +60,22 @@ export class DocumentsController {
    * Search documents by text content
    */
   @Get('search')
-  async searchDocuments(@Query() searchQuery: SearchQueryDto, @Request() req) {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
-    return this.documentsService.searchDocuments(userId, searchQuery.q);
+  async searchDocuments(
+    @Query() searchQuery: SearchQueryDto,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.searchService.searchDocuments(userId, searchQuery.q);
   }
 
   /**
    * Get extracted text for a document
    */
   @Get(':id/text')
-  async getDocumentText(@Param('id') id: string, @Request() req) {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
-    return this.documentsService.getDocumentText(id, userId);
+  async getDocumentText(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.readService.getDocumentText(id, userId);
   }
 
   /**
@@ -110,14 +84,9 @@ export class DocumentsController {
   @Get(':id/download')
   async downloadDocument(
     @Param('id') id: string,
-    @Request() req,
+    @CurrentUser('id') userId: string,
     @Res() res: Response,
   ) {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
     const { buffer, filename, mimeType } =
       await this.exportsService.downloadDocument(id, userId);
 
@@ -130,52 +99,44 @@ export class DocumentsController {
    * Get document status counts
    */
   @Get('status-counts')
-  async getStatusCounts(@Request() req, @Query() query: ListDocumentsQueryDto) {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
-    return this.documentsService.getStatusCounts(userId, query);
+  async getStatusCounts(
+    @CurrentUser('id') userId: string,
+    @Query() query: ListDocumentsQueryDto,
+  ) {
+    return this.readService.getStatusCounts(userId, query);
   }
 
   /**
    * Get a single document by ID
    */
   @Get(':id')
-  async getDocument(@Param('id') id: string, @Request() req) {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
-    return this.documentsService.getDocument(id, userId);
+  async getDocument(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.readService.getDocument(id, userId);
   }
 
   /**
    * List all documents for current user
    */
   @Get()
-  async listDocuments(@Request() req, @Query() query: ListDocumentsQueryDto) {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
-    return this.documentsService.listDocuments(userId, query);
+  async listDocuments(
+    @CurrentUser('id') userId: string,
+    @Query() query: ListDocumentsQueryDto,
+  ) {
+    return this.readService.listDocuments(userId, query);
   }
 
   /**
    * Delete a single document
    */
   @Delete(':id')
-  async deleteDocument(@Param('id') id: string, @Request() req) {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
-    await this.documentsService.deleteDocument(id, userId);
+  async deleteDocument(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    await this.deleteService.deleteDocument(id, userId);
     return { success: true };
   }
 
@@ -184,22 +145,9 @@ export class DocumentsController {
    */
   @Post('bulk-delete')
   async bulkDeleteDocuments(
-    @Body() body: { documentIds: string[] },
-    @Request() req,
+    @Body() dto: BulkDeleteDocumentsDto,
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
-    if (!Array.isArray(body.documentIds) || body.documentIds.length === 0) {
-      throw new BadRequestException('documentIds must be a non-empty array');
-    }
-
-    const result = await this.documentsService.bulkDeleteDocuments(
-      body.documentIds,
-      userId,
-    );
-    return result;
+    return this.deleteService.bulkDeleteDocuments(dto.documentIds, userId);
   }
 }

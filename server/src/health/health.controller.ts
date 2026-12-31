@@ -4,8 +4,10 @@ the database answers and 503 when it doesn't, and gives no other details.
 */
 
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import { Public } from '../auth/public';
 import { PrismaService } from '../prisma/prisma.service';
 
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(private prisma: PrismaService) {}

@@ -4,12 +4,11 @@ multi-document zip exports. Only returns non-deleted documents in live
 projects the user can access.
 */
 
-
 import { Injectable, NotFoundException, Inject, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ProjectAccessService } from '../projects/project-access.service';
 import type { BlobStore } from '../storage/blob-store.interface';
 import { BLOB_STORE } from '../storage/blob-store.interface';
-import { UserRole } from '@prisma/client';
 import archiver from 'archiver';
 import { Readable } from 'stream';
 import { LIVE_PROJECT_WHERE } from '../projects/project-visibility';
@@ -22,19 +21,8 @@ export class ExportsService {
   constructor(
     private prisma: PrismaService,
     @Inject(BLOB_STORE) private blobStore: BlobStore,
+    private readonly projectAccess: ProjectAccessService,
   ) {}
-
-  private async getAccessibleProjectIds(
-    userId: string,
-    role: UserRole,
-  ): Promise<string[] | null> {
-    if (role === UserRole.ADMIN) return null;
-    const memberships = await this.prisma.projectMembership.findMany({
-      where: { userId },
-      select: { projectId: true },
-    });
-    return memberships.map((m) => m.projectId);
-  }
 
   /**
    * Get a single document's PDF for download
@@ -43,19 +31,9 @@ export class ExportsService {
     documentId: string,
     userId: string,
   ): Promise<{ buffer: Buffer; filename: string; mimeType: string }> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true },
-    });
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    const allowedProjectIds = await this.getAccessibleProjectIds(
-      userId,
-      user.role,
-    );
+    const user = await this.projectAccess.findUser(userId);
+    const allowedProjectIds =
+      await this.projectAccess.getAccessibleProjectIds(user);
 
     const document = await this.prisma.document.findFirst({
       where: {
@@ -96,19 +74,9 @@ export class ExportsService {
     documentIds: string[],
     userId: string,
   ): Promise<{ stream: Readable; filename: string }> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true },
-    });
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    const allowedProjectIds = await this.getAccessibleProjectIds(
-      userId,
-      user.role,
-    );
+    const user = await this.projectAccess.findUser(userId);
+    const allowedProjectIds =
+      await this.projectAccess.getAccessibleProjectIds(user);
 
     const documents = await this.prisma.document.findMany({
       where: {
@@ -161,8 +129,11 @@ export class ExportsService {
       );
     }
 
-    // Finalize the ZIP (no more files will be added)
-    zip.finalize();
+    // Finalize the ZIP (no more files will be added). If the ZIP library
+    // fails, the stream reports the same error to the controller's pipeline,
+    // which logs it and ends the response. The promise must still be handled:
+    // an unhandled rejection would stop the server.
+    zip.finalize().catch(() => undefined);
 
     // Generate filename with timestamp
     const timestamp = new Date().toISOString().split('T')[0];

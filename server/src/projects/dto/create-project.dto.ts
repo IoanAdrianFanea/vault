@@ -2,7 +2,6 @@
 Request body for creating a project.
 */
 
-
 import { Transform } from 'class-transformer';
 import { IsString, Matches } from 'class-validator';
 

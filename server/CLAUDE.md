@@ -12,9 +12,11 @@ The repo-wide rules are in `../CLAUDE.md`.
 
 ## Access and Status Codes
 
-- Admin-only endpoints will use an `@Roles('ADMIN')` decorator and guard. It doesn't exist yet: today each controller checks `req.user.role` inline, and some of those checks wrongly throw 400. Until the guard exists, new admin checks throw `ForbiddenException`.
+- Every route needs sign-in: `JwtAuthGuard` runs on all of them as a global guard (`APP_GUARD` in `AppModule`). Mark the few open routes with `@Public()` from `auth/public.ts`. Don't add `@UseGuards(JwtAuthGuard)` to controllers.
+- Admin-only endpoints use `@Roles('ADMIN')` from `auth/roles.ts`, on the method or on the whole controller. `RolesGuard` runs after `JwtAuthGuard` and answers other users with 403. Don't check `req.user.role` in controllers.
+- Controllers get the signed-in user with `@CurrentUser()` (the whole `User`) or `@CurrentUser('id')` (one field) from `auth/current-user.ts`, never from `req.user`.
 - Users with a temporary password (`mustChangePassword`) are blocked by `JwtAuthGuard` with 403 `PASSWORD_CHANGE_REQUIRED` on every route except those marked `@AllowWithTemporaryPassword()` (from `auth/temporary-password.ts`). New routes are blocked for them by default; only add the marker to a route they need before changing their password.
-- Project membership checks stay in services. Admins see every project; other users only projects they are members of (the `getAccessibleProjectIds` pattern in `DocumentsService` and `ExportsService`). Reuse `LIVE_PROJECT_WHERE` and `WRITABLE_PROJECT_WHERE` from `projects/project-visibility.ts` rather than writing new visibility logic.
+- Project membership checks stay in services. Admins see every project; other users only projects they are members of (`ProjectAccessService` in `projects/project-access.service.ts` holds these checks; use it rather than querying memberships again). Reuse `LIVE_PROJECT_WHERE` and `WRITABLE_PROJECT_WHERE` from `projects/project-visibility.ts` rather than writing new visibility logic.
 - Status codes:
   - 401: not signed in.
   - 403: signed in but not allowed, for example a non-admin on an admin endpoint or uploading to a project you're not a member of.
@@ -24,7 +26,7 @@ The repo-wide rules are in `../CLAUDE.md`.
 ## Naming
 
 - One folder per feature in `src/`, plural and kebab-case (`documents`, `recycle-bin`), holding `<feature>.module.ts`, `<feature>.controller.ts` and `<feature>.service.ts`. Unit tests sit next to the code as `*.spec.ts`.
-- File names are kebab-case. DTOs live in `<feature>/dto/` as `<action>-<thing>.dto.ts` with a class named `<Action><Thing>Dto` (`create-export.dto.ts`, `CreateExportDto`). Some older DTO files are PascalCase; don't rename them outside a cleanup branch.
+- File names are kebab-case. DTOs live in `<feature>/dto/` as `<action>-<thing>.dto.ts` with a class named `<Action><Thing>Dto` (`create-export.dto.ts`, `CreateExportDto`).
 - Routes are plural and kebab-case (`/recycle-bin`, `/documents/status-counts`). An action on one record is `POST /<resource>/:id/<action>` (`/recycle-bin/:id/restore`).
 - Prisma: models are singular PascalCase, fields camelCase, enums and their values UPPER_CASE, ids `cuid()`. Timestamps are named `<event>At` (`deletedAt`, `archivedAt`). Who did something is `<event>ById` plus a copied `<event>ByEmail`.
 

@@ -5,7 +5,6 @@ BACKUP_KEEP files in the backups folder.
 */
 // Direct fs usage allowed: database backup service (RQ7).
 
-
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
@@ -121,7 +120,7 @@ export class BackupService implements OnApplicationBootstrap {
   }
 
   private async listBackups(): Promise<{ name: string; createdAt: Date }[]> {
-    let entries: string[] = [];
+    let entries: string[];
     try {
       entries = await fs.readdir(this.backupDir);
     } catch {

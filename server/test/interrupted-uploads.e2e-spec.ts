@@ -12,7 +12,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { DocumentsService } from '../src/documents/documents.service';
+import { DocumentUploadService } from '../src/documents/document-upload.service';
 import {
   BLOB_STORE,
   type BlobStore,
@@ -115,9 +115,9 @@ describe('Uploads interrupted by a restart (e2e)', () => {
 
     // Run the start-up step Nest runs when the app boots.
     const documents = t.app.get<
-      DocumentsService,
+      DocumentUploadService,
       Partial<OnApplicationBootstrap>
-    >(DocumentsService);
+    >(DocumentUploadService);
     await documents.onApplicationBootstrap?.();
   });
 

@@ -80,7 +80,7 @@ Status: **not started.** Native app evaluation, email attachment ingestion, offl
 
 ## Known technical notes
 
-- **Visibility and 404s:** out-of-scope documents return 404, not 403, so their existence isn't revealed. Access is resolved by `getAccessibleProjectIds` in the documents and exports services, which returns `null` for admins.
+- **Visibility and 404s:** out-of-scope documents return 404, not 403, so their existence isn't revealed. Access is resolved by `ProjectAccessService.getAccessibleProjectIds`, which returns `null` for admins.
 - **Admin checks:** controllers repeat an inline `role !== 'ADMIN'` check rather than using a shared guard.
 - **Temporary passwords:** `POST /users` and `PATCH /users/:id` only require the 10-character minimum, not the full policy. This is deliberate, because the user must change it at first sign-in.
 - **Email verification:** the emailed link says it is valid for 24 hours, but no expiry is stored and there is no resend. The hashed token lives on `User`.
@@ -100,5 +100,5 @@ Status: **not started.** Native app evaluation, email attachment ingestion, offl
 - **PDF parsing:** `unpdf` (a current build of Mozilla's pdf.js) reads PDF text. It replaced `pdf-parse` 1.1.1, which failed with "bad XRef entry" or "Illegal character" on small valid PDFs, because it read past the upload into neighbouring memory.
 - **OCR:** `tesseract.js` needs an explicit `errorHandler`, otherwise a worker failure can crash the Node process. `ExtractionService` passes a no-op handler and treats OCR failures per document: the image is kept and marked `FAILED`. The English language data is downloaded on first use.
 - **Archive recovery:** on start-up `ArchiveService` finishes any archive, restore or delete operation interrupted by a restart, using `Project.archiveOperation`.
-- **Upload recovery:** on start-up `DocumentsService` marks documents left on `UPLOADED` or `PROCESSING` by a restart as `FAILED`, keeping their files, and removes leftover rows with no stored file.
+- **Upload recovery:** on start-up `DocumentUploadService` marks documents left on `UPLOADED` or `PROCESSING` by a restart as `FAILED`, keeping their files, and removes leftover rows with no stored file.
 - **Database copies don't include files:** a restored database won't list files uploaded after the backup, though they remain on disk.

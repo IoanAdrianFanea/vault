@@ -4,7 +4,6 @@ RecycleBinService and the nightly purge task so the window is defined in one
 place.
 */
 
-
 /** Days a soft-deleted document remains restorable before permanent deletion. */
 export const DELETION_RETENTION_DAYS = 30;
 

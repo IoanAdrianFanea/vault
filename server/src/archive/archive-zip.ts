@@ -4,7 +4,6 @@ read, verify and extract archive zips against their manifest. Used by
 ArchiveService when archiving and restoring projects.
 */
 
-
 import yauzl, { type Entry } from 'yauzl';
 import {
   ARCHIVE_FILES_DIR,
@@ -118,7 +117,7 @@ export function readArchiveManifest(
               }
 
               const chunks: Buffer[] = [];
-              readStream.on('data', (chunk) =>
+              readStream.on('data', (chunk: Buffer | string) =>
                 chunks.push(
                   Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk),
                 ),
@@ -205,7 +204,7 @@ export function forEachArchiveEntry(
               }
 
               const chunks: Buffer[] = [];
-              readStream.on('data', (chunk) =>
+              readStream.on('data', (chunk: Buffer | string) =>
                 chunks.push(
                   Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk),
                 ),

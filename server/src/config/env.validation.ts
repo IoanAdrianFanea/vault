@@ -4,7 +4,6 @@ a list of every problem found. Plugged into ConfigModule in AppModule, and
 sets defaults for optional settings.
 */
 
-
 import 'reflect-metadata';
 import {
   IsIn,
