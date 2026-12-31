@@ -62,9 +62,6 @@ describe('Access control (e2e)', () => {
   const pdfA = loadFixture('alpha.pdf');
   const pdfB = loadFixture('bravo.pdf');
 
-  /** Admin endpoints that answered a normal user with 400 instead of 403. */
-  const adminChecksReturning400: string[] = [];
-
   const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
   /** Fills `:docA`, `:projectB` and so on in a path template with the seeded ids. */
@@ -150,12 +147,6 @@ describe('Access control (e2e)', () => {
   });
 
   afterAll(async () => {
-    if (adminChecksReturning400.length > 0) {
-      console.info(
-        `Admin endpoints returning 400 instead of 403 (${adminChecksReturning400.length}):\n` +
-          adminChecksReturning400.map((e) => `  ${e}`).join('\n'),
-      );
-    }
     await t?.close();
   });
 
@@ -400,7 +391,7 @@ describe('Access control (e2e)', () => {
       dataBefore = await snapshotData();
     });
 
-    // Every body is valid, so a 400 can only come from the admin check.
+    // Every body is valid, so the refusal can only come from the admin check.
     const cases: Array<[Method, string, () => object | undefined]> = [
       ['post', '/projects', () => ({ name: 'Project C' })],
       ['get', '/projects/:projectA', () => undefined],
@@ -448,12 +439,8 @@ describe('Access control (e2e)', () => {
       const req = request(server)[method](at(path)).set(bearer(tokens.memberA));
       const payload = body();
       const res = await (payload ? req.send(payload) : req);
-      expect([400, 403]).toContain(res.status);
-      if (res.status === 400) {
-        // Make sure the 400 is the admin check and not something else.
-        expect(bodyOf<ErrorBody>(res).message).toBe(ADMIN_ONLY_MESSAGE);
-        adminChecksReturning400.push(`${method.toUpperCase()} ${path}`);
-      }
+      expect(res.status).toBe(403);
+      expect(bodyOf<ErrorBody>(res).message).toBe(ADMIN_ONLY_MESSAGE);
     });
 
     it("gets 403 reading another user's profile", async () => {

@@ -12,6 +12,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { validateEnv } from './config/env.validation';
 import { AppThrottlerGuard } from './common/app-throttler.guard';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
+import { RolesGuard } from './auth/guards/roles.guard';
 import { ONE_MINUTE_MS, TOO_MANY_ATTEMPTS_MESSAGE } from './common/throttle';
 import { RequestLoggerMiddleware } from './common/request-logger.middleware';
 import { PrismaModule } from './prisma/prisma.module';
@@ -63,6 +64,11 @@ import path from 'path';
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
+    },
+    // Runs after sign-in, so it can read the user's role: checks @Roles(...).
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
     },
   ],
 })

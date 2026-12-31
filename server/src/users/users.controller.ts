@@ -19,11 +19,11 @@ import {
   Body,
   Request,
   Query,
-  BadRequestException,
   ForbiddenException,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { Roles } from '../auth/roles';
 import { UsersService } from './users.service';
 
 @Controller('users')
@@ -32,101 +32,73 @@ export class UsersController {
 
   // retrieve all users - ADMIN ONLY
   @Get()
-  async getUsers(@Request() req) {
-    const userRole = req.user?.role;
-    if (userRole !== 'ADMIN') {
-      throw new BadRequestException('Only admins can access this resource');
-    }
-
+  @Roles('ADMIN')
+  async getUsers() {
     return this.usersService.findAll();
   }
 
   // update user role - ADMIN ONLY
   @Post(':id/role')
+  @Roles('ADMIN')
   async setUserRole(
     @Param('id') id: string,
     @Body() setUserDto: SetUserDto,
     @Request() req,
   ) {
-    const userRole = req.user?.role;
-    if (userRole !== 'ADMIN') {
-      throw new BadRequestException('Only admins can access this resource');
-    }
     return this.usersService.setUserRole(req.user.id, id, setUserDto);
   }
 
   // edit user profile (name, email, password) - ADMIN ONLY
   @Patch(':id')
-  async adminEditUser(
-    @Param('id') id: string,
-    @Body() dto: AdminEditUserDto,
-    @Request() req,
-  ) {
-    if (req.user?.role !== 'ADMIN') {
-      throw new ForbiddenException('Only admins can access this resource');
-    }
+  @Roles('ADMIN')
+  async adminEditUser(@Param('id') id: string, @Body() dto: AdminEditUserDto) {
     return this.usersService.adminEditUser(id, dto);
   }
 
   // create new user - ADMIN ONLY
   @Post()
-  async createUser(@Body() createUserDto: CreateUserDto, @Request() req) {
-    const userRole = req.user?.role;
-    if (userRole !== 'ADMIN') {
-      throw new BadRequestException('Only admins can access this resource');
-    }
+  @Roles('ADMIN')
+  async createUser(@Body() createUserDto: CreateUserDto) {
     return this.usersService.createUser(createUserDto);
   }
 
   // search users by name or email - ADMIN ONLY
   @Get('search')
-  async searchUsers(@Query('q') q: string, @Request() req) {
-    const userRole = req.user?.role;
-    if (userRole !== 'ADMIN') {
-      throw new BadRequestException('Only admins can access this resource');
-    }
+  @Roles('ADMIN')
+  async searchUsers(@Query('q') q: string) {
     return this.usersService.searchUsers(q ?? '');
   }
 
   // retrieve all pending users - ADMIN ONLY
   @Get('pending')
-  async getPendingUsers(@Request() req) {
-    if (req.user?.role !== 'ADMIN') {
-      throw new ForbiddenException('Only admins can access this resource');
-    }
+  @Roles('ADMIN')
+  async getPendingUsers() {
     return this.usersService.findByAccountStatus('PENDING');
   }
 
   // retrieve all rejected users - ADMIN ONLY
   @Get('rejected')
-  async getRejectedUsers(@Request() req) {
-    if (req.user?.role !== 'ADMIN') {
-      throw new ForbiddenException('Only admins can access this resource');
-    }
+  @Roles('ADMIN')
+  async getRejectedUsers() {
     return this.usersService.findByAccountStatus('REJECTED');
   }
 
   // update account status (approve/reject) - ADMIN ONLY
   @Patch(':id/status')
+  @Roles('ADMIN')
   async updateAccountStatus(
     @Param('id') id: string,
     @Body() dto: UpdateAccountStatusDto,
     @Request() req,
   ) {
-    if (req.user?.role !== 'ADMIN') {
-      throw new ForbiddenException('Only admins can access this resource');
-    }
     return this.usersService.updateAccountStatus(req.user.id, id, dto.status);
   }
 
   // delete user by ID - ADMIN ONLY
   @Delete(':id')
+  @Roles('ADMIN')
   @HttpCode(HttpStatus.NO_CONTENT)
   async deleteUser(@Param('id') id: string, @Request() req) {
-    const userRole = req.user?.role;
-    if (userRole !== 'ADMIN') {
-      throw new BadRequestException('Only admins can access this resource');
-    }
     await this.usersService.deleteUser(req.user.id, id);
   }
 

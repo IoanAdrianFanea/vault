@@ -6,10 +6,8 @@ work to ArchiveService.
 
 
 import {
-  BadRequestException,
   Controller,
   Delete,
-  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -19,10 +17,13 @@ import {
   Request,
   Res,
 } from '@nestjs/common';
+import { Roles } from '../auth/roles';
+import type { User } from '@prisma/client';
 import type { Response } from 'express';
 import { pipeline } from 'stream';
 import { ArchiveService } from './archive.service';
 
+@Roles('ADMIN')
 @Controller('archive')
 export class ArchiveController {
   private readonly logger = new Logger(ArchiveController.name);
@@ -30,10 +31,7 @@ export class ArchiveController {
   constructor(private readonly archiveService: ArchiveService) {}
 
   @Get()
-  async listArchivedProjects(
-    @Request() req: { user?: { id?: string; sub?: string; role?: string } },
-  ) {
-    this.requireAdmin(req);
+  async listArchivedProjects() {
     return this.archiveService.listArchivedProjects();
   }
 
@@ -41,9 +39,9 @@ export class ArchiveController {
   @HttpCode(HttpStatus.OK)
   async archiveProject(
     @Param('id') id: string,
-    @Request() req: { user?: { id?: string; sub?: string; role?: string } },
+    @Request() req: { user: User },
   ) {
-    const userId = this.requireAdmin(req);
+    const userId = req.user.id;
     return this.archiveService.archiveProject(id, userId);
   }
 
@@ -51,19 +49,19 @@ export class ArchiveController {
   @HttpCode(HttpStatus.OK)
   async unarchiveProject(
     @Param('id') id: string,
-    @Request() req: { user?: { id?: string; sub?: string; role?: string } },
+    @Request() req: { user: User },
   ) {
-    const userId = this.requireAdmin(req);
+    const userId = req.user.id;
     return this.archiveService.unarchiveProject(id, userId);
   }
 
   @Get(':id/download')
   async downloadArchive(
     @Param('id') id: string,
-    @Request() req: { user?: { id?: string; sub?: string; role?: string } },
+    @Request() req: { user: User },
     @Res() res: Response,
   ) {
-    const userId = this.requireAdmin(req);
+    const userId = req.user.id;
     const { stream, filename, sizeBytes } =
       await this.archiveService.getArchiveDownload(id, userId);
 
@@ -88,24 +86,9 @@ export class ArchiveController {
   @Delete(':id')
   async deleteArchivedProject(
     @Param('id') id: string,
-    @Request() req: { user?: { id?: string; sub?: string; role?: string } },
+    @Request() req: { user: User },
   ) {
-    const userId = this.requireAdmin(req);
+    const userId = req.user.id;
     return this.archiveService.deleteArchivedProject(id, userId);
-  }
-
-  private requireAdmin(req: {
-    user?: { id?: string; sub?: string; role?: string };
-  }): string {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
-    if (req.user?.role !== 'ADMIN') {
-      throw new ForbiddenException('Only admins can access this resource');
-    }
-
-    return userId;
   }
 }

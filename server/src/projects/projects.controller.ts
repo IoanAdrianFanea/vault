@@ -15,6 +15,7 @@ import {
   Query,
   Request,
 } from '@nestjs/common';
+import { Roles } from '../auth/roles';
 import { ProjectsService } from './projects.service';
 import { CreateProjectDto } from './dto/CreateProject.dto';
 import { UpdateProjectDto } from './dto/UpdateProject.dto';
@@ -39,81 +40,54 @@ export class ProjectsController {
   }
 
   @Post()
-  async createProject(
-    @Body() createProjectDto: CreateProjectDto,
-    @Request() req,
-  ) {
-    const userRole = req.user?.role;
-    if (userRole !== 'ADMIN') {
-      throw new BadRequestException('Only admins can access this resource');
-    }
+  @Roles('ADMIN')
+  async createProject(@Body() createProjectDto: CreateProjectDto) {
     return this.projectsService.createProject(createProjectDto);
   }
 
   @Patch(':id')
+  @Roles('ADMIN')
   async updateProjectName(
     @Param('id') id: string,
     @Body() updateProjectDto: UpdateProjectDto,
-    @Request() req,
   ) {
-    const userRole = req.user?.role;
-    if (userRole !== 'ADMIN') {
-      throw new BadRequestException('Only admins can access this resource');
-    }
     return this.projectsService.updateProjectName(id, updateProjectDto);
   }
 
   @Delete(':id')
+  @Roles('ADMIN')
   async deleteProject(@Param('id') id: string, @Request() req) {
-    const userRole = req.user?.role;
-    if (userRole !== 'ADMIN') {
-      throw new BadRequestException('Only admins can access this resource');
-    }
     const userId = req.user?.id || req.user?.sub;
     return this.projectsService.deleteProject(id, userId);
   }
 
   @Get(':id/members')
-  async getProjectMembers(@Param('id') id: string, @Request() req) {
-    const userRole = req.user?.role;
-    if (userRole !== 'ADMIN') {
-      throw new BadRequestException('Only admins can access this resource');
-    }
+  @Roles('ADMIN')
+  async getProjectMembers(@Param('id') id: string) {
     return this.projectsService.getProjectMembers(id);
   }
 
   @Post(':id/members')
+  @Roles('ADMIN')
   async addProjectMember(
     @Param('id') id: string,
     @Body() { userId }: AddProjectMemberDto,
-    @Request() req,
   ) {
-    const userRole = req.user?.role;
-    if (userRole !== 'ADMIN') {
-      throw new BadRequestException('Only admins can access this resource');
-    }
     return this.projectsService.addProjectMember(id, userId);
   }
 
   @Delete(':id/members/:userId')
+  @Roles('ADMIN')
   async removeProjectMember(
     @Param('id') id: string,
     @Param('userId') userId: string,
-    @Request() req,
   ) {
-    const userRole = req.user?.role;
-    if (userRole !== 'ADMIN') {
-      throw new BadRequestException('Only admins can access this resource');
-    }
     return this.projectsService.removeProjectMember(id, userId);
   }
 
   @Get(':id')
-  async getProject(@Param('id') id: string, @Request() req) {
-    const userRole = req.user?.role;
-    if (userRole !== 'ADMIN') {
-      throw new BadRequestException('Only admins can access this resource');
-    }
+  @Roles('ADMIN')
+  async getProject(@Param('id') id: string) {
     return this.projectsService.getProject(id);
   }
 }

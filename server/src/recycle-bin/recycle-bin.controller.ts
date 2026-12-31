@@ -5,55 +5,65 @@ projects, restore them or delete them permanently.
 
 
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
-  ForbiddenException,
   Get,
   Param,
   Post,
   Request,
 } from '@nestjs/common';
+import { Roles } from '../auth/roles';
+import type { User } from '@prisma/client';
 import { RecycleBinService } from './recycle-bin.service';
 
 // Recycle bin — soft-deleted documents and projects within the retention window. ADMIN ONLY.
+@Roles('ADMIN')
 @Controller('recycle-bin')
 export class RecycleBinController {
   constructor(private readonly recycleBinService: RecycleBinService) {}
 
   // List soft-deleted documents whose project is still active - ADMIN ONLY
   @Get()
-  async listDeletedDocuments(@Request() req) {
-    const userId = this.requireAdmin(req);
+  async listDeletedDocuments(@Request() req: { user: User }) {
+    const userId = req.user.id;
     return this.recycleBinService.listDeletedDocuments(userId);
   }
 
   // List soft-deleted projects - ADMIN ONLY
   @Get('projects')
-  async listDeletedProjects(@Request() req) {
-    const userId = this.requireAdmin(req);
+  async listDeletedProjects(@Request() req: { user: User }) {
+    const userId = req.user.id;
     return this.recycleBinService.listDeletedProjects(userId);
   }
 
   // List every soft-deleted document within a deleted project - ADMIN ONLY
   @Get('projects/:id/documents')
-  async listDeletedProjectDocuments(@Param('id') id: string, @Request() req) {
-    const userId = this.requireAdmin(req);
+  async listDeletedProjectDocuments(
+    @Param('id') id: string,
+    @Request() req: { user: User },
+  ) {
+    const userId = req.user.id;
     return this.recycleBinService.listDeletedProjectDocuments(userId, id);
   }
 
   // Restore a soft-deleted project and every document swept up by its deletion - ADMIN ONLY
   @Post('projects/:id/restore')
-  async restoreProject(@Param('id') id: string, @Request() req) {
-    const userId = this.requireAdmin(req);
+  async restoreProject(
+    @Param('id') id: string,
+    @Request() req: { user: User },
+  ) {
+    const userId = req.user.id;
     return this.recycleBinService.restoreProject(id, userId);
   }
 
   // Permanently delete a soft-deleted project - ADMIN ONLY
   @Delete('projects/:id')
-  async permanentlyDeleteProject(@Param('id') id: string, @Request() req) {
-    const userId = this.requireAdmin(req);
+  async permanentlyDeleteProject(
+    @Param('id') id: string,
+    @Request() req: { user: User },
+  ) {
+    const userId = req.user.id;
     return this.recycleBinService.permanentlyDeleteProject(id, userId);
   }
 
@@ -64,9 +74,9 @@ export class RecycleBinController {
   async restoreDocument(
     @Param('id') id: string,
     @Body() body: { targetProjectId?: string } = {},
-    @Request() req,
+    @Request() req: { user: User },
   ) {
-    const userId = this.requireAdmin(req);
+    const userId = req.user.id;
     return this.recycleBinService.restoreDocument(
       id,
       userId,
@@ -76,21 +86,11 @@ export class RecycleBinController {
 
   // Permanently delete a soft-deleted document - ADMIN ONLY
   @Delete(':id')
-  async permanentlyDeleteDocument(@Param('id') id: string, @Request() req) {
-    const userId = this.requireAdmin(req);
+  async permanentlyDeleteDocument(
+    @Param('id') id: string,
+    @Request() req: { user: User },
+  ) {
+    const userId = req.user.id;
     return this.recycleBinService.permanentlyDeleteDocument(id, userId);
-  }
-
-  private requireAdmin(req): string {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
-    if (req.user?.role !== 'ADMIN') {
-      throw new ForbiddenException('Only admins can access this resource');
-    }
-
-    return userId;
   }
 }
