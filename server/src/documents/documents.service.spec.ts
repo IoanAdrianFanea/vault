@@ -54,7 +54,7 @@ describe('DocumentsService', () => {
     };
 
     const projectAccess = new ProjectAccessService(mockPrisma as PrismaService);
-    service = new DocumentsService(mockPrisma, mockBlobStore, projectAccess);
+    service = new DocumentsService(mockPrisma, projectAccess);
     uploadService = new DocumentUploadService(
       mockPrisma,
       mockExtractionService,

@@ -21,6 +21,7 @@ import type { Response } from 'express';
 import { DocumentsService } from './documents.service';
 import { DocumentUploadService } from './document-upload.service';
 import { DocumentSearchService } from './document-search.service';
+import { DocumentDeleteService } from './document-delete.service';
 import { DocumentUploadInterceptor } from './upload-file.interceptor';
 import { SearchQueryDto } from './dto/search-query.dto';
 import { UploadDocumentDto } from './dto/upload-document.dto';
@@ -34,6 +35,7 @@ export class DocumentsController {
     private readonly documentsService: DocumentsService,
     private readonly uploadService: DocumentUploadService,
     private readonly searchService: DocumentSearchService,
+    private readonly deleteService: DocumentDeleteService,
     private readonly exportsService: ExportsService,
   ) {}
 
@@ -135,7 +137,7 @@ export class DocumentsController {
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
   ) {
-    await this.documentsService.deleteDocument(id, userId);
+    await this.deleteService.deleteDocument(id, userId);
     return { success: true };
   }
 
@@ -147,6 +149,6 @@ export class DocumentsController {
     @Body() dto: BulkDeleteDocumentsDto,
     @CurrentUser('id') userId: string,
   ) {
-    return this.documentsService.bulkDeleteDocuments(dto.documentIds, userId);
+    return this.deleteService.bulkDeleteDocuments(dto.documentIds, userId);
   }
 }

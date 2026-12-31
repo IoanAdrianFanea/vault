@@ -156,7 +156,7 @@ export class ProjectsService {
    *
    * The project and every one of its currently active documents are moved into the
    * recycle bin together (rather than being destroyed immediately): each active document
-   * is soft-deleted exactly like `DocumentsService.deleteDocument` would (file moved to the
+   * is soft-deleted exactly like `DocumentDeleteService.deleteDocument` would (file moved to the
    * `deleted/` holding area, a `DeletionLog` row written), all sharing the same `deletedAt`
    * timestamp as the project. That shared timestamp is what lets `RecycleBinService` restore
    * only the documents swept up by this project deletion — documents trashed individually

@@ -9,6 +9,7 @@ import { DocumentsController } from './documents.controller';
 import { DocumentsService } from './documents.service';
 import { DocumentUploadService } from './document-upload.service';
 import { DocumentSearchService } from './document-search.service';
+import { DocumentDeleteService } from './document-delete.service';
 import { ExtractionService } from './extraction.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { ProjectsModule } from '../projects/projects.module';
@@ -23,6 +24,7 @@ import { ExportsModule } from '../exports/exports.module';
     DocumentsService,
     DocumentUploadService,
     DocumentSearchService,
+    DocumentDeleteService,
     ExtractionService,
   ],
   exports: [DocumentsService],
