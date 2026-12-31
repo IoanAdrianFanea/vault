@@ -24,7 +24,7 @@ Rules for the whole repo. Backend rules are in `server/CLAUDE.md` and frontend r
 - Never mix a bug fix and cleanup in the same commit.
 - A bug fix needs a test that fails before the fix and passes after it, on the server and on the client.
 - Keep tests few and focused. Test each fixed behaviour once. Repeat a check with other inputs only when they take a different code path. Don't add tests for behaviour that already works and is covered elsewhere.
-- Cleanup must not change tests. The one exception: an admin check moving from 400 to 403.
+- Cleanup must not change what tests check. Updating test setup for new wiring, such as a new constructor argument, is fine. The one exception: an admin check moving from 400 to 403.
 - Don't show buttons, links or menu items for features that don't work yet. Leave them out until the backend exists.
 - No repository layer, no Redux, no microservices.
 - Keep code simple. Add a helper (a function, constant or file) only when it earns its place: it is used in more than one place, or it makes the code clearly easier to read. One-line wrappers and helpers used once usually are not worth it. Reuse existing helpers when they fit, but not when using one makes the code harder to follow. Don't add code for cases that can't realistically happen.
