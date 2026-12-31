@@ -17,12 +17,13 @@ import {
   Patch,
   Param,
   Body,
-  Request,
   Query,
   ForbiddenException,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import type { User } from '@prisma/client';
+import { CurrentUser } from '../auth/current-user';
 import { Roles } from '../auth/roles';
 import { UsersService } from './users.service';
 
@@ -43,9 +44,9 @@ export class UsersController {
   async setUserRole(
     @Param('id') id: string,
     @Body() setUserDto: SetUserDto,
-    @Request() req,
+    @CurrentUser('id') actorId: string,
   ) {
-    return this.usersService.setUserRole(req.user.id, id, setUserDto);
+    return this.usersService.setUserRole(actorId, id, setUserDto);
   }
 
   // edit user profile (name, email, password) - ADMIN ONLY
@@ -89,26 +90,26 @@ export class UsersController {
   async updateAccountStatus(
     @Param('id') id: string,
     @Body() dto: UpdateAccountStatusDto,
-    @Request() req,
+    @CurrentUser('id') actorId: string,
   ) {
-    return this.usersService.updateAccountStatus(req.user.id, id, dto.status);
+    return this.usersService.updateAccountStatus(actorId, id, dto.status);
   }
 
   // delete user by ID - ADMIN ONLY
   @Delete(':id')
   @Roles('ADMIN')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async deleteUser(@Param('id') id: string, @Request() req) {
-    await this.usersService.deleteUser(req.user.id, id);
+  async deleteUser(
+    @Param('id') id: string,
+    @CurrentUser('id') actorId: string,
+  ) {
+    await this.usersService.deleteUser(actorId, id);
   }
 
   // retrieve user by ID - ALL
   @Get(':id')
-  async getUserById(@Param('id') id: string, @Request() req) {
-    const userId = req.user?.id || req.user?.sub;
-    const userRole = req.user?.role;
-
-    if (userRole !== 'ADMIN' && userId !== id) {
+  async getUserById(@Param('id') id: string, @CurrentUser() user: User) {
+    if (user.role !== 'ADMIN' && user.id !== id) {
       throw new ForbiddenException('You can only access your own profile');
     }
 

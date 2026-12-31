@@ -14,6 +14,7 @@ The repo-wide rules are in `../CLAUDE.md`.
 
 - Every route needs sign-in: `JwtAuthGuard` runs on all of them as a global guard (`APP_GUARD` in `AppModule`). Mark the few open routes with `@Public()` from `auth/public.ts`. Don't add `@UseGuards(JwtAuthGuard)` to controllers.
 - Admin-only endpoints use `@Roles('ADMIN')` from `auth/roles.ts`, on the method or on the whole controller. `RolesGuard` runs after `JwtAuthGuard` and answers other users with 403. Don't check `req.user.role` in controllers.
+- Controllers get the signed-in user with `@CurrentUser()` (the whole `User`) or `@CurrentUser('id')` (one field) from `auth/current-user.ts`, never from `req.user`.
 - Users with a temporary password (`mustChangePassword`) are blocked by `JwtAuthGuard` with 403 `PASSWORD_CHANGE_REQUIRED` on every route except those marked `@AllowWithTemporaryPassword()` (from `auth/temporary-password.ts`). New routes are blocked for them by default; only add the marker to a route they need before changing their password.
 - Project membership checks stay in services. Admins see every project; other users only projects they are members of (the `getAccessibleProjectIds` pattern in `DocumentsService` and `ExportsService`). Reuse `LIVE_PROJECT_WHERE` and `WRITABLE_PROJECT_WHERE` from `projects/project-visibility.ts` rather than writing new visibility logic.
 - Status codes:

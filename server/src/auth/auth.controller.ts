@@ -29,14 +29,10 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ProfileDto } from './dto/UpdateMe.dto';
+import { CurrentUser } from './current-user';
 import { Public } from './public';
 import { AllowWithTemporaryPassword } from './temporary-password';
-import { User } from '@prisma/client';
-
-// Extend Request type to include authenticated user (added by JWT guard)
-interface RequestWithUser extends Request {
-  user: User;
-}
+import type { User } from '@prisma/client';
 
 @Controller('auth')
 export class AuthController {
@@ -110,10 +106,10 @@ export class AuthController {
   @AllowWithTemporaryPassword()
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(
-    @Req() req: RequestWithUser,
+    @CurrentUser('id') userId: string,
     @Res({ passthrough: true }) res: Response,
   ) {
-    await this.authService.logout(req.user.id);
+    await this.authService.logout(userId);
 
     // Clear refresh token cookie
     res.clearCookie('refreshToken', {
@@ -129,14 +125,14 @@ export class AuthController {
   // GET /auth/me - Get current authenticated user profile
   @Get('me')
   @AllowWithTemporaryPassword()
-  getMe(@Req() req: RequestWithUser) {
-    return toProfile(req.user);
+  getMe(@CurrentUser() user: User) {
+    return toProfile(user);
   }
 
   // PATCH /auth/me - Update current authenticated user profile
   @Patch('me')
-  async updateMe(@Req() req: RequestWithUser, @Body() dto: ProfileDto) {
-    return this.authService.updateMe(req.user.id, dto);
+  async updateMe(@CurrentUser('id') userId: string, @Body() dto: ProfileDto) {
+    return this.authService.updateMe(userId, dto);
   }
 
   // PATCH /auth/me/password - Change own password (requires current password)
@@ -144,14 +140,11 @@ export class AuthController {
   @AllowWithTemporaryPassword()
   @HttpCode(HttpStatus.NO_CONTENT)
   async changePassword(
-    @Req() req: RequestWithUser,
+    @CurrentUser('id') userId: string,
     @Body() dto: ChangePasswordDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { refreshToken } = await this.authService.changePassword(
-      req.user.id,
-      dto,
-    );
+    const { refreshToken } = await this.authService.changePassword(userId, dto);
     this.setRefreshTokenCookie(res, refreshToken);
   }
 

@@ -12,10 +12,9 @@ import {
   Param,
   Patch,
   Post,
-  Request,
 } from '@nestjs/common';
+import { CurrentUser } from '../auth/current-user';
 import { Roles } from '../auth/roles';
-import type { User } from '@prisma/client';
 import { FiltersService } from './filters.service';
 import { CreateFilterDefinitionDto } from './dto/create-filter-definition.dto';
 import { UpdateFilterDefinitionDto } from './dto/update-filter-definition.dto';
@@ -36,9 +35,9 @@ export class FiltersController {
   @Roles('ADMIN')
   async create(
     @Body() dto: CreateFilterDefinitionDto,
-    @Request() req: { user: User },
+    @CurrentUser('id') userId: string,
   ) {
-    return this.filtersService.create(dto, req.user.id);
+    return this.filtersService.create(dto, userId);
   }
 
   @Patch(':id')

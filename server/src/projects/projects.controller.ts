@@ -5,16 +5,8 @@ members.
 */
 
 
-import {
-  BadRequestException,
-  Controller,
-  Delete,
-  Get,
-  Patch,
-  Post,
-  Query,
-  Request,
-} from '@nestjs/common';
+import { Controller, Delete, Get, Patch, Post, Query } from '@nestjs/common';
+import { CurrentUser } from '../auth/current-user';
 import { Roles } from '../auth/roles';
 import { ProjectsService } from './projects.service';
 import { CreateProjectDto } from './dto/CreateProject.dto';
@@ -28,14 +20,9 @@ export class ProjectsController {
 
   @Get()
   async listProjects(
-    @Request() req,
+    @CurrentUser('id') userId: string,
     @Query('scope') scope?: 'all' | 'uploadable',
   ) {
-    const userId = req.user?.id || req.user?.sub;
-    if (!userId) {
-      throw new BadRequestException('User not authenticated');
-    }
-
     return this.projectsService.listProjects(userId, scope);
   }
 
@@ -56,8 +43,10 @@ export class ProjectsController {
 
   @Delete(':id')
   @Roles('ADMIN')
-  async deleteProject(@Param('id') id: string, @Request() req) {
-    const userId = req.user?.id || req.user?.sub;
+  async deleteProject(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+  ) {
     return this.projectsService.deleteProject(id, userId);
   }
 

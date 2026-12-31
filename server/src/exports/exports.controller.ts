@@ -8,12 +8,12 @@ import {
   Controller,
   Post,
   Body,
-  Request,
   Res,
   HttpCode,
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import { CurrentUser } from '../auth/current-user';
 import type { Response } from 'express';
 import { pipeline } from 'stream';
 import { ExportsService } from './exports.service';
@@ -29,11 +29,9 @@ export class ExportsController {
   @HttpCode(HttpStatus.OK)
   async createExport(
     @Body() createExportDto: CreateExportDto,
-    @Request() req,
+    @CurrentUser('id') userId: string,
     @Res() res: Response,
   ) {
-    const userId = req.user.id;
-
     // Create ZIP and stream it to the client
     const { stream, filename } = await this.exportsService.exportDocuments(
       createExportDto.documentIds,

@@ -14,11 +14,10 @@ import {
   Logger,
   Param,
   Post,
-  Request,
   Res,
 } from '@nestjs/common';
+import { CurrentUser } from '../auth/current-user';
 import { Roles } from '../auth/roles';
-import type { User } from '@prisma/client';
 import type { Response } from 'express';
 import { pipeline } from 'stream';
 import { ArchiveService } from './archive.service';
@@ -39,9 +38,8 @@ export class ArchiveController {
   @HttpCode(HttpStatus.OK)
   async archiveProject(
     @Param('id') id: string,
-    @Request() req: { user: User },
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = req.user.id;
     return this.archiveService.archiveProject(id, userId);
   }
 
@@ -49,19 +47,17 @@ export class ArchiveController {
   @HttpCode(HttpStatus.OK)
   async unarchiveProject(
     @Param('id') id: string,
-    @Request() req: { user: User },
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = req.user.id;
     return this.archiveService.unarchiveProject(id, userId);
   }
 
   @Get(':id/download')
   async downloadArchive(
     @Param('id') id: string,
-    @Request() req: { user: User },
+    @CurrentUser('id') userId: string,
     @Res() res: Response,
   ) {
-    const userId = req.user.id;
     const { stream, filename, sizeBytes } =
       await this.archiveService.getArchiveDownload(id, userId);
 
@@ -86,9 +82,8 @@ export class ArchiveController {
   @Delete(':id')
   async deleteArchivedProject(
     @Param('id') id: string,
-    @Request() req: { user: User },
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = req.user.id;
     return this.archiveService.deleteArchivedProject(id, userId);
   }
 }

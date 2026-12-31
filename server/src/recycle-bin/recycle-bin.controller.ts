@@ -4,17 +4,9 @@ projects, restore them or delete them permanently.
 */
 
 
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Post,
-  Request,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
+import { CurrentUser } from '../auth/current-user';
 import { Roles } from '../auth/roles';
-import type { User } from '@prisma/client';
 import { RecycleBinService } from './recycle-bin.service';
 
 // Recycle bin — soft-deleted documents and projects within the retention window. ADMIN ONLY.
@@ -25,15 +17,13 @@ export class RecycleBinController {
 
   // List soft-deleted documents whose project is still active - ADMIN ONLY
   @Get()
-  async listDeletedDocuments(@Request() req: { user: User }) {
-    const userId = req.user.id;
+  async listDeletedDocuments(@CurrentUser('id') userId: string) {
     return this.recycleBinService.listDeletedDocuments(userId);
   }
 
   // List soft-deleted projects - ADMIN ONLY
   @Get('projects')
-  async listDeletedProjects(@Request() req: { user: User }) {
-    const userId = req.user.id;
+  async listDeletedProjects(@CurrentUser('id') userId: string) {
     return this.recycleBinService.listDeletedProjects(userId);
   }
 
@@ -41,9 +31,8 @@ export class RecycleBinController {
   @Get('projects/:id/documents')
   async listDeletedProjectDocuments(
     @Param('id') id: string,
-    @Request() req: { user: User },
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = req.user.id;
     return this.recycleBinService.listDeletedProjectDocuments(userId, id);
   }
 
@@ -51,9 +40,8 @@ export class RecycleBinController {
   @Post('projects/:id/restore')
   async restoreProject(
     @Param('id') id: string,
-    @Request() req: { user: User },
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = req.user.id;
     return this.recycleBinService.restoreProject(id, userId);
   }
 
@@ -61,9 +49,8 @@ export class RecycleBinController {
   @Delete('projects/:id')
   async permanentlyDeleteProject(
     @Param('id') id: string,
-    @Request() req: { user: User },
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = req.user.id;
     return this.recycleBinService.permanentlyDeleteProject(id, userId);
   }
 
@@ -74,9 +61,8 @@ export class RecycleBinController {
   async restoreDocument(
     @Param('id') id: string,
     @Body() body: { targetProjectId?: string } = {},
-    @Request() req: { user: User },
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = req.user.id;
     return this.recycleBinService.restoreDocument(
       id,
       userId,
@@ -88,9 +74,8 @@ export class RecycleBinController {
   @Delete(':id')
   async permanentlyDeleteDocument(
     @Param('id') id: string,
-    @Request() req: { user: User },
+    @CurrentUser('id') userId: string,
   ) {
-    const userId = req.user.id;
     return this.recycleBinService.permanentlyDeleteDocument(id, userId);
   }
 }
