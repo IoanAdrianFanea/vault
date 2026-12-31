@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call */
 import { UserRole, DocumentStatus } from '@prisma/client';
 import { DocumentsService } from './documents.service';
+import { ProjectAccessService } from '../projects/project-access.service';
+import type { PrismaService } from '../prisma/prisma.service';
 
 describe('DocumentsService', () => {
   let service: DocumentsService;
@@ -53,6 +55,7 @@ describe('DocumentsService', () => {
       mockPrisma,
       mockExtractionService,
       mockBlobStore,
+      new ProjectAccessService(mockPrisma as PrismaService),
     );
   });
 

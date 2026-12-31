@@ -12,16 +12,15 @@ import {
   NotFoundException,
   Inject,
   BadRequestException,
-  ForbiddenException,
   ConflictException,
   type OnApplicationBootstrap,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ProjectAccessService } from '../projects/project-access.service';
 import { ExtractionService } from './extraction.service';
 import { BLOB_STORE, type BlobStore } from '../storage/blob-store.interface';
 import {
   DocumentStatus,
-  UserRole,
   type FilterDefinition,
   type Prisma,
 } from '@prisma/client';
@@ -65,6 +64,7 @@ export class DocumentsService implements OnApplicationBootstrap {
     private readonly prisma: PrismaService,
     private readonly extractionService: ExtractionService,
     @Inject(BLOB_STORE) private readonly blobStore: BlobStore,
+    private readonly projectAccess: ProjectAccessService,
   ) {}
 
   /**
@@ -175,30 +175,8 @@ export class DocumentsService implements OnApplicationBootstrap {
       }
 
       // Upload policy: admins can upload anywhere, users only to assigned projects.
-      const user = await this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { role: true, email: true, fullName: true },
-      });
-
-      if (!user) {
-        throw new NotFoundException('User not found');
-      }
-
-      if (user.role !== UserRole.ADMIN) {
-        const membership = await this.prisma.projectMembership.findUnique({
-          where: {
-            userId_projectId: {
-              userId,
-              projectId,
-            },
-          },
-          select: { userId: true },
-        });
-
-        if (!membership) {
-          throw new ForbiddenException('You are not assigned to this project');
-        }
-      }
+      const user = await this.projectAccess.findUser(userId);
+      await this.projectAccess.assertCanUseProject(user, projectId);
 
       const documentCreateData = {
         uploadedById: userId,
@@ -356,19 +334,9 @@ export class DocumentsService implements OnApplicationBootstrap {
    * Get a single document by ID
    */
   async getDocument(documentId: string, userId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true },
-    });
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    const allowedProjectIds = await this.getAccessibleProjectIds(
-      userId,
-      user.role,
-    );
+    const user = await this.projectAccess.findUser(userId);
+    const allowedProjectIds =
+      await this.projectAccess.getAccessibleProjectIds(user);
 
     const document = await this.prisma.document.findFirst({
       where: {
@@ -430,22 +398,6 @@ export class DocumentsService implements OnApplicationBootstrap {
           (value.valueDate ? value.valueDate.toISOString() : null),
       })),
     };
-  }
-
-  /**
-   * Returns project IDs the user can access.
-   * Admins get null (no restriction). Regular users get their assigned project IDs.
-   */
-  private async getAccessibleProjectIds(
-    userId: string,
-    role: UserRole,
-  ): Promise<string[] | null> {
-    if (role === UserRole.ADMIN) return null;
-    const memberships = await this.prisma.projectMembership.findMany({
-      where: { userId },
-      select: { projectId: true },
-    });
-    return memberships.map((m) => m.projectId);
   }
 
   /**
@@ -531,19 +483,9 @@ export class DocumentsService implements OnApplicationBootstrap {
    * List all documents with optional filters/sorting
    */
   async listDocuments(userId: string, query: ListDocumentsQueryDto) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true },
-    });
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    const allowedProjectIds = await this.getAccessibleProjectIds(
-      userId,
-      user.role,
-    );
+    const user = await this.projectAccess.findUser(userId);
+    const allowedProjectIds =
+      await this.projectAccess.getAccessibleProjectIds(user);
     const filterDefinitions = await this.getFilterDefinitionsIfNeeded(query);
     const where = this.buildDocumentsWhere(query, {
       allowedProjectIds,
@@ -594,19 +536,9 @@ export class DocumentsService implements OnApplicationBootstrap {
   }
 
   async getStatusCounts(userId: string, query: ListDocumentsQueryDto) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true },
-    });
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    const allowedProjectIds = await this.getAccessibleProjectIds(
-      userId,
-      user.role,
-    );
+    const user = await this.projectAccess.findUser(userId);
+    const allowedProjectIds =
+      await this.projectAccess.getAccessibleProjectIds(user);
     const filterDefinitions = await this.getFilterDefinitionsIfNeeded(query);
     const where = this.buildDocumentsWhere(query, {
       includeStatus: false,
@@ -657,19 +589,9 @@ export class DocumentsService implements OnApplicationBootstrap {
    * Get extracted text for a document
    */
   async getDocumentText(documentId: string, userId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true },
-    });
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    const allowedProjectIds = await this.getAccessibleProjectIds(
-      userId,
-      user.role,
-    );
+    const user = await this.projectAccess.findUser(userId);
+    const allowedProjectIds =
+      await this.projectAccess.getAccessibleProjectIds(user);
 
     const document = await this.prisma.document.findFirst({
       where: {
@@ -709,19 +631,9 @@ export class DocumentsService implements OnApplicationBootstrap {
       return { results: [] };
     }
 
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true },
-    });
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    const allowedProjectIds = await this.getAccessibleProjectIds(
-      userId,
-      user.role,
-    );
+    const user = await this.projectAccess.findUser(userId);
+    const allowedProjectIds =
+      await this.projectAccess.getAccessibleProjectIds(user);
 
     const lowerQuery = query.toLowerCase();
 
@@ -862,19 +774,9 @@ export class DocumentsService implements OnApplicationBootstrap {
    * moved into the `deleted/` holding area rather than unlinked, so it can be restored.
    */
   async deleteDocument(documentId: string, userId: string): Promise<void> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true, email: true },
-    });
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    const allowedProjectIds = await this.getAccessibleProjectIds(
-      userId,
-      user.role,
-    );
+    const user = await this.projectAccess.findUser(userId);
+    const allowedProjectIds =
+      await this.projectAccess.getAccessibleProjectIds(user);
 
     const document = await this.prisma.document.findFirst({
       where: {
