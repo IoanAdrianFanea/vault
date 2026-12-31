@@ -129,8 +129,11 @@ export class ExportsService {
       );
     }
 
-    // Finalize the ZIP (no more files will be added)
-    void zip.finalize();
+    // Finalize the ZIP (no more files will be added). If the ZIP library
+    // fails, the stream reports the same error to the controller's pipeline,
+    // which logs it and ends the response. The promise must still be handled:
+    // an unhandled rejection would stop the server.
+    zip.finalize().catch(() => undefined);
 
     // Generate filename with timestamp
     const timestamp = new Date().toISOString().split('T')[0];
