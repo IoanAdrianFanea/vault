@@ -7,6 +7,7 @@ text-extraction services, and exports DocumentsService.
 import { Module } from '@nestjs/common';
 import { DocumentsController } from './documents.controller';
 import { DocumentsService } from './documents.service';
+import { DocumentUploadService } from './document-upload.service';
 import { ExtractionService } from './extraction.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { ProjectsModule } from '../projects/projects.module';
@@ -17,7 +18,7 @@ import { ExportsModule } from '../exports/exports.module';
 @Module({
   imports: [PrismaModule, ProjectsModule, StorageModule, ExportsModule],
   controllers: [DocumentsController],
-  providers: [DocumentsService, ExtractionService],
+  providers: [DocumentsService, DocumentUploadService, ExtractionService],
   exports: [DocumentsService],
 })
 export class DocumentsModule {}

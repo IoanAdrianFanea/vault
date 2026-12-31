@@ -1,11 +1,13 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call */
 import { UserRole, DocumentStatus } from '@prisma/client';
 import { DocumentsService } from './documents.service';
+import { DocumentUploadService } from './document-upload.service';
 import { ProjectAccessService } from '../projects/project-access.service';
 import type { PrismaService } from '../prisma/prisma.service';
 
 describe('DocumentsService', () => {
   let service: DocumentsService;
+  let uploadService: DocumentUploadService;
   let mockPrisma: any;
   let mockExtractionService: any;
   let mockBlobStore: any;
@@ -51,11 +53,13 @@ describe('DocumentsService', () => {
       deleteFile: vi.fn(),
     };
 
-    service = new DocumentsService(
+    const projectAccess = new ProjectAccessService(mockPrisma as PrismaService);
+    service = new DocumentsService(mockPrisma, mockBlobStore, projectAccess);
+    uploadService = new DocumentUploadService(
       mockPrisma,
       mockExtractionService,
       mockBlobStore,
-      new ProjectAccessService(mockPrisma as PrismaService),
+      projectAccess,
     );
   });
 
@@ -132,7 +136,7 @@ describe('DocumentsService', () => {
         pageCount: 1,
       });
 
-      await service.uploadDocument('user-1', mockFile, 'proj-1');
+      await uploadService.uploadDocument('user-1', mockFile, 'proj-1');
 
       expect(mockPrisma.document.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
@@ -158,7 +162,7 @@ describe('DocumentsService', () => {
       );
 
       await expect(
-        service.uploadDocument('user-1', mockFile, 'proj-1'),
+        uploadService.uploadDocument('user-1', mockFile, 'proj-1'),
       ).resolves.toEqual({ id: 'doc-fail-1', status: DocumentStatus.FAILED });
 
       expect(mockPrisma.document.update).toHaveBeenCalledWith({

@@ -19,6 +19,7 @@ import {
 import { CurrentUser } from '../auth/current-user';
 import type { Response } from 'express';
 import { DocumentsService } from './documents.service';
+import { DocumentUploadService } from './document-upload.service';
 import { DocumentUploadInterceptor } from './upload-file.interceptor';
 import { SearchQueryDto } from './dto/search-query.dto';
 import { UploadDocumentDto } from './dto/upload-document.dto';
@@ -30,6 +31,7 @@ import { ExportsService } from '../exports/exports.service';
 export class DocumentsController {
   constructor(
     private readonly documentsService: DocumentsService,
+    private readonly uploadService: DocumentUploadService,
     private readonly exportsService: ExportsService,
   ) {}
 
@@ -43,7 +45,7 @@ export class DocumentsController {
     @Body() dto: UploadDocumentDto,
     @CurrentUser('id') userId: string,
   ) {
-    return this.documentsService.uploadDocument(
+    return this.uploadService.uploadDocument(
       userId,
       file,
       dto.projectId,
