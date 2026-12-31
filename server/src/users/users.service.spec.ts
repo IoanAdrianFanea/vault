@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return */
 import { ConflictException } from '@nestjs/common';
+import type { PrismaService } from '../prisma/prisma.service';
 import {
   UsersService,
   SELF_DELETE_MESSAGE,
@@ -37,7 +38,7 @@ describe('UsersService', () => {
         return Promise.all(cb);
       }),
     };
-    service = new UsersService(mockPrisma);
+    service = new UsersService(mockPrisma as PrismaService);
   });
 
   describe('deleteUser', () => {

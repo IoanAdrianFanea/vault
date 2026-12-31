@@ -4,6 +4,8 @@ import { DocumentReadService } from './document-read.service';
 import { DocumentUploadService } from './document-upload.service';
 import { ProjectAccessService } from '../projects/project-access.service';
 import type { PrismaService } from '../prisma/prisma.service';
+import type { BlobStore } from '../storage/blob-store.interface';
+import type { ExtractionService } from './extraction.service';
 
 describe('Document services', () => {
   let service: DocumentReadService;
@@ -54,11 +56,14 @@ describe('Document services', () => {
     };
 
     const projectAccess = new ProjectAccessService(mockPrisma as PrismaService);
-    service = new DocumentReadService(mockPrisma, projectAccess);
+    service = new DocumentReadService(
+      mockPrisma as PrismaService,
+      projectAccess,
+    );
     uploadService = new DocumentUploadService(
-      mockPrisma,
-      mockExtractionService,
-      mockBlobStore,
+      mockPrisma as PrismaService,
+      mockExtractionService as ExtractionService,
+      mockBlobStore as BlobStore,
       projectAccess,
     );
   });
@@ -99,7 +104,7 @@ describe('Document services', () => {
         },
       ]);
 
-      const result = await service.listDocuments('admin-id', {} as any);
+      const result = await service.listDocuments('admin-id', {});
 
       expect(result).toHaveLength(2);
       expect(result[0].uploadedByEmail).toBe('gone@site.test');
