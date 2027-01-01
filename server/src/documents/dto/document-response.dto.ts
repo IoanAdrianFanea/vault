@@ -21,6 +21,15 @@ export class DocumentListItemDto {
   uploadedByEmail: string | null;
 }
 
+/** One page of the document list. */
+export class DocumentListPageDto {
+  items: DocumentListItemDto[];
+  /** How many documents match the filters, across all pages. */
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 /** One document with a preview of its text. */
 export class DocumentDetailDto {
   id: string;

@@ -1,8 +1,9 @@
 /*
-Loads the documents list and its status counts for the current filters, and
-loads them again when the filters change or on reload. While documents are
-processing it quietly refreshes the list every few seconds, shows a toast when
-some finish, and stops after ten minutes of visible time.
+Loads one page of the documents list and the status counts for the current
+filters, and loads them again when the filters, sort order or page change, or
+on reload. A page past the end moves back to the last page. While documents
+are processing it quietly refreshes the page every few seconds, shows a toast
+when some finish, and stops after ten minutes of visible time.
 */
 
 import { useEffect, useRef, useState } from 'react';
@@ -16,6 +17,9 @@ import { countFinished, describeFinished, isInProgress } from './documentProgres
 
 interface ListSnapshot {
   documents: Document[];
+  /** How many documents match the filters, across all pages. */
+  total: number;
+  pageSize: number;
   counts: DocumentStatusCounts | null;
   updatedAt: Date;
 }
@@ -31,6 +35,8 @@ export function useDocumentList(
   applied: AppliedFilters,
   statusFilter: DocumentStatus | undefined,
   sortBy: DocumentSortBy,
+  page: number,
+  goToPage: (page: number, options?: { replace?: boolean }) => void,
 ) {
   const { showToast } = useToast();
   const { refresh: refreshSidebarCounts } = useDocumentStatusRefresh();
@@ -52,13 +58,22 @@ export function useDocumentList(
     const query = toListQuery(applied, statusFilter, sortBy);
 
     Promise.all([
-      documentsService.listDocuments(query),
+      documentsService.listDocuments({ ...query, page }),
       documentsService.getStatusCounts(query).catch(() => null),
     ])
-      .then(([apiDocs, counts]) => {
+      .then(([list, counts]) => {
         if (!isActive) return;
+        // Past the last page, for example after deleting everything on it:
+        // show the last page that has documents instead.
+        const lastPage = Math.max(1, Math.ceil(list.total / list.pageSize));
+        if (page > lastPage) {
+          goToPage(lastPage, { replace: true });
+          return;
+        }
         setSnapshot({
-          documents: apiDocs.map(toUiDocument),
+          documents: list.items.map(toUiDocument),
+          total: list.total,
+          pageSize: list.pageSize,
           counts,
           updatedAt: new Date(),
         });
@@ -77,7 +92,7 @@ export function useDocumentList(
     return () => {
       isActive = false;
     };
-  }, [applied, statusFilter, sortBy, reloadKey]);
+  }, [applied, statusFilter, sortBy, page, goToPage, reloadKey]);
 
   const rows = snapshot?.documents ?? EMPTY_DOCUMENTS;
   const counts = snapshot?.counts ?? null;
@@ -103,18 +118,20 @@ export function useDocumentList(
       inFlight = true;
 
       try {
-        const [apiDocs, nextCounts] = await Promise.all([
-          documentsService.listDocuments(query),
+        const [list, nextCounts] = await Promise.all([
+          documentsService.listDocuments({ ...query, page }),
           documentsService.getStatusCounts(query).catch(() => null),
         ]);
         if (!isActive) return;
 
-        const nextDocuments = apiDocs.map(toUiDocument);
+        const nextDocuments = list.items.map(toUiDocument);
         const message = describeFinished(countFinished(rowsRef.current, nextDocuments));
         if (message) showToast(message);
 
         setSnapshot((prev) => ({
           documents: nextDocuments,
+          total: list.total,
+          pageSize: list.pageSize,
           counts: nextCounts ?? prev?.counts ?? null,
           updatedAt: new Date(),
         }));
@@ -154,6 +171,7 @@ export function useDocumentList(
     applied,
     statusFilter,
     sortBy,
+    page,
     showToast,
     refreshSidebarCounts,
   ]);

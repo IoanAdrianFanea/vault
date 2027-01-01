@@ -16,8 +16,6 @@ import { documentStatusStyles } from '../ui';
 
 export const ALL_PROJECTS = 'all';
 export const PROJECT_STORAGE_KEY = 'documents:selectedProject';
-// Matches the server's take: 50 in DocumentsService.listDocuments.
-export const DOCUMENT_LIST_LIMIT = 50;
 
 export type DocumentSortBy = NonNullable<ListDocumentsFilters['sortBy']>;
 
@@ -141,22 +139,6 @@ export function toListQuery(
     status,
     sortBy,
   };
-}
-
-export function getMatchingTotal(
-  counts: DocumentStatusCounts,
-  status: DocumentStatus | undefined,
-): number {
-  if (status) {
-    return counts[status] ?? 0;
-  }
-  return (
-    counts.UPLOADED +
-    counts.QUEUED +
-    counts.PROCESSING +
-    counts.PROCESSED +
-    counts.FAILED
-  );
 }
 
 export function getInProgressCount(counts: DocumentStatusCounts): number {

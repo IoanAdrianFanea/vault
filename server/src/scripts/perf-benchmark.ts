@@ -1,10 +1,11 @@
 /*
 Times the real document services against the database built by perf-seed.ts:
-the documents list (first page, one project, each sort order, keyword), status
-counts, one document and search, each as an admin and as a member. Every
-scenario runs a few times untimed, then RUNS times, and the script reports the
-median and slowest time, flagging anything over TARGET_MS. It works on a
-throwaway copy of perf.db (see perf-environment.ts). Run it with `npm run perf:bench -- <folder>`. It is not part of CI.
+the documents list (first and last page, one project, each sort order,
+keyword), status counts, one document and search, each as an admin and as a
+member. Every scenario runs a few times untimed, then RUNS times, and the
+script reports the median and slowest time, flagging anything over TARGET_MS.
+It works on a throwaway copy of perf.db (see perf-environment.ts). Run it with
+`npm run perf:bench -- <folder>`. It is not part of CI.
 */
 // Direct fs usage allowed: performance benchmark script, removing its temporary copy afterwards.
 
@@ -16,7 +17,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { performance } from 'perf_hooks';
 import { AppModule } from '../app.module';
-import { DocumentReadService } from '../documents/document-read.service';
+import {
+  DOCUMENTS_PAGE_SIZE,
+  DocumentReadService,
+} from '../documents/document-read.service';
 import { DocumentSearchService } from '../documents/document-search.service';
 import type { PerfInfo } from './perf-seed';
 
@@ -107,8 +111,19 @@ async function main(): Promise<void> {
       'name-desc',
       'status',
     ] as const;
+    // Each user's last page: paging is slowest at the end of the list.
+    const lastPage: Record<string, number> = {};
+    for (const userId of [info.adminId, info.memberId]) {
+      const { total } = await read.listDocuments(userId, {});
+      lastPage[userId] = Math.ceil(total / DOCUMENTS_PAGE_SIZE);
+    }
+
     const scenarios: Scenario[] = [
       { name: 'List, first page', run: (u) => read.listDocuments(u, {}) },
+      {
+        name: 'List, last page',
+        run: (u) => read.listDocuments(u, { page: lastPage[u] }),
+      },
       {
         name: 'List, one project',
         run: (u) => read.listDocuments(u, { projectId: info.memberProjectId }),

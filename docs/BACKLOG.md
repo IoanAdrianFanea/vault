@@ -23,8 +23,7 @@ Most of these are planned for Phase 5.5 in the [project plan](project-plan.md).
 
 ## Documents and search
 
-- **Search scalability:** `searchDocuments` loads every accessible document with text into memory and filters in JavaScript, returning 20 results. It needs a database-side rewrite (SQLite FTS5) before real data volumes.
-- **Pagination:** `GET /documents` returns at most 50 rows. The page says so, but offers no way to see more.
+- **Search scalability:** `searchDocuments` loads every accessible document with text into memory and filters in JavaScript, returning 20 results. It needs a database-side rewrite (SQLite FTS5) before real data volumes. The list's keyword filter (`mainFilter`) also reads all the text, twice per page (once for the page, once for the total), so it belongs in the same rewrite. `npm run perf:bench` measures both.
 - **Escape search snippets on the server:** the API wraps unescaped file names and text in `<mark>` tags. The client renders them safely, but the API should HTML-escape the text around the tags.
 - **Uploader on `GET /documents/:id`:** the response has `projectName` but not `uploadedByEmail`, so the Search drawer can't show who uploaded a document.
 - **Retry processing endpoint:** re-run extraction for a `FAILED` document. The Retry action in the Documents table is a `TODO(backend)` handler.
