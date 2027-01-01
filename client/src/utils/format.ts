@@ -44,16 +44,6 @@ export function formatTime(value: Date | string): string {
   return `${hours}:${minutes}`;
 }
 
-export function formatIsoDate(value: string): string {
-  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!match) return value;
-  const year = parseInt(match[1], 10);
-  const monthIdx = parseInt(match[2], 10) - 1;
-  const day = parseInt(match[3], 10);
-  if (monthIdx < 0 || monthIdx > 11 || isNaN(day) || isNaN(year)) return value;
-  return `${pad2(day)} ${MONTHS[monthIdx]} ${year}`;
-}
-
 export function formatSortableDate(value: Date): string {
   const year = value.getFullYear();
   const month = pad2(value.getMonth() + 1);

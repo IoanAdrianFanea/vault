@@ -93,13 +93,6 @@ export function useDocumentFilters() {
       setApplied((prev) => ({ ...prev, keyword: '' }));
     } else if (key === 'status') {
       setStatusParam(null);
-    } else if (key.startsWith('custom:')) {
-      const defId = key.slice(7);
-      setApplied((prev) => {
-        const nextCustom = { ...prev.customFilters };
-        delete nextCustom[defId];
-        return { ...prev, customFilters: nextCustom };
-      });
     }
   };
 

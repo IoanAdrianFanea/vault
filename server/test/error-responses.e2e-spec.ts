@@ -1,6 +1,6 @@
 /*
-End-to-end checks that refused requests about projects, members, users and
-filters answer with the right status code and a clear message, instead of
+End-to-end checks that refused requests about projects, members and users
+answer with the right status code and a clear message, instead of
 500, or 200 with nothing in it. Each section uses its own projects.
 */
 
@@ -153,7 +153,7 @@ describe('Error responses (e2e)', () => {
     expect(messageOf(res)).toMatch(/role must be USER or ADMIN/i);
   });
 
-  describe('blank project and filter names', () => {
+  describe('blank project names', () => {
     it('refuses to create or rename a project with a blank name', async () => {
       const project = await newProject('Named');
 
@@ -163,26 +163,6 @@ describe('Error responses (e2e)', () => {
       for (const res of [created, renamed]) {
         expect(res.status).toBe(400);
         expect(messageOf(res)).toMatch(/project name can't be blank/i);
-      }
-    });
-
-    it('refuses to create or rename a filter with a blank name', async () => {
-      const filter = await t.prisma.filterDefinition.create({
-        data: { name: 'Client', type: 'TEXT' },
-      });
-
-      const created = await request(server)
-        .post('/filters')
-        .set(bearer())
-        .send({ name: '   ', type: 'TEXT' });
-      const renamed = await request(server)
-        .patch(`/filters/${filter.id}`)
-        .set(bearer())
-        .send({ name: '   ' });
-
-      for (const res of [created, renamed]) {
-        expect(res.status).toBe(400);
-        expect(messageOf(res)).toMatch(/filter name can't be blank/i);
       }
     });
   });

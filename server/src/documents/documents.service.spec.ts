@@ -35,12 +35,6 @@ describe('Document services', () => {
       documentText: {
         upsert: vi.fn(),
       },
-      documentFilterValue: {
-        createMany: vi.fn(),
-      },
-      filterDefinition: {
-        findMany: vi.fn(),
-      },
     };
 
     mockExtractionService = {

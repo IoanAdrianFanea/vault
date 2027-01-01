@@ -1,8 +1,8 @@
 /*
 Converts a document from the API into the display shape the document list and
 drawers render, with the size and date already formatted. It takes either API
-shape: a list row (with the uploader) or a single document (with a text preview
-and filter values).
+shape: a list row (with the uploader) or a single document (with a text
+preview).
 */
 
 
@@ -24,7 +24,6 @@ export function toUiDocument(apiDoc: DocumentListItem | DocumentDetail): Documen
     errorMessage: apiDoc.errorMessage ?? undefined,
     pageCount: detail?.pageCount ?? undefined,
     extractedText: detail?.textPreview ?? undefined,
-    filterValues: detail?.filterValues,
     projectName: apiDoc.projectName,
     sizeBytes: apiDoc.sizeBytes,
     uploadedAt: apiDoc.uploadedAt,

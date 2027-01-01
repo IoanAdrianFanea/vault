@@ -1,14 +1,13 @@
 /*
 Large modal that previews a document's file and extracted text, shows its page
-count and custom field values, and offers download. The file is fetched as a
+count, and offers download. The file is fetched as a
 blob and shown through a temporary object URL. On phones it is the full-screen
 document view, with a link that opens the file in a new tab.
 */
 
 
 import { Fragment, useEffect, useId, useState } from 'react';
-import type { Document, DocumentFilterValue } from '../../types';
-import type { FilterDefinition } from '../../api/filters';
+import type { Document } from '../../types';
 import { downloadDocument, getDocumentBlob } from '../../api/exports';
 import { documentsService } from '../../api/documents';
 import {
@@ -19,14 +18,11 @@ import {
   Spinner,
   StatusBadge,
 } from '../ui';
-import { formatIsoDate } from '../../utils/format';
 import { beginSave, describeSaveResult } from '../../utils/saveFile';
-import { sortFilterDefinitions } from './documentFilters';
 import { useIsPhone } from '../../hooks/useMediaQuery';
 
 export interface DocumentPreviewModalProps {
   document: Document;
-  filterDefinitions: FilterDefinition[];
   onClose: () => void;
 }
 
@@ -38,7 +34,6 @@ type TextState =
 
 export function DocumentPreviewModal({
   document,
-  filterDefinitions,
   onClose,
 }: DocumentPreviewModalProps) {
   const textHeadingId = useId();
@@ -56,17 +51,15 @@ export function DocumentPreviewModal({
 
   const [details, setDetails] = useState<{
     pageCount: number | null;
-    filterValues: DocumentFilterValue[];
   }>({
     pageCount: document.pageCount ?? null,
-    filterValues: document.filterValues ?? [],
   });
 
   const [textState, setTextState] = useState<TextState>({ status: 'loading' });
 
   const isImage = document.mimeType.startsWith('image/');
 
-  // Fetch full details (pages, custom fields)
+  // Fetch full details (pages)
   useEffect(() => {
     let isMounted = true;
 
@@ -76,7 +69,6 @@ export function DocumentPreviewModal({
         if (!isMounted) return;
         setDetails({
           pageCount: full.pageCount ?? null,
-          filterValues: full.filterValues ?? [],
         });
       })
       .catch(() => {
@@ -184,12 +176,6 @@ export function DocumentPreviewModal({
     }
   };
 
-  const sortedDefs = sortFilterDefinitions(filterDefinitions);
-  const filterValueMap = new Map<string, string | null>();
-  for (const fv of details.filterValues) {
-    filterValueMap.set(fv.filterDefinitionId, fv.value);
-  }
-
   const previewContent = isPreviewLoading ? (
     <div className="flex h-full items-center justify-center gap-2 text-body text-ink-muted">
       <Spinner label="Loading preview" />
@@ -249,19 +235,11 @@ export function DocumentPreviewModal({
     </section>
   );
 
-  const detailItems: { key: string; label: string; value: string | number; custom?: boolean }[] = [
+  const detailItems: { key: string; label: string; value: string | number }[] = [
     { key: 'project', label: 'Project', value: document.projectName ?? '—' },
     { key: 'uploaded-by', label: 'Uploaded by', value: document.uploadedBy ?? '—' },
     { key: 'date', label: 'Date uploaded', value: document.uploadDate },
     { key: 'pages', label: 'Pages', value: details.pageCount ?? '—' },
-    ...sortedDefs.map((def) => {
-      const rawVal = filterValueMap.get(def.id);
-      let displayVal = '—';
-      if (rawVal && rawVal.trim().length > 0) {
-        displayVal = def.type === 'DATE' ? formatIsoDate(rawVal) : rawVal;
-      }
-      return { key: def.id, label: def.name, value: displayVal, custom: true };
-    }),
   ];
 
   const statusBadge = (
@@ -378,13 +356,7 @@ export function DocumentPreviewModal({
                     </dd>
                   </>
                 );
-                return item.custom ? (
-                  <div key={item.key} className="contents">
-                    {pair}
-                  </div>
-                ) : (
-                  <Fragment key={item.key}>{pair}</Fragment>
-                );
+                return <Fragment key={item.key}>{pair}</Fragment>;
               })}
             </dl>
 

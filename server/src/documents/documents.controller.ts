@@ -59,7 +59,7 @@ export class DocumentsController {
     private readonly exportsService: ExportsService,
   ) {}
 
-  /** Upload a PDF, JPEG or PNG to a project, with optional filter values. Text is extracted after upload. */
+  /** Upload a PDF, JPEG or PNG to a project. Text is extracted after upload. */
   @Post('upload')
   @UseInterceptors(DocumentUploadInterceptor)
   @ApiConsumes('multipart/form-data')
@@ -69,12 +69,7 @@ export class DocumentsController {
     @Body() dto: UploadDocumentDto,
     @CurrentUser('id') userId: string,
   ): Promise<UploadedDocumentDto> {
-    return this.uploadService.uploadDocument(
-      userId,
-      file,
-      dto.projectId,
-      dto.filterValues,
-    );
+    return this.uploadService.uploadDocument(userId, file, dto.projectId);
   }
 
   /** Search the extracted text of the documents the user can see (at most 20 results). */

@@ -1,16 +1,14 @@
 /*
-Upload page: choose a project, fill in the custom filter fields, add PDF, JPG or
-PNG files by dragging or browsing, and upload them one by one. It rejects wrong
-or oversized files up front and can save a local copy of each upload. Phones
-get a photo grid with the camera instead of the drop zone and queue table, and
-photos taken from the documents list arrive already queued. Its pieces live in
-components/upload.
+Upload page: choose a project, add PDF, JPG or PNG files by dragging or
+browsing, and upload them one by one. It rejects wrong or oversized files up
+front. Phones get a photo grid with the camera instead of the drop zone and
+queue table, and photos taken from the documents list arrive already queued.
+Its pieces live in components/upload.
 */
 
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { projectsService } from '../api/projects';
-import { filtersService, type FilterDefinition } from '../api/filters';
 import {
   Button,
   InlineAlert,
@@ -40,34 +38,9 @@ export default function Upload() {
     error: projectsError,
   } = useApiData(loadUploadableProjects, [], 'Failed to load projects');
   const [selectedProjectId, setSelectedProjectId] = useState('');
-  const [filterDefs, setFilterDefs] = useState<FilterDefinition[]>([]);
-  const [filtersError, setFiltersError] = useState<string | null>(null);
-  const [filterValues, setFilterValues] = useState<Record<string, string>>({});
 
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const isPhone = useIsPhone();
-
-  useEffect(() => {
-    let isActive = true;
-
-    filtersService
-      .listFilters()
-      .then((defs) => {
-        if (!isActive) return;
-        setFilterDefs(defs);
-        setFiltersError(null);
-      })
-      .catch(() => {
-        if (!isActive) return;
-        setFiltersError(
-          "Couldn't load the document fields. You can still upload without them.",
-        );
-      });
-
-    return () => {
-      isActive = false;
-    };
-  }, []);
 
   const {
     queue,
@@ -85,7 +58,7 @@ export default function Upload() {
     clearList,
     handleUploadAll,
     retryableCount,
-  } = useUploadQueue({ projects, selectedProjectId, filterValues });
+  } = useUploadQueue({ selectedProjectId });
 
   const projectError =
     retryableCount > 0 && !selectedProjectId && !isLoadingProjects
@@ -103,9 +76,6 @@ export default function Upload() {
     <>
       {projectsError && (
         <InlineAlert tone="error">{projectsError}</InlineAlert>
-      )}
-      {filtersError && (
-        <InlineAlert tone="warning">{filtersError}</InlineAlert>
       )}
       {rejectedFileNames.length > 0 && (
         <InlineAlert
@@ -138,9 +108,6 @@ export default function Upload() {
       selectedProjectId={selectedProjectId}
       setSelectedProjectId={setSelectedProjectId}
       projectError={projectError}
-      filterDefs={filterDefs}
-      filterValues={filterValues}
-      setFilterValues={setFilterValues}
     />
   );
 

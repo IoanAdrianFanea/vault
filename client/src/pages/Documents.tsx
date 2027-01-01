@@ -12,7 +12,6 @@ filter and preview logic lives in components/documents.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { documentsService } from '../api/documents';
-import { filtersService } from '../api/filters';
 import { downloadDocument } from '../api/exports';
 import { useIsAdmin } from '../components/layout/currentUser';
 import {
@@ -50,7 +49,6 @@ import {
   countAppliedFilters,
   getMatchingTotal,
   hasActiveFilters,
-  sortFilterDefinitions,
 } from '../components/documents/documentFilters';
 import { BulkActionBar } from '../components/documents/BulkActionBar';
 import { DocumentCardList } from '../components/documents/DocumentCardList';
@@ -68,7 +66,6 @@ import { DocumentsEmptyState } from '../components/documents/DocumentsEmptyState
 import { useDocumentFilters } from '../components/documents/useDocumentFilters';
 import { useDocumentList } from '../components/documents/useDocumentList';
 import { useDocumentPreview } from '../components/documents/useDocumentPreview';
-import { useApiData } from '../hooks/useApiData';
 
 interface PageAlert {
   tone: 'error' | 'warning' | 'success';
@@ -79,8 +76,6 @@ interface PageAlert {
 // endpoints (see the TODO(backend) handlers below).
 const SHOW_RETRY = false;
 const SHOW_REGISTER_PDF = false;
-
-const loadFilterDefinitions = () => filtersService.listFilters().then(sortFilterDefinitions);
 
 export default function Documents() {
   const { id } = useParams<{ id: string }>();
@@ -104,11 +99,6 @@ export default function Documents() {
     handleSortChange,
     handleShowFailed,
   } = useDocumentFilters();
-  const { data: filterDefinitions } = useApiData(
-    loadFilterDefinitions,
-    [],
-    'Failed to load filters',
-  );
   const {
     snapshot,
     rows,
@@ -164,10 +154,9 @@ export default function Documents() {
   const chips = buildFilterChips({
     filters: applied,
     projectName,
-    definitions: filterDefinitions,
     status: statusFilter,
   });
-  const appliedFilterCount = countAppliedFilters(applied, filterDefinitions);
+  const appliedFilterCount = countAppliedFilters(applied);
   const hasFilters = hasActiveFilters(applied, statusFilter);
 
   const countLabel = !snapshot
@@ -392,7 +381,6 @@ export default function Documents() {
   const previewModal = selectedDocument && (
     <DocumentPreviewModal
       document={selectedDocument}
-      filterDefinitions={filterDefinitions}
       onClose={handleClosePreview}
     />
   );
@@ -494,7 +482,6 @@ export default function Documents() {
             applied={applied}
             sortBy={sortBy}
             status={statusFilter}
-            filterDefinitions={filterDefinitions}
             appliedCount={chips.length}
             onApply={handleApplyFilterSheet}
             onClearAll={handleClearFilterSheet}
@@ -518,7 +505,6 @@ export default function Documents() {
           projects={projects}
           isAdmin={isAdmin}
           applied={applied}
-          filterDefinitions={filterDefinitions}
           appliedFilterCount={appliedFilterCount}
           sortBy={sortBy}
           countLabel={countLabel}

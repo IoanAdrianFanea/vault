@@ -13,7 +13,6 @@ import {
   documentsService,
   type SearchResult,
 } from '../api/documents';
-import { filtersService, type FilterDefinition } from '../api/filters';
 import { downloadDocument } from '../api/exports';
 import {
   ButtonLink,
@@ -60,7 +59,6 @@ export default function Search() {
   const [showExportModal, setShowExportModal] = useState(false);
 
   const [drawerState, setDrawerState] = useState<DrawerDocumentState | null>(null);
-  const [filterDefinitions, setFilterDefinitions] = useState<FilterDefinition[]>([]);
   const [previewDocument, setPreviewDocument] = useState<Document | null>(null);
   const [previewLoadingId, setPreviewLoadingId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -75,22 +73,6 @@ export default function Search() {
     results.map((r) => r.documentId),
     query,
   );
-
-  useEffect(() => {
-    let isActive = true;
-    filtersService
-      .listFilters()
-      .then((defs) => {
-        if (isActive) setFilterDefinitions(defs);
-      })
-      .catch(() => {
-        if (isActive) setFilterDefinitions([]);
-      });
-
-    return () => {
-      isActive = false;
-    };
-  }, []);
 
   useEffect(() => {
     if (!query || query.trim().length < 2) {
@@ -479,7 +461,6 @@ export default function Search() {
       {drawerState && !isPhone && (
         <DocumentDrawer
           state={drawerState}
-          filterDefinitions={filterDefinitions}
           onClose={handleCloseDrawer}
           onDelete={handleRequestDelete}
           onOpenPreview={handleOpenPreviewFromDrawer}
@@ -490,7 +471,6 @@ export default function Search() {
       {isPhone && drawerState?.status === 'ready' && !previewDocument && (
         <DocumentPreviewModal
           document={drawerState.document}
-          filterDefinitions={filterDefinitions}
           onClose={handleCloseDrawer}
         />
       )}
@@ -498,7 +478,6 @@ export default function Search() {
       {previewDocument && (
         <DocumentPreviewModal
           document={previewDocument}
-          filterDefinitions={filterDefinitions}
           onClose={() => setPreviewDocument(null)}
         />
       )}

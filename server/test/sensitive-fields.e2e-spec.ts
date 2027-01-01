@@ -148,7 +148,6 @@ describe('Sensitive fields in responses (e2e)', () => {
     { who: 'member', method: 'get', path: '/documents' },
     { who: 'member', method: 'get', path: '/documents/:document' },
     { who: 'member', method: 'get', path: '/documents/search?q=survey' },
-    { who: 'member', method: 'get', path: '/filters' },
     { who: 'admin', method: 'get', path: '/auth/me' },
     { who: 'admin', method: 'get', path: '/users' },
     { who: 'admin', method: 'get', path: '/users/:member' },
