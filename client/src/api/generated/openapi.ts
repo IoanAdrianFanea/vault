@@ -346,7 +346,8 @@ export interface paths {
         delete: operations["DocumentsController_deleteDocument"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Rename a document, move it to another project, or both. */
+        patch: operations["DocumentsController_updateDocument"];
         trace?: never;
     };
     "/documents": {
@@ -796,6 +797,7 @@ export interface components {
         DocumentDetailDto: {
             status: components["schemas"]["DocumentStatus"];
             id: string;
+            projectId: string;
             projectName: string;
             originalFilename: string;
             mimeType: string;
@@ -828,6 +830,10 @@ export interface components {
             total: number;
             page: number;
             pageSize: number;
+        };
+        UpdateDocumentDto: {
+            originalFilename?: string;
+            projectId?: string;
         };
         SuccessDto: {
             success: boolean;
@@ -1544,6 +1550,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuccessDto"];
+                };
+            };
+        };
+    };
+    DocumentsController_updateDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDocumentDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentDetailDto"];
                 };
             };
         };

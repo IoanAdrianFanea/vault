@@ -184,7 +184,7 @@ All routes need a valid access token unless marked public. In production they si
 |---|---|
 | Auth | Public: `POST /auth/register`, `GET /auth/verify-email?token=`, `POST /auth/login`, `POST /auth/refresh` (uses the cookie). Signed in: `POST /auth/logout`, `GET` and `PATCH /auth/me`, `PATCH /auth/me/password` |
 | Projects | `GET /projects` (members' projects, or all for admins). Admin: `POST /projects`, `GET`, `PATCH` and `DELETE /projects/:id`, `GET` and `POST /projects/:id/members`, `DELETE /projects/:id/members/:userId` |
-| Documents | `POST /documents/upload`, `GET /documents`, `GET /documents/status-counts`, `GET /documents/search?q=`, `GET /documents/:id`, `GET /documents/:id/text`, `GET /documents/:id/download`, `DELETE /documents/:id`, `POST /documents/bulk-delete` |
+| Documents | `POST /documents/upload`, `GET /documents`, `GET /documents/status-counts`, `GET /documents/search?q=`, `GET /documents/:id`, `GET /documents/:id/text`, `GET /documents/:id/download`, `PATCH /documents/:id`, `DELETE /documents/:id`, `POST /documents/bulk-delete` |
 | Exports | `POST /exports` (selected documents as a ZIP) |
 | Users (admin) | `GET /users`, `POST /users`, `GET /users/search?q=`, `GET /users/pending`, `GET /users/rejected`, `PATCH /users/:id`, `PATCH /users/:id/status`, `POST /users/:id/role`, `DELETE /users/:id`. `GET /users/:id` also works for your own profile |
 | Recycle bin (admin) | `GET /recycle-bin`, `POST /recycle-bin/:id/restore`, `DELETE /recycle-bin/:id`, `GET /recycle-bin/projects`, `GET /recycle-bin/projects/:id/documents`, `POST /recycle-bin/projects/:id/restore`, `DELETE /recycle-bin/projects/:id` |
@@ -196,6 +196,7 @@ Behaviour worth knowing:
 - Uploads accept PDF, JPEG and PNG up to `MAX_UPLOAD_MB`. A larger file gets 413, and a file whose content doesn't match its type gets 400.
 - `POST /documents/upload` takes a multipart `file` and `projectId`. `GET /documents` accepts `mainFilter` (keyword) and `page` (from 1).
 - `GET /documents` returns 50 documents a page, with the `total` that match the filters. Search returns at most 20 and needs at least 2 characters.
+- `PATCH /documents/:id` takes `originalFilename`, `projectId` or both: it renames the document (the extension can't change) or moves it, with its file, to another project the user can use.
 - Documents outside a user's projects return 404, not 403, so their existence isn't revealed. Soft-deleted documents are hidden everywhere except the recycle bin.
 - `POST /auth/register`, `GET /auth/verify-email` and `POST /auth/login` allow 10 requests per 15 minutes (per IP, and per IP and email for login). Every other route allows 300 requests per minute per IP. Going over returns 429.
 

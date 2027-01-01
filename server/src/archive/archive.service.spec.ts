@@ -93,6 +93,11 @@ class FakeBlobStore implements BlobStore {
     }
   }
 
+  async copyFile(fromKey: string, toKey: string): Promise<void> {
+    const data = this.files.get(fromKey);
+    if (data) this.files.set(toKey, data);
+  }
+
   async deleteFile(storageKey: string): Promise<void> {
     this.files.delete(storageKey);
   }

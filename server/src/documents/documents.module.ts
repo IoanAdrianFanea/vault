@@ -10,6 +10,7 @@ import { DocumentReadService } from './document-read.service';
 import { DocumentUploadService } from './document-upload.service';
 import { DocumentSearchService } from './document-search.service';
 import { DocumentDeleteService } from './document-delete.service';
+import { DocumentEditService } from './document-edit.service';
 import { ExtractionService } from './extraction.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { ProjectAccessModule } from '../projects/project-access.module';
@@ -25,6 +26,7 @@ import { ExportsModule } from '../exports/exports.module';
     DocumentUploadService,
     DocumentSearchService,
     DocumentDeleteService,
+    DocumentEditService,
     ExtractionService,
   ],
   exports: [DocumentDeleteService],

@@ -213,6 +213,12 @@ export class LocalBlobStore implements BlobStore {
     }
   }
 
+  async copyFile(fromKey: string, toKey: string): Promise<void> {
+    const toPath = this.resolvePath(toKey);
+    await fs.mkdir(path.dirname(toPath), { recursive: true });
+    await fs.copyFile(this.resolvePath(fromKey), toPath);
+  }
+
   async deleteFile(storageKey: string): Promise<void> {
     try {
       const fullPath = this.resolvePath(storageKey);

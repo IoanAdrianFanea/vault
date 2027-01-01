@@ -136,6 +136,22 @@ export default function Search() {
     };
   }, [id]);
 
+  // Show the new name and project in the drawer and the results.
+  const handleDocumentChanged = (saved: Document) => {
+    setDrawerState({ status: 'ready', document: saved });
+    setResults((prev) =>
+      prev.map((result) =>
+        result.documentId === saved.id
+          ? {
+              ...result,
+              filename: saved.fileName,
+              projectName: saved.projectName ?? result.projectName,
+            }
+          : result,
+      ),
+    );
+  };
+
   const handleCloseDrawer = () => {
     navigate(query ? `/search?q=${encodeURIComponent(query)}` : '/search');
   };
@@ -464,6 +480,7 @@ export default function Search() {
           onClose={handleCloseDrawer}
           onDelete={handleRequestDelete}
           onOpenPreview={handleOpenPreviewFromDrawer}
+          onChanged={handleDocumentChanged}
         />
       )}
 

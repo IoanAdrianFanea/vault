@@ -42,7 +42,7 @@ Status: **not started.** SMTP, environment validation and nightly database backu
 
 | Item | Notes |
 |---|---|
-| OneDrive storage | Add a `BlobStore` implementation to replace `LocalBlobStore`. The interface has `saveFile`, `readFile`, `createReadStream`, `writeStream`, `withLocalFile`, `exists`, `getSize`, `moveFile` and `deleteFile`. The `active/`, `archived/` and `deleted/` key layout should carry over unchanged. |
+| OneDrive storage | Add a `BlobStore` implementation to replace `LocalBlobStore`. The interface has `saveFile`, `readFile`, `createReadStream`, `writeStream`, `withLocalFile`, `exists`, `getSize`, `moveFile`, `copyFile` and `deleteFile`. The `active/`, `archived/` and `deleted/` key layout should carry over unchanged. |
 | Automatic offsite backups | Backups currently stay on the persistent disk, and copying them off is manual ([deploy guide](deploy.md)). Copy them to separate storage automatically. |
 | Structured logging | Only Nest's default `Logger` is used today. |
 | HTTPS | Confirm and document HTTPS for the production domain. |

@@ -27,6 +27,7 @@ Most of these are planned for Phase 5.5 in the [project plan](project-plan.md).
 - **Escape search snippets on the server:** the API wraps unescaped file names and text in `<mark>` tags. The client renders them safely, but the API should HTML-escape the text around the tags.
 - **Uploader on `GET /documents/:id`:** the response has `projectName` but not `uploadedByEmail`, so the Search drawer can't show who uploaded a document.
 - **Retry processing endpoint:** re-run extraction for a `FAILED` document. The Retry action in the Documents table is a `TODO(backend)` handler.
+- **Move and delete at the same moment:** deleting a document moves its file to `deleted/` before it marks the row deleted. A move (`PATCH /documents/:id`) that saves in that gap succeeds, so the row ends up deleted in the new project with the old project in its `DeletionLog`, and the moved copy is never purged. Nothing is lost: the document can still be restored. Fix by making delete claim the row (conditional on `storageKey`) before it moves the file, as restore does.
 - **Register PDF export:** render the filtered document register as a PDF. "Generate register PDF" in the export menu is a `TODO(backend)` handler.
 - **New project members:** `POST /projects` creates a project with no members. Consider adding the creating admin, or making the next step clearer in the UI.
 

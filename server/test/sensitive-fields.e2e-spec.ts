@@ -147,6 +147,12 @@ describe('Sensitive fields in responses (e2e)', () => {
     { who: 'member', method: 'get', path: '/projects' },
     { who: 'member', method: 'get', path: '/documents' },
     { who: 'member', method: 'get', path: '/documents/:document' },
+    {
+      who: 'member',
+      method: 'patch',
+      path: '/documents/:document',
+      body: { originalFilename: 'alpha renamed.pdf' },
+    },
     { who: 'member', method: 'get', path: '/documents/search?q=survey' },
     { who: 'admin', method: 'get', path: '/auth/me' },
     { who: 'admin', method: 'get', path: '/users' },

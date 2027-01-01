@@ -1,7 +1,8 @@
 /*
-Client for the document endpoints: upload, a page of the list with filters and sorting, status
-counts, single document and extracted text, search and single or bulk delete.
-Also defines the document-related response types.
+Client for the document endpoints: upload, a page of the list with filters and
+sorting, status counts, single document and extracted text, search, rename or
+move, and single or bulk delete. Also defines the document-related response
+types.
 */
 
 
@@ -62,6 +63,20 @@ export const documentsService = {
       method: 'POST',
       body: formData,
       fallback: 'Upload failed',
+    });
+  },
+
+  /**
+   * Rename a document, move it to another project, or both
+   */
+  updateDocument(
+    id: string,
+    changes: { originalFilename?: string; projectId?: string },
+  ): Promise<DocumentDetail> {
+    return apiRequest(`/documents/${id}`, {
+      method: 'PATCH',
+      body: changes,
+      fallback: "Couldn't save the document",
     });
   },
 
