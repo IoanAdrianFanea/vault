@@ -1,10 +1,12 @@
 /*
-Zip helpers for project archiving: sanitise and de-duplicate entry names, and
-read, verify and extract archive zips against their manifest. Used by
-ArchiveService when archiving and restoring projects.
+Zip helpers for project archiving and exports: sanitise and de-duplicate entry
+names, add stored files safely, and read, verify and extract archive zips
+against their manifest. Used by ArchiveService and ExportsService.
 */
 
+import type { Archiver, EntryData } from 'archiver';
 import yauzl, { type Entry } from 'yauzl';
+import type { BlobStore } from '../storage/blob-store.interface';
 import {
   ARCHIVE_FILES_DIR,
   ARCHIVE_MANIFEST_NAME,
@@ -81,6 +83,27 @@ export function toZipEntryName(
  */
 export function isStoredWithoutDeflate(mimeType: string): boolean {
   return mimeType === 'image/jpeg' || mimeType === 'image/png';
+}
+
+/**
+ * Opens stored files and adds them to a ZIP. A file that fails while being
+ * read stops the ZIP with that error, because archiver would wait for it
+ * forever. Each file gets that handler as soon as it is opened: an error
+ * before then would be lost. When the ZIP ends for any reason, every file is
+ * closed, so a failed or cancelled ZIP leaves no file open.
+ */
+export function appendStoredFiles(
+  zip: Archiver,
+  blobStore: BlobStore,
+  files: Array<{ storageKey: string; entry: EntryData }>,
+): void {
+  const sources = files.map(({ storageKey, entry }) => {
+    const source = blobStore.createReadStream(storageKey);
+    source.on('error', (error) => zip.destroy(error));
+    zip.append(source, entry);
+    return source;
+  });
+  zip.on('close', () => sources.forEach((source) => source.destroy()));
 }
 
 /**

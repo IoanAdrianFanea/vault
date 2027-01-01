@@ -7,13 +7,18 @@ trying again doesn't create a duplicate.
 import * as argon2 from 'argon2';
 import * as fs from 'fs';
 import * as path from 'path';
+import { Readable } from 'stream';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import {
   BLOB_STORE,
   type BlobStore,
 } from '../src/storage/blob-store.interface';
-import { ACTIVE_PREFIX } from '../src/storage/storage-keys';
+import {
+  ACTIVE_PREFIX,
+  activeDocumentKey,
+  documentFileName,
+} from '../src/storage/storage-keys';
 import { createTestApp, loadFixture, TestApp } from './e2e-app';
 
 const PASSWORD = 'Correct-horse-battery-9';
@@ -85,9 +90,16 @@ describe('Failed uploads (e2e)', () => {
 
   it('leaves nothing behind when the file cannot be stored', async () => {
     const store = t.app.get<BlobStore>(BLOB_STORE);
+    // The disk fills partway: part of the file is written, then saving fails.
     const spy = vi
       .spyOn(store, 'saveFile')
-      .mockRejectedValueOnce(new Error('Disk full'));
+      .mockImplementationOnce(async (project, documentId) => {
+        await store.writeStream(
+          activeDocumentKey(project, documentFileName(documentId, '.pdf')),
+          Readable.from([pdf.subarray(0, 100)]),
+        );
+        throw new Error('Disk full');
+      });
 
     try {
       const res = await upload();
