@@ -33,6 +33,7 @@ export class DocumentListPageDto {
 /** One document with a preview of its text. */
 export class DocumentDetailDto {
   id: string;
+  projectId: string;
   projectName: string;
   originalFilename: string;
   mimeType: string;

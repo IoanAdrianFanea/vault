@@ -154,6 +154,7 @@ describe('Access control (e2e)', () => {
       ['get', '/documents/:docA/text'],
       ['get', '/documents/:docA/download'],
       ['post', '/documents/upload'],
+      ['patch', '/documents/:docA'],
       ['delete', '/documents/:docA'],
       ['post', '/documents/bulk-delete'],
       ['post', '/exports'],

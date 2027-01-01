@@ -489,6 +489,30 @@ paths:
       summary: Get one document.
       tags:
         - Documents
+    patch:
+      operationId: DocumentsController_updateDocument
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDocumentDto'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentDetailDto'
+      summary: Rename a document, move it to another project, or both.
+      tags:
+        - Documents
     delete:
       operationId: DocumentsController_deleteDocument
       parameters:
@@ -1311,6 +1335,8 @@ components:
             - $ref: '#/components/schemas/DocumentStatus'
         id:
           type: string
+        projectId:
+          type: string
         projectName:
           type: string
         originalFilename:
@@ -1339,6 +1365,7 @@ components:
       required:
         - status
         - id
+        - projectId
         - projectName
         - originalFilename
         - mimeType
@@ -1405,6 +1432,15 @@ components:
         - total
         - page
         - pageSize
+    UpdateDocumentDto:
+      type: object
+      properties:
+        originalFilename:
+          type: string
+          maxLength: 255
+          pattern: \S
+        projectId:
+          type: string
     SuccessDto:
       type: object
       properties:

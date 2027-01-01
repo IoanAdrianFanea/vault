@@ -24,6 +24,7 @@ export function toUiDocument(apiDoc: DocumentListItem | DocumentDetail): Documen
     errorMessage: apiDoc.errorMessage ?? undefined,
     pageCount: detail?.pageCount ?? undefined,
     extractedText: detail?.textPreview ?? undefined,
+    projectId: apiDoc.projectId,
     projectName: apiDoc.projectName,
     sizeBytes: apiDoc.sizeBytes,
     uploadedAt: apiDoc.uploadedAt,

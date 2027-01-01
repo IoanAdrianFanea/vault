@@ -1,7 +1,7 @@
 /*
-Side drawer showing one document's details: status, a text preview, and
-download, preview and delete actions. It loads the extracted text itself once
-the document is processed.
+Side drawer showing one document's details: status, project, a text preview,
+and download, preview, rename, move and delete actions. It loads the extracted
+text itself once the document is processed.
 */
 
 
@@ -11,6 +11,7 @@ import { documentsService } from '../../api/documents';
 import { downloadDocument } from '../../api/exports';
 import { formatDateTime } from '../../utils/format';
 import { beginSave, describeSaveResult } from '../../utils/saveFile';
+import { DocumentEditActions } from './DocumentEditActions';
 import {
   Button,
   Drawer,
@@ -30,6 +31,8 @@ export interface DocumentDrawerProps {
   onClose: () => void;
   onDelete: (documentId: string) => void;
   onOpenPreview: (document: Document) => void;
+  /** Called with the document as saved after a rename or move. */
+  onChanged: (document: Document) => void;
 }
 
 type TextState =
@@ -43,6 +46,7 @@ export function DocumentDrawer({
   onClose,
   onDelete,
   onOpenPreview,
+  onChanged,
 }: DocumentDrawerProps) {
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<{
@@ -183,6 +187,9 @@ export function DocumentDrawer({
         )}
 
         <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-1.5 text-body">
+          <dt className="text-label uppercase text-ink-muted">Project</dt>
+          <dd className="truncate text-ink">{document.projectName ?? '—'}</dd>
+
           <dt className="text-label uppercase text-ink-muted">Date uploaded</dt>
           <dd className="text-ink tabular-nums">{dateUploaded}</dd>
 
@@ -196,6 +203,10 @@ export function DocumentDrawer({
             </>
           )}
         </dl>
+
+        <div className="flex gap-2">
+          <DocumentEditActions document={document} onChanged={onChanged} />
+        </div>
 
         <div>
           <h3 className="mt-4 mb-1.5 text-label uppercase text-ink-muted">

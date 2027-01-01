@@ -1,8 +1,9 @@
 /*
 Large modal that previews a document's file and extracted text, shows its page
-count, and offers download. The file is fetched as a
-blob and shown through a temporary object URL. On phones it is the full-screen
-document view, with a link that opens the file in a new tab.
+count, and offers download, and rename and move when the page passes
+onChanged. The file is fetched as a blob and shown through a temporary object
+URL. On phones it is the full-screen document view, with a link that opens the
+file in a new tab, and no rename or move.
 */
 
 
@@ -20,10 +21,13 @@ import {
 } from '../ui';
 import { beginSave, describeSaveResult } from '../../utils/saveFile';
 import { useIsPhone } from '../../hooks/useMediaQuery';
+import { DocumentEditActions } from './DocumentEditActions';
 
 export interface DocumentPreviewModalProps {
   document: Document;
   onClose: () => void;
+  /** Shows Rename and Move; called with the document as saved. */
+  onChanged?: (document: Document) => void;
 }
 
 type TextState =
@@ -35,6 +39,7 @@ type TextState =
 export function DocumentPreviewModal({
   document,
   onClose,
+  onChanged,
 }: DocumentPreviewModalProps) {
   const textHeadingId = useId();
   const isPhone = useIsPhone();
@@ -267,6 +272,11 @@ export function DocumentPreviewModal({
       bodyClassName="p-4"
       footer={
         <>
+          {onChanged && !isPhone && (
+            <div className="mr-auto flex gap-2">
+              <DocumentEditActions document={document} onChanged={onChanged} />
+            </div>
+          )}
           <Button variant="secondary" onClick={onClose} className="max-md:h-12">
             Close
           </Button>

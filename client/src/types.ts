@@ -21,6 +21,7 @@ export interface Document {
   errorMessage?: string;
   pageCount?: number;
   extractedText?: string;
+  projectId?: string;
   projectName?: string;
   sizeBytes?: number;
   uploadedAt?: string;

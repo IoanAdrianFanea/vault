@@ -66,6 +66,7 @@ export class DocumentReadService {
 
     return {
       id: document.id,
+      projectId: document.projectId,
       projectName: document.project.name,
       originalFilename: document.originalFilename,
       mimeType: document.mimeType,

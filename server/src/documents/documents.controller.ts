@@ -1,6 +1,6 @@
 /*
 Authenticated HTTP endpoints for documents: upload, list, status counts,
-search, extracted text, download and single or bulk delete.
+search, extracted text, download, rename or move, and single or bulk delete.
 */
 
 import {
@@ -8,6 +8,7 @@ import {
   Post,
   Get,
   Delete,
+  Patch,
   Body,
   Param,
   Query,
@@ -30,6 +31,7 @@ import { DocumentReadService } from './document-read.service';
 import { DocumentUploadService } from './document-upload.service';
 import { DocumentSearchService } from './document-search.service';
 import { DocumentDeleteService } from './document-delete.service';
+import { DocumentEditService } from './document-edit.service';
 import { DocumentUploadInterceptor } from './upload-file.interceptor';
 import { SearchQueryDto } from './dto/search-query.dto';
 import {
@@ -46,6 +48,7 @@ import {
   UploadedDocumentDto,
 } from './dto/document-response.dto';
 import { BulkDeleteDocumentsDto } from './dto/bulk-delete-documents.dto';
+import { UpdateDocumentDto } from './dto/update-document.dto';
 import { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import { ExportsService } from '../exports/exports.service';
 
@@ -56,6 +59,7 @@ export class DocumentsController {
     private readonly uploadService: DocumentUploadService,
     private readonly searchService: DocumentSearchService,
     private readonly deleteService: DocumentDeleteService,
+    private readonly editService: DocumentEditService,
     private readonly exportsService: ExportsService,
   ) {}
 
@@ -132,6 +136,16 @@ export class DocumentsController {
     @Query() query: ListDocumentsQueryDto,
   ): Promise<DocumentListPageDto> {
     return this.readService.listDocuments(userId, query);
+  }
+
+  /** Rename a document, move it to another project, or both. */
+  @Patch(':id')
+  async updateDocument(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+    @Body() dto: UpdateDocumentDto,
+  ): Promise<DocumentDetailDto> {
+    return this.editService.updateDocument(id, userId, dto);
   }
 
   /** Delete a document: it moves to the recycle bin. */

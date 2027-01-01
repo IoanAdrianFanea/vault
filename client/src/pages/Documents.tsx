@@ -380,6 +380,7 @@ export default function Documents() {
     <DocumentPreviewModal
       document={selectedDocument}
       onClose={handleClosePreview}
+      onChanged={reload}
     />
   );
 
