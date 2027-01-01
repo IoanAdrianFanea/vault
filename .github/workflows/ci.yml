@@ -44,6 +44,15 @@ jobs:
       - run: npm ci
       - run: npx prisma generate
       - run: npx nest build
+      # openapi.yaml is generated from the code: it must match what is committed.
+      - name: Check openapi.yaml is up to date
+        run: |
+          npm run openapi
+          if [ -n "$(git status --porcelain -- openapi.yaml)" ]; then
+            git diff -- openapi.yaml
+            echo "::error::openapi.yaml is out of date. Run npm run api from the root and commit the result."
+            exit 1
+          fi
       # Fails on any lint error or warning (--max-warnings 0).
       - run: npm run lint
       - run: npm test
@@ -67,6 +76,15 @@ jobs:
           cache: npm
           cache-dependency-path: client/package-lock.json
       - run: npm ci
+      # The API types are generated from server/openapi.yaml: they must match what is committed.
+      - name: Check the generated API types are up to date
+        run: |
+          npm run api:types
+          if [ -n "$(git status --porcelain -- src/api/generated)" ]; then
+            git diff -- src/api/generated
+            echo "::error::The API types are out of date. Run npm run api from the root and commit the result."
+            exit 1
+          fi
       - run: npm run lint
       - run: npm test
       - run: npm run build
