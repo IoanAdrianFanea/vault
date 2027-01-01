@@ -33,11 +33,14 @@ import {
   ARCHIVE_MANIFEST_VERSION,
   type ArchiveManifest,
   type ArchiveManifestEntry,
-  type ArchiveProjectResult,
-  type ArchivedProjectSummary,
-  type MissingArchiveDocument,
-  type UnarchiveProjectResult,
 } from './archive.types';
+import type {
+  ArchivedProjectDto,
+  ArchiveProjectResultDto,
+  MissingArchiveDocumentDto,
+  UnarchiveProjectResultDto,
+} from './dto/archive-response.dto';
+import type { IdDto } from '../common/dto/id.dto';
 import {
   forEachArchiveEntry,
   isStoredWithoutDeflate,
@@ -66,7 +69,7 @@ export class ArchiveService implements OnApplicationBootstrap {
     }
   }
 
-  async listArchivedProjects(): Promise<ArchivedProjectSummary[]> {
+  async listArchivedProjects(): Promise<ArchivedProjectDto[]> {
     const projects = await this.prisma.project.findMany({
       where: {
         archivedAt: { not: null },
@@ -108,7 +111,7 @@ export class ArchiveService implements OnApplicationBootstrap {
   async archiveProject(
     projectId: string,
     actorId: string,
-  ): Promise<ArchiveProjectResult> {
+  ): Promise<ArchiveProjectResultDto> {
     const claimed = await this.claim(projectId, ArchiveOperation.ARCHIVING, {
       deletedAt: null,
       archivedAt: null,
@@ -151,7 +154,7 @@ export class ArchiveService implements OnApplicationBootstrap {
 
       const usedNames = new Set<string>();
       const manifestEntries: ArchiveManifestEntry[] = [];
-      const missingDocuments: MissingArchiveDocument[] = [];
+      const missingDocuments: MissingArchiveDocumentDto[] = [];
       const liveDocsWithFiles: Array<
         (typeof docs)[number] & { entryName: string }
       > = [];
@@ -304,7 +307,7 @@ export class ArchiveService implements OnApplicationBootstrap {
   async unarchiveProject(
     projectId: string,
     actorId: string,
-  ): Promise<UnarchiveProjectResult> {
+  ): Promise<UnarchiveProjectResultDto> {
     const claimed = await this.claim(projectId, ArchiveOperation.UNARCHIVING, {
       deletedAt: null,
       archivedAt: { not: null },
@@ -382,7 +385,7 @@ export class ArchiveService implements OnApplicationBootstrap {
         `Project ${projectId} unarchived by ${actorId}: ${newKeys.size} documents restored`,
       );
 
-      const missingDocuments: MissingArchiveDocument[] = manifest.documents
+      const missingDocuments: MissingArchiveDocumentDto[] = manifest.documents
         .filter((e) => e.missing)
         .map((e) => ({
           id: e.documentId,
@@ -458,7 +461,7 @@ export class ArchiveService implements OnApplicationBootstrap {
   async deleteArchivedProject(
     projectId: string,
     actorId: string,
-  ): Promise<{ id: string }> {
+  ): Promise<IdDto> {
     const claimed = await this.claim(projectId, ArchiveOperation.DELETING, {
       deletedAt: null,
       archivedAt: { not: null },
