@@ -4,7 +4,7 @@ members, archive and delete them.
 */
 
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { getProjects, type AdminProject } from '../../api/projects';
 import { RenameProjectModal } from '../../components/admin/RenameProjectModal';
 import { DeleteProjectModal } from '../../components/admin/DeleteProjectModal';
@@ -24,11 +24,16 @@ import {
   TableRow,
 } from '../../components/ui';
 import { formatCount, formatDate } from '../../utils/format';
+import { useApiData } from '../../hooks/useApiData';
 
 export default function AdminProjects() {
-  const [projects, setProjects] = useState<AdminProject[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const {
+    data: projects,
+    setData: setProjects,
+    isLoading,
+    error: loadError,
+    reload,
+  } = useApiData(getProjects, [], 'Failed to load projects');
   const [search, setSearch] = useState('');
 
   const [renamingProject, setRenamingProject] = useState<AdminProject | null>(null);
@@ -36,29 +41,6 @@ export default function AdminProjects() {
   const [archivingProject, setArchivingProject] = useState<AdminProject | null>(null);
   const [managingProject, setManagingProject] = useState<AdminProject | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
-
-  const fetchProjects = useCallback(() => {
-    getProjects()
-      .then((data) => {
-        setProjects(data);
-        setLoadError(null);
-      })
-      .catch((err) => {
-        setLoadError(
-          err instanceof Error ? err.message : 'Failed to load projects',
-        );
-      })
-      .finally(() => setIsLoading(false));
-  }, []);
-
-  useEffect(() => {
-    fetchProjects();
-  }, [fetchProjects]);
-
-  const handleRetryLoad = () => {
-    setIsLoading(true);
-    fetchProjects();
-  };
 
   const handleRenamed = (id: string, newName: string) => {
     setProjects((prev) =>
@@ -160,7 +142,7 @@ export default function AdminProjects() {
             variant="secondary"
             size="sm"
             icon="refresh"
-            onClick={handleRetryLoad}
+            onClick={reload}
           >
             Try again
           </Button>

@@ -4,7 +4,7 @@ rename, change the type and delete, up to the maximum number allowed.
 */
 
 
-import { Fragment, useEffect, useState, type FormEvent } from 'react';
+import { Fragment, useState, type FormEvent } from 'react';
 import {
   filtersService,
   MAX_ACTIVE_FILTERS,
@@ -28,6 +28,7 @@ import {
   TableRow,
 } from '../../components/ui';
 import { formatDate } from '../../utils/format';
+import { useApiData } from '../../hooks/useApiData';
 
 const FILTER_TYPE_LABELS: Record<FilterType, string> = {
   TEXT: 'Text',
@@ -36,9 +37,12 @@ const FILTER_TYPE_LABELS: Record<FilterType, string> = {
 };
 
 export default function AdminFilters() {
-  const [filters, setFilters] = useState<FilterDefinition[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
+  const {
+    data: filters,
+    setData: setFilters,
+    isLoading,
+    error: loadError,
+  } = useApiData(filtersService.listFilters, [], 'Failed to load filters');
   const [pageAlert, setPageAlert] = useState<string | null>(null);
 
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -56,16 +60,6 @@ export default function AdminFilters() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const atCapacity = filters.length >= MAX_ACTIVE_FILTERS;
-
-  useEffect(() => {
-    filtersService
-      .listFilters()
-      .then(setFilters)
-      .catch((err) =>
-        setLoadError(err instanceof Error ? err.message : 'Failed to load filters'),
-      )
-      .finally(() => setIsLoading(false));
-  }, []);
 
   const startEdit = (filter: FilterDefinition) => {
     setEditingId(filter.id);
