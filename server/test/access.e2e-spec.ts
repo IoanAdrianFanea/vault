@@ -303,7 +303,7 @@ describe('Access control (e2e)', () => {
         .post('/documents/bulk-delete')
         .set(bearer(tokens.memberA))
         .send({ documentIds: [ids.docB] })
-        .expect(201);
+        .expect(200);
       expect(res.body).toEqual({ deleted: 0, failed: [ids.docB] });
     });
 

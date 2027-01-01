@@ -14,6 +14,8 @@ import {
   UseInterceptors,
   UploadedFile,
   Res,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import {
   ApiBody,
@@ -149,6 +151,7 @@ export class DocumentsController {
 
   /** Delete several documents: they move to the recycle bin. */
   @Post('bulk-delete')
+  @HttpCode(HttpStatus.OK)
   async bulkDeleteDocuments(
     @Body() dto: BulkDeleteDocumentsDto,
     @CurrentUser('id') userId: string,

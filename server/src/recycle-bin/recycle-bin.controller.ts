@@ -3,7 +3,16 @@ Admin-only HTTP endpoints for the recycle bin: list deleted documents and
 projects, restore them or delete them permanently.
 */
 
-import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+} from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user';
 import { Roles } from '../auth/roles';
 import { RecycleBinService } from './recycle-bin.service';
@@ -48,6 +57,7 @@ export class RecycleBinController {
 
   /** Restore a deleted project and the documents deleted with it. */
   @Post('projects/:id/restore')
+  @HttpCode(HttpStatus.OK)
   async restoreProject(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
@@ -69,6 +79,7 @@ export class RecycleBinController {
    * it into; it is required when the document's own project was deleted.
    */
   @Post(':id/restore')
+  @HttpCode(HttpStatus.OK)
   async restoreDocument(
     @Param('id') id: string,
     @Body() dto: RestoreDocumentDto,

@@ -40,6 +40,7 @@ export class UsersController {
   /** Change a user's role. */
   @Post(':id/role')
   @Roles('ADMIN')
+  @HttpCode(HttpStatus.OK)
   async setUserRole(
     @Param('id') id: string,
     @Body() setUserDto: SetUserDto,

@@ -6,7 +6,7 @@ contract.
 import * as argon2 from 'argon2';
 import request from 'supertest';
 import type { App } from 'supertest/types';
-import { createTestApp, TestApp } from './e2e-app';
+import { createTestApp, loadFixture, TestApp } from './e2e-app';
 
 const PASSWORD = 'Correct-horse-battery-9';
 
@@ -73,5 +73,49 @@ describe('API responses (e2e)', () => {
       .set(auth)
       .expect(200);
     expect(Object.keys(deleted.body as object).sort()).toEqual(summaryFields);
+  });
+
+  it('answers 200, not 201, to actions that create nothing', async () => {
+    const user = await t.prisma.user.create({
+      data: {
+        email: 'user@vault.test',
+        passwordHash: '',
+        accountStatus: 'ACTIVE',
+      },
+    });
+    await request(server)
+      .post(`/users/${user.id}/role`)
+      .set(auth)
+      .send({ role: 'ADMIN' })
+      .expect(200);
+
+    const project = await t.prisma.project.create({ data: { name: 'Site' } });
+    const upload = await request(server)
+      .post('/documents/upload')
+      .set(auth)
+      .field('projectId', project.id)
+      .attach('file', loadFixture('alpha.pdf'), 'alpha.pdf')
+      .expect(201);
+    const documentId = (upload.body as { id: string }).id;
+
+    await request(server)
+      .post('/documents/bulk-delete')
+      .set(auth)
+      .send({ documentIds: [documentId] })
+      .expect(200);
+    await request(server)
+      .post(`/recycle-bin/${documentId}/restore`)
+      .set(auth)
+      .send({})
+      .expect(200);
+
+    await request(server)
+      .delete(`/projects/${project.id}`)
+      .set(auth)
+      .expect(200);
+    await request(server)
+      .post(`/recycle-bin/projects/${project.id}/restore`)
+      .set(auth)
+      .expect(200);
   });
 });

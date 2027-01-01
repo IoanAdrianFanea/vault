@@ -191,8 +191,8 @@ paths:
             schema:
               $ref: '#/components/schemas/SetUserDto'
       responses:
-        '201':
-          description: Created
+        '200':
+          description: OK
           content:
             application/json:
               schema:
@@ -570,8 +570,8 @@ paths:
             schema:
               $ref: '#/components/schemas/BulkDeleteDocumentsDto'
       responses:
-        '201':
-          description: Created
+        '200':
+          description: OK
           content:
             application/json:
               schema:
@@ -833,8 +833,8 @@ paths:
           schema:
             type: string
       responses:
-        '201':
-          description: Created
+        '200':
+          description: OK
           content:
             application/json:
               schema:
@@ -877,8 +877,8 @@ paths:
             schema:
               $ref: '#/components/schemas/RestoreDocumentDto'
       responses:
-        '201':
-          description: Created
+        '200':
+          description: OK
           content:
             application/json:
               schema:
