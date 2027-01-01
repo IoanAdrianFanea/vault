@@ -12,6 +12,7 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import { ApiOkResponse, ApiProduces } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user';
 import type { Response } from 'express';
 import { pipeline } from 'stream';
@@ -24,13 +25,16 @@ export class ExportsController {
 
   constructor(private exportsService: ExportsService) {}
 
+  /** Download the selected documents as one ZIP. */
   @Post()
   @HttpCode(HttpStatus.OK)
+  @ApiProduces('application/zip')
+  @ApiOkResponse({ schema: { type: 'string', format: 'binary' } })
   async createExport(
     @Body() createExportDto: CreateExportDto,
     @CurrentUser('id') userId: string,
     @Res() res: Response,
-  ) {
+  ): Promise<void> {
     // Create ZIP and stream it to the client
     const { stream, filename } = await this.exportsService.exportDocuments(
       createExportDto.documentIds,

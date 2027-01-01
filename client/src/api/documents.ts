@@ -5,34 +5,15 @@ Also defines the document-related response types.
 */
 
 
-import type { FilterType } from './filters';
 import { apiFetch } from './http';
+import type { Schema } from './schema';
 
-export type DocumentStatus = 'UPLOADED' | 'QUEUED' | 'PROCESSING' | 'PROCESSED' | 'FAILED';
-
-export interface DocumentFilterValue {
-  filterDefinitionId: string;
-  name: string;
-  type: FilterType;
-  value: string | null;
-}
-
-export interface Document {
-  id: string;
-  projectId?: string;
-  projectName?: string;
-  originalFilename: string;
-  mimeType: string;
-  sizeBytes: number;
-  uploadedAt: string;
-  status: DocumentStatus;
-  errorMessage?: string | null;
-  uploadedByEmail?: string;
-  extractedAt?: string | null;
-  pageCount?: number | null;
-  textPreview?: string | null;
-  filterValues?: DocumentFilterValue[];
-}
+export type DocumentStatus = Schema<'DocumentStatus'>;
+export type DocumentFilterValue = Schema<'DocumentFilterValueDto'>;
+/** A row of the document list. */
+export type DocumentListItem = Schema<'DocumentListItemDto'>;
+/** One document, with a text preview and its filter values. */
+export type DocumentDetail = Schema<'DocumentDetailDto'>;
 
 /** Raw value(s) submitted for one custom filter in a document list/search query. */
 export interface CustomFilterQueryValue {
@@ -50,18 +31,8 @@ export interface ListDocumentsFilters {
   sortBy?: 'upload-newest' | 'upload-oldest' | 'name-asc' | 'name-desc' | 'status';
 }
 
-export interface DocumentStatusCounts {
-  UPLOADED: number;
-  QUEUED: number;
-  PROCESSING: number;
-  PROCESSED: number;
-  FAILED: number;
-}
-
-export interface UploadResponse {
-  id: string;
-  status: DocumentStatus;
-}
+export type DocumentStatusCounts = Schema<'DocumentStatusCountsDto'>;
+export type UploadResponse = Schema<'UploadedDocumentDto'>;
 
 /** Builds the query string shared by listDocuments and getStatusCounts. */
 function buildListDocumentsParams(
@@ -123,7 +94,7 @@ export const documentsService = {
   /**
    * Get all documents for current user
    */
-  async listDocuments(filters?: ListDocumentsFilters): Promise<Document[]> {
+  async listDocuments(filters?: ListDocumentsFilters): Promise<DocumentListItem[]> {
     const params = buildListDocumentsParams(filters, { includeStatusAndSort: true });
 
     const queryString = params.toString();
@@ -166,7 +137,7 @@ export const documentsService = {
   /**
    * Get a single document by ID
    */
-  async getDocument(id: string): Promise<Document> {
+  async getDocument(id: string): Promise<DocumentDetail> {
     const response = await apiFetch(`/documents/${id}`, { method: 'GET' });
 
     if (!response.ok) {
@@ -198,7 +169,7 @@ export const documentsService = {
   /**
    * Search documents by filename and text content
    */
-  async searchDocuments(query: string): Promise<{ results: SearchResult[] }> {
+  async searchDocuments(query: string): Promise<Schema<'SearchResultsDto'>> {
     const params = new URLSearchParams({ q: query });
     const response = await apiFetch(`/documents/search?${params}`, { method: 'GET' });
 
@@ -216,7 +187,7 @@ export const documentsService = {
   /**
    * Delete a single document
    */
-  async deleteDocument(id: string): Promise<{ success: boolean }> {
+  async deleteDocument(id: string): Promise<Schema<'SuccessDto'>> {
     const response = await apiFetch(`/documents/${id}`, { method: 'DELETE' });
 
     if (!response.ok) {
@@ -232,7 +203,7 @@ export const documentsService = {
   /**
    * Bulk delete multiple documents
    */
-  async bulkDeleteDocuments(documentIds: string[]): Promise<{ deleted: number; failed: string[] }> {
+  async bulkDeleteDocuments(documentIds: string[]): Promise<Schema<'BulkDeleteResultDto'>> {
     const response = await apiFetch('/documents/bulk-delete', {
       method: 'POST',
       headers: {
@@ -249,15 +220,5 @@ export const documentsService = {
   },
 };
 
-export interface SearchResult {
-  documentId: string;
-  filename: string;
-  snippet: string;
-  projectName: string;
-}
-
-export interface DocumentText {
-  documentId: string;
-  extractedText: string;
-  extractedAt: string;
-}
+export type SearchResult = Schema<'SearchResultDto'>;
+export type DocumentText = Schema<'DocumentTextDto'>;

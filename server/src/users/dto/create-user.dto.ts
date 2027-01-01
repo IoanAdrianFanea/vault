@@ -3,6 +3,7 @@ Request body for an admin creating a user account directly, with a temporary
 password and a role.
 */
 
+import { ApiProperty } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsEnum, IsString } from 'class-validator';
@@ -21,5 +22,6 @@ export class CreateUserDto {
   fullName: string;
 
   @IsEnum(UserRole, { message: 'role must be USER or ADMIN' })
+  @ApiProperty({ enum: UserRole, enumName: 'UserRole' })
   role: UserRole;
 }

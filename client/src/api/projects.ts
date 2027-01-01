@@ -6,13 +6,10 @@ user can see or upload to.
 
 
 import { apiFetch, readErrorMessage } from './http';
+import type { Schema } from './schema';
 
-export interface AdminProject {
-  id: string;
-  name: string;
-  createdAt: string;
-  _count: { memberships: number };
-}
+/** A project with its member count. */
+export type AdminProject = Schema<'ProjectSummaryDto'>;
 
 export async function getProjects(): Promise<AdminProject[]> {
   const response = await apiFetch('/projects', { method: 'GET' });
@@ -65,14 +62,7 @@ export async function deleteProject(id: string): Promise<void> {
   }
 }
 
-export interface ProjectMember {
-  user: {
-    id: string;
-    email: string;
-    fullName: string;
-    role: string;
-  };
-}
+export type ProjectMember = Schema<'ProjectMemberDto'>;
 
 export async function getProjectMembers(projectId: string): Promise<ProjectMember[]> {
   const response = await apiFetch(`/projects/${projectId}/members`);
@@ -103,10 +93,7 @@ export async function removeProjectMember(projectId: string, userId: string): Pr
   if (!response.ok) throw new Error('Failed to remove member');
 }
 
-export interface Project {
-  id: string;
-  name: string;
-}
+export type Project = AdminProject;
 
 export type ProjectsScope = 'all' | 'uploadable';
 

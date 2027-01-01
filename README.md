@@ -43,6 +43,7 @@ From the project root:
 npm run setup            # installs the server and the client
 npm run dev              # runs the API and the client together; Ctrl+C stops both
 npm run build            # builds the client, then the API
+npm run api              # regenerates the API contract after endpoint or DTO changes
 ```
 
 The first time, also create `server/.env` and the database (see [Server](#server) below). `npm run dev` prefixes each line with `[server]` or `[client]`. If one of them stops, the other is stopped too.
@@ -84,6 +85,7 @@ The client talks to `http://localhost:3000` by default. To change that, set `VIT
 | root | `setup` | Installs the server and the client |
 | root | `dev` | Runs the API and the client together |
 | root | `build` | Builds the client, then the API |
+| root | `api` | Regenerates the API contract (`server/openapi.yaml`) and the client types made from it (`client/src/api/generated/openapi.ts`). Run it after changing an endpoint or a DTO, and commit the results. CI fails if they are out of date |
 | server | `start:dev` | Runs the API in watch mode |
 | server | `build` | Compiles the API to `dist/` |
 | server | `build:full` | Builds the client, then the API. This is what Render runs |
@@ -92,6 +94,7 @@ The client talks to `http://localhost:3000` by default. To change that, set `VIT
 | server | `db:migrate` | Applies and creates Prisma migrations in development |
 | server | `db:generate` | Regenerates the Prisma client |
 | server | `db:studio` | Opens Prisma Studio |
+| server | `openapi` | Builds the API and writes its OpenAPI description to `server/openapi.yaml`. Needs no `.env` or database |
 | server | `storage:migrate` | One-off move of files from the old per-user layout to the per-project layout |
 | server | `test`, `test:watch`, `test:cov` | Vitest unit tests |
 | server | `test:e2e` | Vitest end-to-end tests. Run `build` first: the smoke tests start the compiled API |
@@ -99,6 +102,7 @@ The client talks to `http://localhost:3000` by default. To change that, set `VIT
 | client | `dev` | Runs the Vite dev server |
 | client | `build` | Type-checks and builds to `client/dist/` |
 | client | `lint` | Runs ESLint |
+| client | `api:types` | Generates the API types in `src/api/generated/openapi.ts` from `server/openapi.yaml` |
 | client | `test`, `test:watch` | Vitest tests with Testing Library, in a simulated browser (jsdom) |
 | client | `preview` | Serves the built client |
 
@@ -171,7 +175,7 @@ A `.gz` suffix marks a file that was compressed because it saved enough space. R
 
 ## API overview
 
-All routes need a valid access token unless marked public. In production they sit under `/api`. Routes marked admin reject non-admin users.
+All routes need a valid access token unless marked public. In production they sit under `/api`. Routes marked admin reject non-admin users. The full contract, with request and response shapes, is in `server/openapi.yaml` (regenerate it with `npm run api` from the root). Outside production the running API also serves it as a page at `/docs`, and as `/docs-yaml` and `/docs-json`.
 
 | Area | Routes |
 |---|---|
