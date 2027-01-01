@@ -31,35 +31,12 @@ import {
   storageFileName,
 } from '../storage/storage-keys';
 import { WRITABLE_PROJECT_WHERE } from '../projects/project-visibility';
-
-export interface DeletedDocumentSummary {
-  id: string;
-  originalFilename: string;
-  mimeType: string;
-  sizeBytes: number;
-  projectId: string;
-  projectName: string;
-  deletedAt: Date;
-  deletedByEmail: string | null;
-  deletedByName: string | null;
-  daysRemaining: number;
-  retentionDays: number;
-  restorable: boolean;
-  requiresProjectChoice: boolean;
-  projectDeleted: boolean;
-}
-
-export interface DeletedProjectSummary {
-  id: string;
-  name: string;
-  deletedAt: Date;
-  deletedByEmail: string | null;
-  deletedByName: string | null;
-  documentCount: number;
-  daysRemaining: number;
-  retentionDays: number;
-  isArchived: boolean;
-}
+import type { IdDto } from '../common/dto/id.dto';
+import type {
+  DeletedDocumentDto,
+  DeletedProjectDto,
+  RestoreProjectResultDto,
+} from './dto/recycle-bin-response.dto';
 
 @Injectable()
 export class RecycleBinService {
@@ -77,9 +54,7 @@ export class RecycleBinService {
    * so they can't be restored one by one; they remain visible by drilling into that project
    * via `listDeletedProjectDocuments`.
    */
-  async listDeletedDocuments(
-    userId: string,
-  ): Promise<DeletedDocumentSummary[]> {
+  async listDeletedDocuments(userId: string): Promise<DeletedDocumentDto[]> {
     await this.assertAdmin(userId);
 
     return this.getDeletedDocumentSummaries(
@@ -94,7 +69,7 @@ export class RecycleBinService {
   async listDeletedProjectDocuments(
     userId: string,
     projectId: string,
-  ): Promise<DeletedDocumentSummary[]> {
+  ): Promise<DeletedDocumentDto[]> {
     await this.assertAdmin(userId);
 
     const project = await this.prisma.project.findFirst({
@@ -115,7 +90,7 @@ export class RecycleBinService {
   /**
    * List every soft-deleted project with its deletion context — admin only.
    */
-  async listDeletedProjects(userId: string): Promise<DeletedProjectSummary[]> {
+  async listDeletedProjects(userId: string): Promise<DeletedProjectDto[]> {
     await this.assertAdmin(userId);
 
     const projects = await this.prisma.project.findMany({
@@ -158,7 +133,7 @@ export class RecycleBinService {
   private async getDeletedDocumentSummaries(
     where: Prisma.DocumentWhereInput,
     options: { excludeZipBacked?: boolean } = {},
-  ): Promise<DeletedDocumentSummary[]> {
+  ): Promise<DeletedDocumentDto[]> {
     const found = await this.prisma.document.findMany({
       where,
       orderBy: { deletedAt: 'desc' },
@@ -268,7 +243,7 @@ export class RecycleBinService {
     documentId: string,
     userId: string,
     targetProjectId?: string,
-  ): Promise<{ id: string }> {
+  ): Promise<IdDto> {
     await this.assertAdmin(userId);
 
     const document = await this.prisma.document.findFirst({
@@ -323,11 +298,7 @@ export class RecycleBinService {
   async restoreProject(
     projectId: string,
     userId: string,
-  ): Promise<{
-    id: string;
-    restoredDocuments: number;
-    restoredTo: 'ACTIVE' | 'ARCHIVE';
-  }> {
+  ): Promise<RestoreProjectResultDto> {
     await this.assertAdmin(userId);
 
     const project = await this.prisma.project.findFirst({
@@ -518,7 +489,7 @@ export class RecycleBinService {
   async permanentlyDeleteDocument(
     documentId: string,
     userId: string,
-  ): Promise<{ id: string }> {
+  ): Promise<IdDto> {
     await this.assertAdmin(userId);
 
     const document = await this.prisma.document.findFirst({
@@ -541,7 +512,7 @@ export class RecycleBinService {
   async permanentlyDeleteProject(
     projectId: string,
     userId: string,
-  ): Promise<{ id: string }> {
+  ): Promise<IdDto> {
     await this.assertAdmin(userId);
 
     const project = await this.prisma.project.findFirst({

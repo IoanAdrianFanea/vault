@@ -8,6 +8,12 @@ import { CurrentUser } from '../auth/current-user';
 import { Roles } from '../auth/roles';
 import { RecycleBinService } from './recycle-bin.service';
 import { RestoreDocumentDto } from './dto/restore-document.dto';
+import { IdDto } from '../common/dto/id.dto';
+import {
+  DeletedDocumentDto,
+  DeletedProjectDto,
+  RestoreProjectResultDto,
+} from './dto/recycle-bin-response.dto';
 
 // Recycle bin — soft-deleted documents and projects within the retention window. ADMIN ONLY.
 @Roles('ADMIN')
@@ -17,13 +23,17 @@ export class RecycleBinController {
 
   /** List deleted documents whose project still exists. */
   @Get()
-  async listDeletedDocuments(@CurrentUser('id') userId: string) {
+  async listDeletedDocuments(
+    @CurrentUser('id') userId: string,
+  ): Promise<DeletedDocumentDto[]> {
     return this.recycleBinService.listDeletedDocuments(userId);
   }
 
   /** List deleted projects. */
   @Get('projects')
-  async listDeletedProjects(@CurrentUser('id') userId: string) {
+  async listDeletedProjects(
+    @CurrentUser('id') userId: string,
+  ): Promise<DeletedProjectDto[]> {
     return this.recycleBinService.listDeletedProjects(userId);
   }
 
@@ -32,7 +42,7 @@ export class RecycleBinController {
   async listDeletedProjectDocuments(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
-  ) {
+  ): Promise<DeletedDocumentDto[]> {
     return this.recycleBinService.listDeletedProjectDocuments(userId, id);
   }
 
@@ -41,7 +51,7 @@ export class RecycleBinController {
   async restoreProject(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
-  ) {
+  ): Promise<RestoreProjectResultDto> {
     return this.recycleBinService.restoreProject(id, userId);
   }
 
@@ -50,7 +60,7 @@ export class RecycleBinController {
   async permanentlyDeleteProject(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
-  ) {
+  ): Promise<IdDto> {
     return this.recycleBinService.permanentlyDeleteProject(id, userId);
   }
 
@@ -63,7 +73,7 @@ export class RecycleBinController {
     @Param('id') id: string,
     @Body() dto: RestoreDocumentDto,
     @CurrentUser('id') userId: string,
-  ) {
+  ): Promise<IdDto> {
     return this.recycleBinService.restoreDocument(
       id,
       userId,
@@ -76,7 +86,7 @@ export class RecycleBinController {
   async permanentlyDeleteDocument(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
-  ) {
+  ): Promise<IdDto> {
     return this.recycleBinService.permanentlyDeleteDocument(id, userId);
   }
 }
