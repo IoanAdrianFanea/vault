@@ -4,7 +4,7 @@ It also shows when an archive operation is still in progress.
 */
 
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   deleteArchivedProject,
   downloadProjectArchive,
@@ -33,6 +33,7 @@ import {
   formatFileSize,
 } from '../../utils/format';
 import { beginSave, describeSaveResult } from '../../utils/saveFile';
+import { useApiData } from '../../hooks/useApiData';
 
 const OPERATION_LABELS: Record<string, string> = {
   ARCHIVING: 'Archiving…',
@@ -41,9 +42,12 @@ const OPERATION_LABELS: Record<string, string> = {
 };
 
 export default function AdminArchive() {
-  const [projects, setProjects] = useState<ArchivedProject[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState('');
+  const {
+    data: projects,
+    setData: setProjects,
+    isLoading,
+    error,
+  } = useApiData(getArchivedProjects, [], 'Failed to fetch archived projects');
   const [pageAlert, setPageAlert] = useState<{
     tone: 'success' | 'warning' | 'error';
     message: string;
@@ -56,23 +60,6 @@ export default function AdminArchive() {
   } | null>(null);
   const [isActing, setIsActing] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
-
-  useEffect(() => {
-    setIsLoading(true);
-    getArchivedProjects()
-      .then((data) => {
-        setProjects(data);
-        setError('');
-      })
-      .catch((err) => {
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Failed to fetch archived projects',
-        );
-      })
-      .finally(() => setIsLoading(false));
-  }, []);
 
   const handleDownload = async (project: ArchivedProject) => {
     const target = beginSave();
