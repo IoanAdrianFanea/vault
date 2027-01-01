@@ -352,7 +352,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UploadedDocumentDto'
-      summary: Upload a PDF, JPEG or PNG to a project, with optional filter values. Text is extracted after upload.
+      summary: Upload a PDF, JPEG or PNG to a project. Text is extracted after upload.
       tags:
         - Documents
   /documents/search:
@@ -442,14 +442,6 @@ paths:
           description: Free-text search across filename and extracted document text.
           schema:
             type: string
-        - name: customFilters
-          required: false
-          in: query
-          description: |-
-            JSON-encoded map of `{ [filterDefinitionId]: { value?, from?, to? } }` for the
-            admin-configurable custom filter fields (Phase 3). See filter-values.util.ts.
-          schema:
-            type: string
         - name: sortBy
           required: false
           in: query
@@ -526,14 +518,6 @@ paths:
           required: false
           in: query
           description: Free-text search across filename and extracted document text.
-          schema:
-            type: string
-        - name: customFilters
-          required: false
-          in: query
-          description: |-
-            JSON-encoded map of `{ [filterDefinitionId]: { value?, from?, to? } }` for the
-            admin-configurable custom filter fields (Phase 3). See filter-values.util.ts.
           schema:
             type: string
         - name: sortBy
@@ -907,84 +891,6 @@ paths:
       summary: Permanently delete a deleted document and its file.
       tags:
         - RecycleBin
-  /filters:
-    get:
-      operationId: FiltersController_list
-      parameters: []
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/FilterDefinitionDto'
-      summary: List the custom filter fields, in display order.
-      tags:
-        - Filters
-    post:
-      operationId: FiltersController_create
-      parameters: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CreateFilterDefinitionDto'
-      responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/FilterDefinitionDto'
-      summary: Create a custom filter field.
-      tags:
-        - Filters
-  /filters/{id}:
-    patch:
-      operationId: FiltersController_update
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UpdateFilterDefinitionDto'
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/FilterDefinitionDto'
-      summary: Rename a custom filter field or change its type.
-      tags:
-        - Filters
-    delete:
-      operationId: FiltersController_remove
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SuccessDto'
-      summary: Delete a custom filter field and the values documents had for it.
-      tags:
-        - Filters
   /archive:
     get:
       operationId: ArchiveController_listArchivedProjects
@@ -1304,12 +1210,6 @@ components:
         projectId:
           type: string
           minLength: 1
-        filterValues:
-          type: string
-          description: |-
-            JSON-encoded map of `{ [filterDefinitionId]: "raw string value" }` for the
-            custom filter fields (Phase 3). Sent as a form field alongside the file since
-            uploads are multipart/form-data.
       required:
         - file
         - projectId
@@ -1391,31 +1291,6 @@ components:
         - PROCESSING
         - PROCESSED
         - FAILED
-    FilterType:
-      type: string
-      enum:
-        - TEXT
-        - NUMBER
-        - DATE
-    DocumentFilterValueDto:
-      type: object
-      properties:
-        type:
-          allOf:
-            - $ref: '#/components/schemas/FilterType'
-        filterDefinitionId:
-          type: string
-        name:
-          type: string
-        value:
-          type: string
-          nullable: true
-          description: Text as entered, a number as text, or an ISO date.
-      required:
-        - type
-        - filterDefinitionId
-        - name
-        - value
     DocumentDetailDto:
       type: object
       properties:
@@ -1449,10 +1324,6 @@ components:
           type: string
           nullable: true
           description: The first 150 characters of the extracted text.
-        filterValues:
-          type: array
-          items:
-            $ref: '#/components/schemas/DocumentFilterValueDto'
       required:
         - status
         - id
@@ -1465,7 +1336,6 @@ components:
         - extractedAt
         - pageCount
         - textPreview
-        - filterValues
     DocumentListItemDto:
       type: object
       properties:
@@ -1774,57 +1644,6 @@ components:
       properties:
         targetProjectId:
           type: string
-    FilterDefinitionDto:
-      type: object
-      properties:
-        type:
-          allOf:
-            - $ref: '#/components/schemas/FilterType'
-        id:
-          type: string
-        name:
-          type: string
-        order:
-          type: number
-          description: Display position, lowest first.
-        createdAt:
-          format: date-time
-          type: string
-        updatedAt:
-          format: date-time
-          type: string
-      required:
-        - type
-        - id
-        - name
-        - order
-        - createdAt
-        - updatedAt
-    CreateFilterDefinitionDto:
-      type: object
-      properties:
-        type:
-          allOf:
-            - $ref: '#/components/schemas/FilterType'
-        name:
-          type: string
-          minLength: 1
-          maxLength: 60
-          pattern: \S
-      required:
-        - type
-        - name
-    UpdateFilterDefinitionDto:
-      type: object
-      properties:
-        type:
-          allOf:
-            - $ref: '#/components/schemas/FilterType'
-        name:
-          type: string
-          minLength: 1
-          maxLength: 60
-          pattern: \S
     ArchiveOperation:
       type: string
       enum:

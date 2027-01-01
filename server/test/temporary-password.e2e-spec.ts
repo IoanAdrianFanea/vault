@@ -92,7 +92,6 @@ describe('Temporary password (e2e)', () => {
       ['post', '/documents/upload'],
       ['post', '/exports'],
       ['get', '/projects'],
-      ['get', '/filters'],
       ['patch', '/auth/me'],
     ];
 

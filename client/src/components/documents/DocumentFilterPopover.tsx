@@ -1,12 +1,10 @@
 /*
-Popover form for filtering documents by keyword, project and the admin-defined
-custom fields, with date range validation. Edits a draft and applies it only on
-submit.
+Popover form for filtering documents by keyword and project. Edits a draft and
+applies it only on submit.
 */
 
 
-import { useId, type FormEvent } from 'react';
-import type { FilterDefinition } from '../../api/filters';
+import { useId, useState, type FormEvent } from 'react';
 import type { Project } from '../../api/projects';
 import { Badge, Button, FormField, Input, Popover, Select } from '../ui';
 import {
@@ -14,14 +12,12 @@ import {
   normaliseFilters,
   type AppliedFilters,
 } from './documentFilters';
-import { useFilterDraft } from './useFilterDraft';
 
 export interface DocumentFilterPopoverProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   applied: AppliedFilters;
   projects: Project[];
-  filterDefinitions: FilterDefinition[];
   appliedCount: number;
   onApply: (next: AppliedFilters) => void;
   onClearAll: () => void;
@@ -30,7 +26,6 @@ export interface DocumentFilterPopoverProps {
 interface FilterPanelProps {
   applied: AppliedFilters;
   projects: Project[];
-  filterDefinitions: FilterDefinition[];
   appliedCount: number;
   onApply: (next: AppliedFilters) => void;
   onClearAll: () => void;
@@ -39,21 +34,17 @@ interface FilterPanelProps {
 function FilterPanel({
   applied,
   projects,
-  filterDefinitions,
   appliedCount,
   onApply,
   onClearAll,
 }: FilterPanelProps) {
-  const { draft, setDraft, sortedDefs, dateErrors, hasErrors, setCustomValue } =
-    useFilterDraft(applied, filterDefinitions);
+  const [draft, setDraft] = useState<AppliedFilters>(applied);
   const keywordId = useId();
   const projectFieldId = useId();
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!hasErrors) {
-      onApply(normaliseFilters(draft));
-    }
+    onApply(normaliseFilters(draft));
   };
 
   return (
@@ -95,64 +86,13 @@ function FilterPanel({
           </Select>
         </FormField>
 
-        {sortedDefs.map((def) => {
-          const raw = draft.customFilters[def.id] ?? {};
-          const fieldId = `custom-filter-${def.id}`;
-
-          if (def.type === 'DATE') {
-            const dateError = dateErrors[def.id];
-            return (
-              <FormField
-                key={def.id}
-                label={def.name}
-                error={dateError}
-                className="col-span-2"
-              >
-                <div className="flex items-center gap-2">
-                  <Input
-                    type="date"
-                    size="sm"
-                    aria-label="From"
-                    invalid={Boolean(dateError)}
-                    value={raw.from ?? ''}
-                    onChange={(e) => setCustomValue(def.id, { from: e.target.value })}
-                  />
-                  <span className="text-small text-ink-muted">to</span>
-                  <Input
-                    type="date"
-                    size="sm"
-                    aria-label="To"
-                    invalid={Boolean(dateError)}
-                    value={raw.to ?? ''}
-                    onChange={(e) => setCustomValue(def.id, { to: e.target.value })}
-                  />
-                </div>
-              </FormField>
-            );
-          }
-
-          return (
-            <FormField key={def.id} label={def.name} htmlFor={fieldId}>
-              <Input
-                id={fieldId}
-                size="sm"
-                type={def.type === 'NUMBER' ? 'number' : 'text'}
-                placeholder={
-                  def.type === 'NUMBER' ? 'e.g. 500' : `Enter ${def.name.toLowerCase()}`
-                }
-                value={raw.value ?? ''}
-                onChange={(e) => setCustomValue(def.id, { value: e.target.value })}
-              />
-            </FormField>
-          );
-        })}
       </div>
 
       <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
         <Button variant="ghost" size="sm" onClick={onClearAll}>
           Clear all
         </Button>
-        <Button type="submit" variant="dark" size="sm" disabled={hasErrors}>
+        <Button type="submit" variant="dark" size="sm">
           Apply filters
         </Button>
       </div>
@@ -165,7 +105,6 @@ export function DocumentFilterPopover({
   onOpenChange,
   applied,
   projects,
-  filterDefinitions,
   appliedCount,
   onApply,
   onClearAll,
@@ -195,7 +134,6 @@ export function DocumentFilterPopover({
         <FilterPanel
           applied={applied}
           projects={projects}
-          filterDefinitions={filterDefinitions}
           appliedCount={appliedCount}
           onApply={(next) => {
             onApply(next);

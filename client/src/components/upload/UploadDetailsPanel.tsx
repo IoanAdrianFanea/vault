@@ -1,12 +1,9 @@
 /*
-The Upload page's details: the project to upload into and the custom filter
-fields, whose values apply to every file in the batch.
+The Upload page's details: the project to upload into.
 */
 
-import type { Dispatch, SetStateAction } from 'react';
-import type { FilterDefinition } from '../../api/filters';
 import type { Project } from '../../api/projects';
-import { FormField, Input, Select } from '../ui';
+import { FormField, Select } from '../ui';
 
 interface UploadDetailsPanelProps {
   projects: Project[];
@@ -14,9 +11,6 @@ interface UploadDetailsPanelProps {
   selectedProjectId: string;
   setSelectedProjectId: (id: string) => void;
   projectError: string | undefined;
-  filterDefs: FilterDefinition[];
-  filterValues: Record<string, string>;
-  setFilterValues: Dispatch<SetStateAction<Record<string, string>>>;
 }
 
 export function UploadDetailsPanel({
@@ -25,9 +19,6 @@ export function UploadDetailsPanel({
   selectedProjectId,
   setSelectedProjectId,
   projectError,
-  filterDefs,
-  filterValues,
-  setFilterValues,
 }: UploadDetailsPanelProps) {
   return (
     <div className="rounded border border-line bg-canvas">
@@ -70,65 +61,6 @@ export function UploadDetailsPanel({
             )}
           </Select>
         </FormField>
-
-        {filterDefs.length > 0 && (
-          <div>
-            <h3 className="text-label uppercase text-ink-muted">
-              Document details
-            </h3>
-            <p className="text-small text-ink-muted">
-              Applied to every file in this batch.
-            </p>
-            <div className="mt-2 grid grid-cols-2 gap-3 max-md:grid-cols-1">
-              {filterDefs.map((def) => (
-                <FormField
-                  key={def.id}
-                  label={def.name}
-                  htmlFor={`filter-${def.id}`}
-                >
-                  {def.type === 'NUMBER' ? (
-                    <Input
-                      id={`filter-${def.id}`}
-                      type="number"
-                      value={filterValues[def.id] ?? ''}
-                      onChange={(e) =>
-                        setFilterValues((prev) => ({
-                          ...prev,
-                          [def.id]: e.target.value,
-                        }))
-                      }
-                    />
-                  ) : def.type === 'DATE' ? (
-                    <Input
-                      id={`filter-${def.id}`}
-                      type="date"
-                      value={filterValues[def.id] ?? ''}
-                      onChange={(e) =>
-                        setFilterValues((prev) => ({
-                          ...prev,
-                          [def.id]: e.target.value,
-                        }))
-                      }
-                    />
-                  ) : (
-                    <Input
-                      id={`filter-${def.id}`}
-                      type="text"
-                      placeholder={`Enter ${def.name.toLowerCase()}`}
-                      value={filterValues[def.id] ?? ''}
-                      onChange={(e) =>
-                        setFilterValues((prev) => ({
-                          ...prev,
-                          [def.id]: e.target.value,
-                        }))
-                      }
-                    />
-                  )}
-                </FormField>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

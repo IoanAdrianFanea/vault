@@ -7,15 +7,12 @@ browser session.
 
 
 import type {
-  CustomFilterQueryValue,
   DocumentStatus,
   DocumentStatusCounts,
   ListDocumentsFilters,
 } from '../../api/documents';
-import type { FilterDefinition } from '../../api/filters';
 import type { DropdownOption } from '../ui';
 import { documentStatusStyles } from '../ui';
-import { formatIsoDate } from '../../utils/format';
 
 export const ALL_PROJECTS = 'all';
 export const PROJECT_STORAGE_KEY = 'documents:selectedProject';
@@ -27,7 +24,6 @@ export type DocumentSortBy = NonNullable<ListDocumentsFilters['sortBy']>;
 export interface AppliedFilters {
   projectId: string;
   keyword: string;
-  customFilters: Record<string, CustomFilterQueryValue>;
 }
 
 export interface FilterChip {
@@ -68,59 +64,22 @@ export function createEmptyFilters(projectId: string = ALL_PROJECTS): AppliedFil
   return {
     projectId,
     keyword: '',
-    customFilters: {},
   };
-}
-
-export function sortFilterDefinitions(definitions: FilterDefinition[]): FilterDefinition[] {
-  return [...definitions].sort((a, b) => {
-    if (a.order !== b.order) {
-      return a.order - b.order;
-    }
-    return a.name.localeCompare(b.name);
-  });
 }
 
 export function normaliseFilters(filters: AppliedFilters): AppliedFilters {
   const trimmedKeyword = filters.keyword.trim();
-  const nextCustom: Record<string, CustomFilterQueryValue> = {};
-
-  for (const [id, entry] of Object.entries(filters.customFilters)) {
-    const val = entry.value?.trim();
-    const from = entry.from?.trim();
-    const to = entry.to?.trim();
-
-    const cleaned: CustomFilterQueryValue = {};
-    if (val) cleaned.value = val;
-    if (from) cleaned.from = from;
-    if (to) cleaned.to = to;
-
-    if (cleaned.value || cleaned.from || cleaned.to) {
-      nextCustom[id] = cleaned;
-    }
-  }
 
   return {
     projectId: filters.projectId,
     keyword: trimmedKeyword,
-    customFilters: nextCustom,
   };
 }
 
-export function countAppliedFilters(
-  filters: AppliedFilters,
-  definitions: FilterDefinition[],
-): number {
+export function countAppliedFilters(filters: AppliedFilters): number {
   let count = 0;
   if (filters.projectId !== ALL_PROJECTS) count++;
   if (filters.keyword.trim().length > 0) count++;
-
-  for (const def of definitions) {
-    const entry = filters.customFilters[def.id];
-    if (entry && (entry.value || entry.from || entry.to)) {
-      count++;
-    }
-  }
 
   return count;
 }
@@ -133,22 +92,15 @@ export function hasActiveFilters(
   if (filters.projectId !== ALL_PROJECTS) return true;
   if (filters.keyword.trim().length > 0) return true;
 
-  for (const entry of Object.values(filters.customFilters)) {
-    if (entry && (entry.value || entry.from || entry.to)) {
-      return true;
-    }
-  }
-
   return false;
 }
 
 export function buildFilterChips(args: {
   filters: AppliedFilters;
   projectName: string | null;
-  definitions: FilterDefinition[];
   status: DocumentStatus | undefined;
 }): FilterChip[] {
-  const { filters, projectName, definitions, status } = args;
+  const { filters, projectName, status } = args;
   const chips: FilterChip[] = [];
 
   if (filters.projectId !== ALL_PROJECTS) {
@@ -165,45 +117,6 @@ export function buildFilterChips(args: {
       label: 'Keyword',
       value: filters.keyword.trim(),
     });
-  }
-
-  const sortedDefs = sortFilterDefinitions(definitions);
-  for (const def of sortedDefs) {
-    const entry = filters.customFilters[def.id];
-    if (!entry) continue;
-
-    if (def.type === 'DATE') {
-      const from = entry.from?.trim();
-      const to = entry.to?.trim();
-      if (from && to) {
-        chips.push({
-          key: `custom:${def.id}`,
-          label: def.name,
-          value: `${formatIsoDate(from)} – ${formatIsoDate(to)}`,
-        });
-      } else if (from) {
-        chips.push({
-          key: `custom:${def.id}`,
-          label: def.name,
-          value: `From ${formatIsoDate(from)}`,
-        });
-      } else if (to) {
-        chips.push({
-          key: `custom:${def.id}`,
-          label: def.name,
-          value: `Until ${formatIsoDate(to)}`,
-        });
-      }
-    } else {
-      const val = entry.value?.trim();
-      if (val) {
-        chips.push({
-          key: `custom:${def.id}`,
-          label: def.name,
-          value: val,
-        });
-      }
-    }
   }
 
   if (status) {
@@ -225,8 +138,6 @@ export function toListQuery(
   return {
     projectId: filters.projectId === ALL_PROJECTS ? undefined : filters.projectId,
     mainFilter: filters.keyword.trim() || undefined,
-    customFilters:
-      Object.keys(filters.customFilters).length > 0 ? filters.customFilters : undefined,
     status,
     sortBy,
   };

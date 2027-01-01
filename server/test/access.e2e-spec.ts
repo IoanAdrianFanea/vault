@@ -54,7 +54,6 @@ describe('Access control (e2e)', () => {
     admin: '',
     memberA: '',
     memberB: '',
-    filter: '',
     docA: '',
     docB: '',
   };
@@ -123,11 +122,6 @@ describe('Access control (e2e)', () => {
         { userId: ids.memberB, projectId: ids.projectB },
       ],
     });
-    ids.filter = (
-      await t.prisma.filterDefinition.create({
-        data: { name: 'Reference', type: 'TEXT' },
-      })
-    ).id;
 
     tokens.admin = await login('admin@vault.test');
     tokens.memberA = await login('member-a@vault.test');
@@ -165,7 +159,6 @@ describe('Access control (e2e)', () => {
       ['post', '/exports'],
       ['get', '/projects'],
       ['get', '/users'],
-      ['get', '/filters'],
       ['get', '/recycle-bin'],
       ['get', '/archive'],
     ];
@@ -371,10 +364,6 @@ describe('Access control (e2e)', () => {
           accountStatus: true,
         },
       }),
-      filters: await t.prisma.filterDefinition.findMany({
-        orderBy: { id: 'asc' },
-        select: { id: true, name: true, type: true },
-      }),
       documents: await t.prisma.document.findMany({
         orderBy: { id: 'asc' },
         select: {
@@ -418,9 +407,6 @@ describe('Access control (e2e)', () => {
       ['patch', '/users/:memberB', () => ({ fullName: 'Changed' })],
       ['patch', '/users/:memberB/status', () => ({ status: 'REJECTED' })],
       ['delete', '/users/:memberB', () => undefined],
-      ['post', '/filters', () => ({ name: 'Drawing number', type: 'TEXT' })],
-      ['patch', '/filters/:filter', () => ({ name: 'Renamed' })],
-      ['delete', '/filters/:filter', () => undefined],
       ['get', '/recycle-bin', () => undefined],
       ['get', '/recycle-bin/projects', () => undefined],
       ['get', '/recycle-bin/projects/:projectA/documents', () => undefined],

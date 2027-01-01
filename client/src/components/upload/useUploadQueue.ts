@@ -14,14 +14,9 @@ import { partitionFiles, toQueueItems, type UploadQueueItem } from './uploadQueu
 
 interface UploadQueueOptions {
   selectedProjectId: string;
-  /** Custom filter field values applied to every uploaded file. */
-  filterValues: Record<string, string>;
 }
 
-export function useUploadQueue({
-  selectedProjectId,
-  filterValues,
-}: UploadQueueOptions) {
+export function useUploadQueue({ selectedProjectId }: UploadQueueOptions) {
   const navigate = useNavigate();
   // Photos taken from the documents list on a phone arrive through this store.
   const [initialBatch] = useState(() => partitionFiles(peekPendingUploads()));
@@ -120,11 +115,7 @@ export function useUploadQueue({
       );
 
       try {
-        await documentsService.uploadDocument(
-          item.file,
-          selectedProjectId,
-          filterValues,
-        );
+        await documentsService.uploadDocument(item.file, selectedProjectId);
         setQueue((prev) =>
           prev.map((f) =>
             f.id === item.id ? { ...f, status: 'uploaded' } : f,

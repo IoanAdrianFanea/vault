@@ -9,20 +9,12 @@ DocumentDeleteService.
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProjectAccessService } from '../projects/project-access.service';
-import {
-  DocumentStatus,
-  type FilterDefinition,
-  type Prisma,
-} from '@prisma/client';
+import { DocumentStatus, type Prisma } from '@prisma/client';
 import {
   type DocumentsSortBy,
   type ListDocumentsQueryDto,
 } from './dto/list-documents-query.dto';
 import { LIVE_PROJECT_WHERE } from '../projects/project-visibility';
-import {
-  buildCustomFilterWhereClauses,
-  parseQueryCustomFilters,
-} from './filter-values.util';
 
 @Injectable()
 export class DocumentReadService {
@@ -57,13 +49,6 @@ export class DocumentReadService {
             pageCount: true,
           },
         },
-        filterValues: {
-          include: {
-            filterDefinition: {
-              select: { id: true, name: true, type: true },
-            },
-          },
-        },
       },
     });
 
@@ -89,15 +74,6 @@ export class DocumentReadService {
       extractedAt: document.text?.extractedAt ?? null,
       pageCount: document.text?.pageCount ?? null,
       textPreview,
-      filterValues: document.filterValues.map((value) => ({
-        filterDefinitionId: value.filterDefinition.id,
-        name: value.filterDefinition.name,
-        type: value.filterDefinition.type,
-        value:
-          value.valueText ??
-          (value.valueNumber !== null ? String(value.valueNumber) : null) ??
-          (value.valueDate ? value.valueDate.toISOString() : null),
-      })),
     };
   }
 
@@ -109,7 +85,6 @@ export class DocumentReadService {
     options: {
       includeStatus?: boolean;
       allowedProjectIds?: string[] | null;
-      filterDefinitions?: FilterDefinition[];
     } = {},
   ): Prisma.DocumentWhereInput {
     const whereClauses: Prisma.DocumentWhereInput[] = [];
@@ -151,33 +126,11 @@ export class DocumentReadService {
       });
     }
 
-    // Admin-configurable custom filters (Phase 3) — one AND-clause per active filter.
-    const customFilters = parseQueryCustomFilters(query.customFilters);
-    if (Object.keys(customFilters).length > 0 && options.filterDefinitions) {
-      whereClauses.push(
-        ...buildCustomFilterWhereClauses(
-          options.filterDefinitions,
-          customFilters,
-        ),
-      );
-    }
-
     if (options.includeStatus !== false && query.status) {
       whereClauses.push({ status: query.status });
     }
 
     return whereClauses.length > 0 ? { AND: whereClauses } : {};
-  }
-
-  /**
-   * Fetch filter definitions only when the query actually references custom filters,
-   * to avoid an unnecessary query on the (very common) unfiltered case.
-   */
-  private async getFilterDefinitionsIfNeeded(
-    query: ListDocumentsQueryDto,
-  ): Promise<FilterDefinition[]> {
-    if (!query.customFilters) return [];
-    return this.prisma.filterDefinition.findMany();
   }
 
   /**
@@ -187,11 +140,7 @@ export class DocumentReadService {
     const user = await this.projectAccess.findUser(userId);
     const allowedProjectIds =
       await this.projectAccess.getAccessibleProjectIds(user);
-    const filterDefinitions = await this.getFilterDefinitionsIfNeeded(query);
-    const where = this.buildDocumentsWhere(query, {
-      allowedProjectIds,
-      filterDefinitions,
-    });
+    const where = this.buildDocumentsWhere(query, { allowedProjectIds });
 
     const orderBy = this.getDocumentsOrderBy(query.sortBy);
 
@@ -240,11 +189,9 @@ export class DocumentReadService {
     const user = await this.projectAccess.findUser(userId);
     const allowedProjectIds =
       await this.projectAccess.getAccessibleProjectIds(user);
-    const filterDefinitions = await this.getFilterDefinitionsIfNeeded(query);
     const where = this.buildDocumentsWhere(query, {
       includeStatus: false,
       allowedProjectIds,
-      filterDefinitions,
     });
 
     const rows = await this.prisma.document.groupBy({

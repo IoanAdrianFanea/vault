@@ -23,7 +23,7 @@ Project-scoped visibility replaced an earlier company-wide model. It is implemen
 
 **Phase 2: access, admin console and auditability.** The admin console (projects, members, users, pending requests, recycle bin), project-scoped visibility on every read path, the registration lifecycle (email verification plus admin approval, password policy), self-service profile and password changes, soft delete with a deletion log, a 30-day recycle bin and a nightly purge. Project members can delete in their own projects.
 
-**Phase 3: custom filters and search.** Up to five admin-defined filter fields (text, number or date) entered at upload and usable on the document list, combined with keyword search. Images are OCR'd with `tesseract.js`, so they are searchable like PDFs.
+**Phase 3: custom filters and search.** Up to five admin-defined filter fields (text, number or date) entered at upload and usable on the document list, combined with keyword search. Images are OCR'd with `tesseract.js`, so they are searchable like PDFs. The custom filters were removed later.
 
 **Phase 4: project archive and storage structure.** Admins archive a project into a verified zip with a manifest, download it, restore it, or delete it through the recycle bin. Storage uses a per-project layout (`active/`, `archived/`, `deleted/`), large files are gzipped when it saves enough space, and `npm run storage:migrate` moved legacy files to the new layout.
 
@@ -86,7 +86,6 @@ Status: **not started.** Native app evaluation, email attachment ingestion, offl
 - **Email verification:** the emailed link says it is valid for 24 hours, but no expiry is stored and there is no resend. The hashed token lives on `User`.
 - **Approval:** admins approve in `/admin/pending`. The admin email is only a notification.
 - **Search:** `searchDocuments` loads every accessible document with text into memory and filters in JavaScript, and returns at most 20 results. `GET /documents` returns at most 50 rows with no pagination.
-- **Custom filters:** changing a filter's type discards values already entered for it. There is no way to edit a document's filter values after upload.
 - **Unused fields:** `User.language` and `User.timezone` are writable through `PATCH /auth/me` but never read.
 - **New projects** have no members until an admin adds some.
 - **Project names** are trimmed and unique across all projects, ignoring upper and lower case, including archived ones and those in the recycle bin. A name in use is refused with 409, and the message says if the other project is archived or in the recycle bin.

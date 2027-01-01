@@ -22,7 +22,6 @@ import { ExportsModule } from './exports/exports.module';
 import { ProjectsModule } from './projects/projects.module';
 import { EmailModule } from './email/email.module';
 import { RecycleBinModule } from './recycle-bin/recycle-bin.module';
-import { FiltersModule } from './filters/filters.module';
 import { ArchiveModule } from './archive/archive.module';
 import { BackupModule } from './backup/backup.module';
 import { HealthModule } from './health/health.module';
@@ -48,7 +47,6 @@ import path from 'path';
     ProjectsModule,
     EmailModule,
     RecycleBinModule,
-    FiltersModule,
     ArchiveModule,
     BackupModule,
     HealthModule,

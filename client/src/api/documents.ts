@@ -9,24 +9,14 @@ import { apiRequest } from './http';
 import type { Schema } from './schema';
 
 export type DocumentStatus = Schema<'DocumentStatus'>;
-export type DocumentFilterValue = Schema<'DocumentFilterValueDto'>;
 /** A row of the document list. */
 export type DocumentListItem = Schema<'DocumentListItemDto'>;
-/** One document, with a text preview and its filter values. */
+/** One document, with a text preview. */
 export type DocumentDetail = Schema<'DocumentDetailDto'>;
-
-/** Raw value(s) submitted for one custom filter in a document list/search query. */
-export interface CustomFilterQueryValue {
-  value?: string;
-  from?: string;
-  to?: string;
-}
 
 export interface ListDocumentsFilters {
   projectId?: string;
   mainFilter?: string;
-  /** Keyed by FilterDefinition id — see filters.ts. */
-  customFilters?: Record<string, CustomFilterQueryValue>;
   status?: DocumentStatus;
   sortBy?: 'upload-newest' | 'upload-oldest' | 'name-asc' | 'name-desc' | 'status';
 }
@@ -46,9 +36,6 @@ function buildListDocumentsParams(
   if (filters.mainFilter && filters.mainFilter.trim() !== '') {
     params.set('mainFilter', filters.mainFilter);
   }
-  if (filters.customFilters && Object.keys(filters.customFilters).length > 0) {
-    params.set('customFilters', JSON.stringify(filters.customFilters));
-  }
   if (options.includeStatusAndSort) {
     if (filters.status) params.set('status', filters.status);
     if (filters.sortBy) params.set('sortBy', filters.sortBy);
@@ -62,17 +49,10 @@ export const documentsService = {
   /**
    * Upload a PDF file
    */
-  uploadDocument(
-    file: File,
-    projectId: string,
-    filterValues?: Record<string, string>,
-  ): Promise<UploadResponse> {
+  uploadDocument(file: File, projectId: string): Promise<UploadResponse> {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('projectId', projectId);
-    if (filterValues && Object.keys(filterValues).length > 0) {
-      formData.append('filterValues', JSON.stringify(filterValues));
-    }
 
     return apiRequest('/documents/upload', {
       method: 'POST',

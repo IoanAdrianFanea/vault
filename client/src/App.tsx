@@ -21,7 +21,6 @@ import AdminProjects from './pages/admin/AdminProjects';
 import AdminUsers from './pages/admin/AdminUsers';
 import AdminPending from './pages/admin/AdminPending';
 import AdminArchive from './pages/admin/AdminArchive';
-import AdminFilters from './pages/admin/AdminFilters';
 import AdminRecycleBin from './pages/admin/AdminRecycleBin';
 
 import { AdminLayout } from './components/admin/AdminLayout';
@@ -152,7 +151,6 @@ function App() {
             <Route path="pending" element={<AdminPending />} />
             <Route path="recycle-bin" element={<AdminRecycleBin />} />
             <Route path="archive" element={<AdminArchive />} />
-            <Route path="filters" element={<AdminFilters />} />
           </Route>
           <Route
             path="/"

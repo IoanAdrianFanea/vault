@@ -1,18 +1,16 @@
 /*
-Side drawer showing one document's details: status, custom field values, a text
-preview, and download, preview and delete actions. It loads the extracted text
-itself once the document is processed.
+Side drawer showing one document's details: status, a text preview, and
+download, preview and delete actions. It loads the extracted text itself once
+the document is processed.
 */
 
 
 import { useEffect, useState } from 'react';
 import type { Document } from '../../types';
-import type { FilterDefinition } from '../../api/filters';
 import { documentsService } from '../../api/documents';
 import { downloadDocument } from '../../api/exports';
-import { formatDateTime, formatIsoDate } from '../../utils/format';
+import { formatDateTime } from '../../utils/format';
 import { beginSave, describeSaveResult } from '../../utils/saveFile';
-import { sortFilterDefinitions } from './documentFilters';
 import {
   Button,
   Drawer,
@@ -29,7 +27,6 @@ export type DrawerDocumentState =
 
 export interface DocumentDrawerProps {
   state: DrawerDocumentState;
-  filterDefinitions: FilterDefinition[];
   onClose: () => void;
   onDelete: (documentId: string) => void;
   onOpenPreview: (document: Document) => void;
@@ -43,7 +40,6 @@ type TextState =
 
 export function DocumentDrawer({
   state,
-  filterDefinitions,
   onClose,
   onDelete,
   onOpenPreview,
@@ -143,14 +139,6 @@ export function DocumentDrawer({
   }
 
   const document = state.document;
-  const sortedDefs = sortFilterDefinitions(filterDefinitions);
-  const filterValueMap = new Map<string, string | null>();
-  if (document.filterValues) {
-    for (const fv of document.filterValues) {
-      filterValueMap.set(fv.filterDefinitionId, fv.value);
-    }
-  }
-
   const dateUploaded = document.uploadedAt
     ? formatDateTime(document.uploadedAt)
     : document.uploadDate;
@@ -207,25 +195,6 @@ export function DocumentDrawer({
               <dd className="text-ink tabular-nums">{document.pageCount}</dd>
             </>
           )}
-
-          {sortedDefs.map((def) => {
-            const rawVal = filterValueMap.get(def.id);
-            const displayVal =
-              rawVal !== undefined && rawVal !== null && rawVal.trim().length > 0
-                ? def.type === 'DATE'
-                  ? formatIsoDate(rawVal)
-                  : rawVal
-                : '—';
-
-            return (
-              <div key={def.id} className="contents">
-                <dt className="text-label uppercase text-ink-muted">
-                  {def.name}
-                </dt>
-                <dd className="text-ink tabular-nums">{displayVal}</dd>
-              </div>
-            );
-          })}
         </dl>
 
         <div>

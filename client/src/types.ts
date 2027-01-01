@@ -5,10 +5,10 @@ renders, which differs from the raw API type.
 */
 
 
-import type { DocumentFilterValue, DocumentStatus } from './api/documents';
+import type { DocumentStatus } from './api/documents';
 
 // API types, re-exported for the UI code that imports them from here.
-export type { DocumentFilterValue, DocumentStatus } from './api/documents';
+export type { DocumentStatus } from './api/documents';
 
 export interface Document {
   id: string;
@@ -21,7 +21,6 @@ export interface Document {
   errorMessage?: string;
   pageCount?: number;
   extractedText?: string;
-  filterValues?: DocumentFilterValue[];
   projectName?: string;
   sizeBytes?: number;
   uploadedAt?: string;

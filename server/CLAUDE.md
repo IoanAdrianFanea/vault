@@ -21,7 +21,7 @@ The repo-wide rules are in `../CLAUDE.md`.
   - 401: not signed in.
   - 403: signed in but not allowed, for example a non-admin on an admin endpoint or uploading to a project you're not a member of.
   - 404: the record doesn't exist, or it's a document outside the user's projects. Never reveal that it exists.
-  - 409: duplicate, for example an email or filter name that's already taken.
+  - 409: duplicate, for example an email or project name that's already taken.
 
 ## Naming
 

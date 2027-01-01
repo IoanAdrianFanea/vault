@@ -4,7 +4,7 @@ today, field for field.
 */
 
 import { ApiProperty } from '@nestjs/swagger';
-import { DocumentStatus, FilterType } from '@prisma/client';
+import { DocumentStatus } from '@prisma/client';
 
 /** A row of the document list. */
 export class DocumentListItemDto {
@@ -21,17 +21,7 @@ export class DocumentListItemDto {
   uploadedByEmail: string | null;
 }
 
-/** A document's value for one custom filter field. */
-export class DocumentFilterValueDto {
-  filterDefinitionId: string;
-  name: string;
-  @ApiProperty({ enum: FilterType, enumName: 'FilterType' })
-  type: FilterType;
-  /** Text as entered, a number as text, or an ISO date. */
-  value: string | null;
-}
-
-/** One document with a preview of its text and its filter values. */
+/** One document with a preview of its text. */
 export class DocumentDetailDto {
   id: string;
   projectName: string;
@@ -46,7 +36,6 @@ export class DocumentDetailDto {
   pageCount: number | null;
   /** The first 150 characters of the extracted text. */
   textPreview: string | null;
-  filterValues: DocumentFilterValueDto[];
 }
 
 /** How many documents are in each status. */

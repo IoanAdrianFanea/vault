@@ -8,7 +8,6 @@ projects.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Project } from '../../api/projects';
-import type { FilterDefinition } from '../../api/filters';
 import {
   Dropdown,
   Menu,
@@ -29,7 +28,6 @@ export interface DocumentsToolbarProps {
   projects: Project[];
   isAdmin: boolean;
   applied: AppliedFilters;
-  filterDefinitions: FilterDefinition[];
   appliedFilterCount: number;
   sortBy: DocumentSortBy;
   countLabel: string | null;
@@ -44,7 +42,6 @@ export function DocumentsToolbar({
   projects,
   isAdmin,
   applied,
-  filterDefinitions,
   appliedFilterCount,
   sortBy,
   countLabel,
@@ -89,7 +86,6 @@ export function DocumentsToolbar({
           onOpenChange={setIsFilterOpen}
           applied={applied}
           projects={projects}
-          filterDefinitions={filterDefinitions}
           appliedCount={appliedFilterCount}
           onApply={onApplyFilters}
           onClearAll={onClearPopoverFilters}
