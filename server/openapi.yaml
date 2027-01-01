@@ -453,6 +453,13 @@ paths:
               - name-asc
               - name-desc
               - status
+        - name: page
+          required: false
+          in: query
+          description: Page number, starting at 1. Each page holds 50 documents.
+          schema:
+            minimum: 1
+            type: number
       responses:
         '200':
           description: OK
@@ -531,16 +538,21 @@ paths:
               - name-asc
               - name-desc
               - status
+        - name: page
+          required: false
+          in: query
+          description: Page number, starting at 1. Each page holds 50 documents.
+          schema:
+            minimum: 1
+            type: number
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/DocumentListItemDto'
-      summary: List the documents the user can see, filtered and sorted (at most 50).
+                $ref: '#/components/schemas/DocumentListPageDto'
+      summary: List the documents the user can see, filtered and sorted, 50 a page.
       tags:
         - Documents
   /documents/bulk-delete:
@@ -1374,6 +1386,25 @@ components:
         - uploadedAt
         - errorMessage
         - uploadedByEmail
+    DocumentListPageDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentListItemDto'
+        total:
+          type: number
+          description: How many documents match the filters, across all pages.
+        page:
+          type: number
+        pageSize:
+          type: number
+      required:
+        - items
+        - total
+        - page
+        - pageSize
     SuccessDto:
       type: object
       properties:

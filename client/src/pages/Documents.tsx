@@ -43,11 +43,9 @@ import {
 } from '../components/documents/documentCsv';
 import {
   ALL_PROJECTS,
-  DOCUMENT_LIST_LIMIT,
   DOCUMENT_SORT_OPTIONS,
   buildFilterChips,
   countAppliedFilters,
-  getMatchingTotal,
   hasActiveFilters,
 } from '../components/documents/documentFilters';
 import { BulkActionBar } from '../components/documents/BulkActionBar';
@@ -58,6 +56,7 @@ import {
   type DocumentFilterSheetApply,
 } from '../components/documents/DocumentFilterSheet';
 import { DocumentPreviewModal } from '../components/documents/DocumentPreviewModal';
+import { DocumentsPager } from '../components/documents/DocumentsPager';
 import { DocumentTable } from '../components/documents/DocumentTable';
 import { DocumentsSummaryBar } from '../components/documents/DocumentsSummaryBar';
 import { DocumentsToolbar } from '../components/documents/DocumentsToolbar';
@@ -86,13 +85,13 @@ export default function Documents() {
   const {
     statusFilter,
     applied,
-    setApplied,
     sortBy,
-    setSortBy,
+    page,
+    goToPage,
     projects,
-    setStatusParam,
     handleProjectChange,
     handleApplyFilters,
+    handleApplyFilterSheet: applyFilterSheet,
     handleClearPopoverFilters,
     handleClearAllFilters,
     handleRemoveChip,
@@ -109,7 +108,7 @@ export default function Documents() {
     hasInProgress,
     reload,
     handleRetryLoad,
-  } = useDocumentList(applied, statusFilter, sortBy);
+  } = useDocumentList(applied, statusFilter, sortBy, page, goToPage);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const selectedDocument = useDocumentPreview(id, rows);
@@ -134,7 +133,7 @@ export default function Documents() {
   }, []);
 
   // Selection reset on result key change (adjust state during render)
-  const resultKey = JSON.stringify([applied, statusFilter ?? null, sortBy]);
+  const resultKey = JSON.stringify([applied, statusFilter ?? null, sortBy, page]);
   const [selectionKey, setSelectionKey] = useState(resultKey);
   if (selectionKey !== resultKey) {
     setSelectionKey(resultKey);
@@ -142,8 +141,10 @@ export default function Documents() {
   }
 
   // Derived values
-  const total = counts ? getMatchingTotal(counts, statusFilter) : rows.length;
-  const isCapped = counts ? total > DOCUMENT_LIST_LIMIT : rows.length >= DOCUMENT_LIST_LIMIT;
+  const total = snapshot?.total ?? 0;
+  const isCapped = total > rows.length;
+  const pageCount = snapshot ? Math.ceil(total / snapshot.pageSize) : 1;
+  const firstShown = snapshot ? (page - 1) * snapshot.pageSize + 1 : 0;
   const totalBytes = rows.reduce((acc, doc) => acc + (doc.sizeBytes ?? 0), 0);
   const selectedRows = rows.filter((d) => selectedIds.has(d.id));
   const projectName =
@@ -162,7 +163,7 @@ export default function Documents() {
   const countLabel = !snapshot
     ? null
     : isCapped
-    ? `Showing the first ${DOCUMENT_LIST_LIMIT} documents — narrow with filters`
+    ? `Showing ${formatCount(firstShown)}–${formatCount(firstShown + rows.length - 1)} of ${formatCount(total)} documents`
     : `Showing ${formatCountLabel(rows.length, 'document', 'documents')}`;
 
   const handleOpenPreview = (docId: string) => {
@@ -274,10 +275,7 @@ export default function Documents() {
   };
 
   const handleApplyFilterSheet = (next: DocumentFilterSheetApply) => {
-    setApplied(next.filters);
-    setSortBy(next.sortBy);
-    // Only touch the URL when the status changed, so Apply doesn't stack history entries.
-    if (next.status !== (statusFilter ?? null)) setStatusParam(next.status);
+    applyFilterSheet(next);
     setIsFilterSheetOpen(false);
   };
 
@@ -451,6 +449,7 @@ export default function Documents() {
                 onOpen={handleOpenPreview}
                 onDownload={handleDownloadDocument}
               />
+              <DocumentsPager page={page} pageCount={pageCount} onPageChange={goToPage} />
             </>
           )}
         </div>
@@ -538,6 +537,7 @@ export default function Documents() {
               onRetry={SHOW_RETRY ? handleRetryProcessing : undefined}
             />
             {renderSummaryBar(false)}
+            <DocumentsPager page={page} pageCount={pageCount} onPageChange={goToPage} />
           </>
         )}
       </div>

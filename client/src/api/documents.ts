@@ -1,5 +1,5 @@
 /*
-Client for the document endpoints: upload, list with filters and sorting, status
+Client for the document endpoints: upload, a page of the list with filters and sorting, status
 counts, single document and extracted text, search and single or bulk delete.
 Also defines the document-related response types.
 */
@@ -11,6 +11,8 @@ import type { Schema } from './schema';
 export type DocumentStatus = Schema<'DocumentStatus'>;
 /** A row of the document list. */
 export type DocumentListItem = Schema<'DocumentListItemDto'>;
+/** One page of the document list, with the total of all matches. */
+export type DocumentListPage = Schema<'DocumentListPageDto'>;
 /** One document, with a text preview. */
 export type DocumentDetail = Schema<'DocumentDetailDto'>;
 
@@ -19,6 +21,8 @@ export interface ListDocumentsFilters {
   mainFilter?: string;
   status?: DocumentStatus;
   sortBy?: 'upload-newest' | 'upload-oldest' | 'name-asc' | 'name-desc' | 'status';
+  /** List only, starting at 1. */
+  page?: number;
 }
 
 export type DocumentStatusCounts = Schema<'DocumentStatusCountsDto'>;
@@ -62,10 +66,11 @@ export const documentsService = {
   },
 
   /**
-   * Get all documents for current user
+   * Get one page of the current user's documents
    */
-  listDocuments(filters?: ListDocumentsFilters): Promise<DocumentListItem[]> {
+  listDocuments(filters?: ListDocumentsFilters): Promise<DocumentListPage> {
     const params = buildListDocumentsParams(filters, { includeStatusAndSort: true });
+    if (filters?.page && filters.page > 1) params.set('page', String(filters.page));
 
     const queryString = params.toString();
     const path = queryString ? `/documents?${queryString}` : '/documents';

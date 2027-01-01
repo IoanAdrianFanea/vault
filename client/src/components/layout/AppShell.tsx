@@ -211,6 +211,8 @@ export function AppShell({ children }: AppShellProps) {
     } else {
       nextParams.set('status', status);
     }
+    // A new filter starts again from page 1.
+    nextParams.delete('page');
     setSearchParams(nextParams);
   };
 

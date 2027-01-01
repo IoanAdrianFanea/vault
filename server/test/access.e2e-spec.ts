@@ -181,7 +181,7 @@ describe('Access control (e2e)', () => {
         .get('/documents')
         .set(bearer(tokens.memberA))
         .expect(200);
-      const docs = bodyOf<DocumentRow[]>(res);
+      const docs = bodyOf<{ items: DocumentRow[] }>(res).items;
       const listed = docs.map((d) => d.id);
       expect(listed).toContain(ids.docA);
       expect(listed).not.toContain(ids.docB);
@@ -327,7 +327,9 @@ describe('Access control (e2e)', () => {
         .get('/documents')
         .set(bearer(tokens.memberB))
         .expect(200);
-      const listed = bodyOf<DocumentRow[]>(res).map((d) => d.id);
+      const listed = bodyOf<{ items: DocumentRow[] }>(res).items.map(
+        (d) => d.id,
+      );
       expect(listed).toContain(ids.docB);
       expect(listed).not.toContain(ids.docA);
       await request(server)
@@ -456,7 +458,9 @@ describe('Access control (e2e)', () => {
         .get('/documents')
         .set(bearer(tokens.admin))
         .expect(200);
-      const listed = bodyOf<DocumentRow[]>(list).map((d) => d.id);
+      const listed = bodyOf<{ items: DocumentRow[] }>(list).items.map(
+        (d) => d.id,
+      );
       expect(listed).toEqual(expect.arrayContaining([ids.docA, ids.docB]));
 
       const search = await request(server)

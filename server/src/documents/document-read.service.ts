@@ -16,6 +16,8 @@ import {
 } from './dto/list-documents-query.dto';
 import { LIVE_PROJECT_WHERE } from '../projects/project-visibility';
 
+export const DOCUMENTS_PAGE_SIZE = 50;
+
 @Injectable()
 export class DocumentReadService {
   constructor(
@@ -134,7 +136,7 @@ export class DocumentReadService {
   }
 
   /**
-   * List all documents with optional filters/sorting
+   * One page of documents with optional filters/sorting, and how many match
    */
   async listDocuments(userId: string, query: ListDocumentsQueryDto) {
     const user = await this.projectAccess.findUser(userId);
@@ -143,35 +145,40 @@ export class DocumentReadService {
     const where = this.buildDocumentsWhere(query, { allowedProjectIds });
 
     const orderBy = this.getDocumentsOrderBy(query.sortBy);
+    const page = query.page ?? 1;
 
-    const documents = await this.prisma.document.findMany({
-      where,
-      orderBy,
-      take: 50,
-      select: {
-        id: true,
-        projectId: true,
-        originalFilename: true,
-        mimeType: true,
-        sizeBytes: true,
-        uploadedAt: true,
-        status: true,
-        errorMessage: true,
-        uploadedByEmail: true,
-        uploadedBy: {
-          select: {
-            email: true,
+    const [total, documents] = await this.prisma.$transaction([
+      this.prisma.document.count({ where }),
+      this.prisma.document.findMany({
+        where,
+        orderBy,
+        skip: (page - 1) * DOCUMENTS_PAGE_SIZE,
+        take: DOCUMENTS_PAGE_SIZE,
+        select: {
+          id: true,
+          projectId: true,
+          originalFilename: true,
+          mimeType: true,
+          sizeBytes: true,
+          uploadedAt: true,
+          status: true,
+          errorMessage: true,
+          uploadedByEmail: true,
+          uploadedBy: {
+            select: {
+              email: true,
+            },
+          },
+          project: {
+            select: {
+              name: true,
+            },
           },
         },
-        project: {
-          select: {
-            name: true,
-          },
-        },
-      },
-    });
+      }),
+    ]);
 
-    return documents.map((doc) => ({
+    const items = documents.map((doc) => ({
       id: doc.id,
       projectId: doc.projectId,
       projectName: doc.project.name,
@@ -183,6 +190,7 @@ export class DocumentReadService {
       errorMessage: doc.errorMessage,
       uploadedByEmail: doc.uploadedBy?.email ?? doc.uploadedByEmail ?? null,
     }));
+    return { items, total, page, pageSize: DOCUMENTS_PAGE_SIZE };
   }
 
   async getStatusCounts(userId: string, query: ListDocumentsQueryDto) {
@@ -215,21 +223,26 @@ export class DocumentReadService {
     return counts;
   }
 
+  /**
+   * The id comes last in every order, so documents with the same name, date
+   * or status keep one fixed order and none repeats or goes missing between
+   * pages.
+   */
   private getDocumentsOrderBy(
     sortBy?: DocumentsSortBy,
   ): Prisma.DocumentOrderByWithRelationInput[] {
     switch (sortBy) {
       case 'upload-oldest':
-        return [{ uploadedAt: 'asc' }];
+        return [{ uploadedAt: 'asc' }, { id: 'asc' }];
       case 'name-asc':
-        return [{ originalFilename: 'asc' }];
+        return [{ originalFilename: 'asc' }, { id: 'asc' }];
       case 'name-desc':
-        return [{ originalFilename: 'desc' }];
+        return [{ originalFilename: 'desc' }, { id: 'desc' }];
       case 'status':
-        return [{ status: 'asc' }, { uploadedAt: 'desc' }];
+        return [{ status: 'asc' }, { uploadedAt: 'desc' }, { id: 'desc' }];
       case 'upload-newest':
       default:
-        return [{ uploadedAt: 'desc' }];
+        return [{ uploadedAt: 'desc' }, { id: 'desc' }];
     }
   }
 

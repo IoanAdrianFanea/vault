@@ -39,7 +39,7 @@ import {
 import {
   BulkDeleteResultDto,
   DocumentDetailDto,
-  DocumentListItemDto,
+  DocumentListPageDto,
   DocumentStatusCountsDto,
   DocumentTextDto,
   SearchResultsDto,
@@ -125,12 +125,12 @@ export class DocumentsController {
     return this.readService.getDocument(id, userId);
   }
 
-  /** List the documents the user can see, filtered and sorted (at most 50). */
+  /** List the documents the user can see, filtered and sorted, 50 a page. */
   @Get()
   async listDocuments(
     @CurrentUser('id') userId: string,
     @Query() query: ListDocumentsQueryDto,
-  ): Promise<DocumentListItemDto[]> {
+  ): Promise<DocumentListPageDto> {
     return this.readService.listDocuments(userId, query);
   }
 

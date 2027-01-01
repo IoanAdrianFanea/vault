@@ -356,7 +356,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the documents the user can see, filtered and sorted (at most 50). */
+        /** List the documents the user can see, filtered and sorted, 50 a page. */
         get: operations["DocumentsController_listDocuments"];
         put?: never;
         post?: never;
@@ -821,6 +821,13 @@ export interface components {
             uploadedAt: string;
             errorMessage: string | null;
             uploadedByEmail: string | null;
+        };
+        DocumentListPageDto: {
+            items: components["schemas"]["DocumentListItemDto"][];
+            /** @description How many documents match the filters, across all pages. */
+            total: number;
+            page: number;
+            pageSize: number;
         };
         SuccessDto: {
             success: boolean;
@@ -1477,6 +1484,8 @@ export interface operations {
                 /** @description Free-text search across filename and extracted document text. */
                 mainFilter?: string;
                 sortBy?: "upload-newest" | "upload-oldest" | "name-asc" | "name-desc" | "status";
+                /** @description Page number, starting at 1. Each page holds 50 documents. */
+                page?: number;
             };
             header?: never;
             path?: never;
@@ -1547,6 +1556,8 @@ export interface operations {
                 /** @description Free-text search across filename and extracted document text. */
                 mainFilter?: string;
                 sortBy?: "upload-newest" | "upload-oldest" | "name-asc" | "name-desc" | "status";
+                /** @description Page number, starting at 1. Each page holds 50 documents. */
+                page?: number;
             };
             header?: never;
             path?: never;
@@ -1560,7 +1571,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DocumentListItemDto"][];
+                    "application/json": components["schemas"]["DocumentListPageDto"];
                 };
             };
         };

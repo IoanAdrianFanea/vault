@@ -85,7 +85,7 @@ Status: **not started.** Native app evaluation, email attachment ingestion, offl
 - **Temporary passwords:** `POST /users` and `PATCH /users/:id` only require the 10-character minimum, not the full policy. This is deliberate, because the user must change it at first sign-in.
 - **Email verification:** the emailed link says it is valid for 24 hours, but no expiry is stored and there is no resend. The hashed token lives on `User`.
 - **Approval:** admins approve in `/admin/pending`. The admin email is only a notification.
-- **Search:** `searchDocuments` loads every accessible document with text into memory and filters in JavaScript, and returns at most 20 results. `GET /documents` returns at most 50 rows with no pagination.
+- **Search:** `searchDocuments` loads every accessible document with text into memory and filters in JavaScript, and returns at most 20 results. `GET /documents` returns 50 documents a page with the total that match.
 - **Unused fields:** `User.language` and `User.timezone` are writable through `PATCH /auth/me` but never read.
 - **New projects** have no members until an admin adds some.
 - **Project names** are trimmed and unique across all projects, ignoring upper and lower case, including archived ones and those in the recycle bin. A name in use is refused with 409, and the message says if the other project is archived or in the recycle bin.

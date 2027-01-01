@@ -194,8 +194,8 @@ All routes need a valid access token unless marked public. In production they si
 Behaviour worth knowing:
 
 - Uploads accept PDF, JPEG and PNG up to `MAX_UPLOAD_MB`. A larger file gets 413, and a file whose content doesn't match its type gets 400.
-- `POST /documents/upload` takes a multipart `file` and `projectId`. `GET /documents` accepts `mainFilter` (keyword).
-- `GET /documents` returns at most 50 rows and search returns at most 20. Search needs at least 2 characters.
+- `POST /documents/upload` takes a multipart `file` and `projectId`. `GET /documents` accepts `mainFilter` (keyword) and `page` (from 1).
+- `GET /documents` returns 50 documents a page, with the `total` that match the filters. Search returns at most 20 and needs at least 2 characters.
 - Documents outside a user's projects return 404, not 403, so their existence isn't revealed. Soft-deleted documents are hidden everywhere except the recycle bin.
 - `POST /auth/register`, `GET /auth/verify-email` and `POST /auth/login` allow 10 requests per 15 minutes (per IP, and per IP and email for login). Every other route allows 300 requests per minute per IP. Going over returns 429.
 
