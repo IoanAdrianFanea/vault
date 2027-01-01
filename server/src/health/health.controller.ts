@@ -12,6 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 export class HealthController {
   constructor(private prisma: PrismaService) {}
 
+  /** Check that the server and its database answer. */
   @Get()
   async check() {
     try {

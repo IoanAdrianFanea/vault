@@ -38,9 +38,7 @@ export class DocumentsController {
     private readonly exportsService: ExportsService,
   ) {}
 
-  /**
-   * Upload a PDF or image file
-   */
+  /** Upload a PDF, JPEG or PNG to a project, with optional filter values. Text is extracted after upload. */
   @Post('upload')
   @UseInterceptors(DocumentUploadInterceptor)
   async uploadDocument(
@@ -56,9 +54,7 @@ export class DocumentsController {
     );
   }
 
-  /**
-   * Search documents by text content
-   */
+  /** Search the extracted text of the documents the user can see (at most 20 results). */
   @Get('search')
   async searchDocuments(
     @Query() searchQuery: SearchQueryDto,
@@ -67,9 +63,7 @@ export class DocumentsController {
     return this.searchService.searchDocuments(userId, searchQuery.q);
   }
 
-  /**
-   * Get extracted text for a document
-   */
+  /** Get a document's extracted text. */
   @Get(':id/text')
   async getDocumentText(
     @Param('id') id: string,
@@ -78,9 +72,7 @@ export class DocumentsController {
     return this.readService.getDocumentText(id, userId);
   }
 
-  /**
-   * Download a document's PDF file
-   */
+  /** Download a document's original file. */
   @Get(':id/download')
   async downloadDocument(
     @Param('id') id: string,
@@ -95,9 +87,7 @@ export class DocumentsController {
     res.send(buffer);
   }
 
-  /**
-   * Get document status counts
-   */
+  /** Count the documents in each status, with the same filters as the list. */
   @Get('status-counts')
   async getStatusCounts(
     @CurrentUser('id') userId: string,
@@ -106,9 +96,7 @@ export class DocumentsController {
     return this.readService.getStatusCounts(userId, query);
   }
 
-  /**
-   * Get a single document by ID
-   */
+  /** Get one document. */
   @Get(':id')
   async getDocument(
     @Param('id') id: string,
@@ -117,9 +105,7 @@ export class DocumentsController {
     return this.readService.getDocument(id, userId);
   }
 
-  /**
-   * List all documents for current user
-   */
+  /** List the documents the user can see, filtered and sorted (at most 50). */
   @Get()
   async listDocuments(
     @CurrentUser('id') userId: string,
@@ -128,9 +114,7 @@ export class DocumentsController {
     return this.readService.listDocuments(userId, query);
   }
 
-  /**
-   * Delete a single document
-   */
+  /** Delete a document: it moves to the recycle bin. */
   @Delete(':id')
   async deleteDocument(
     @Param('id') id: string,
@@ -140,9 +124,7 @@ export class DocumentsController {
     return { success: true };
   }
 
-  /**
-   * Bulk delete documents
-   */
+  /** Delete several documents: they move to the recycle bin. */
   @Post('bulk-delete')
   async bulkDeleteDocuments(
     @Body() dto: BulkDeleteDocumentsDto,

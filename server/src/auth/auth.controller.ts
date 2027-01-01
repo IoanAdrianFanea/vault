@@ -19,6 +19,7 @@ import {
 import type { Response, Request } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
+import { ApiCookieAuth } from '@nestjs/swagger';
 import { AuthService, toProfile } from './auth.service';
 import { parseDurationMs } from './duration.util';
 import { FIFTEEN_MINUTES_MS } from '../common/throttle';
@@ -29,6 +30,7 @@ import { ProfileDto } from './dto/profile.dto';
 import { CurrentUser } from './current-user';
 import { Public } from './public';
 import { AllowWithTemporaryPassword } from './temporary-password';
+import { REFRESH_TOKEN_COOKIE } from '../openapi';
 import type { User } from '@prisma/client';
 
 @Controller('auth')
@@ -38,7 +40,7 @@ export class AuthController {
     private readonly config: ConfigService,
   ) {}
 
-  // POST /auth/register - Create new user account (returns pending message, no tokens)
+  /** Create an account. It waits for email verification and admin approval, so no tokens are returned. */
   @Public()
   @Throttle({ default: { limit: 10, ttl: FIFTEEN_MINUTES_MS } })
   @Post('register')
@@ -47,7 +49,7 @@ export class AuthController {
     return this.authService.register(dto);
   }
 
-  // GET /auth/verify-email?token=xxx - Verify email address from link in email
+  /** Verify an email address with the token from the verification email. */
   @Public()
   @Throttle({ default: { limit: 10, ttl: FIFTEEN_MINUTES_MS } })
   @Get('verify-email')
@@ -56,7 +58,7 @@ export class AuthController {
     return this.authService.verifyEmail(token);
   }
 
-  // POST /auth/login - Authenticate existing user
+  /** Sign in. Returns the access token and sets the refresh token cookie. */
   @Public()
   @Throttle({ default: { limit: 10, ttl: FIFTEEN_MINUTES_MS } })
   @Post('login')
@@ -75,8 +77,9 @@ export class AuthController {
     return { accessToken, mustChangePassword };
   }
 
-  // POST /auth/refresh - Get new access token using refresh token from cookie
+  /** Exchange the refresh token cookie for a new access token, and replace the cookie. */
   @Public()
+  @ApiCookieAuth(REFRESH_TOKEN_COOKIE)
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(
@@ -95,7 +98,7 @@ export class AuthController {
     return { accessToken };
   }
 
-  // POST /auth/logout - Revoke refresh tokens and clear cookie (requires authentication)
+  /** Sign out: revoke the user's refresh tokens and clear the cookie. */
   @Post('logout')
   @AllowWithTemporaryPassword()
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -116,20 +119,20 @@ export class AuthController {
     return;
   }
 
-  // GET /auth/me - Get current authenticated user profile
+  /** Get the signed-in user's profile. */
   @Get('me')
   @AllowWithTemporaryPassword()
   getMe(@CurrentUser() user: User) {
     return toProfile(user);
   }
 
-  // PATCH /auth/me - Update current authenticated user profile
+  /** Update the signed-in user's profile. */
   @Patch('me')
   async updateMe(@CurrentUser('id') userId: string, @Body() dto: ProfileDto) {
     return this.authService.updateMe(userId, dto);
   }
 
-  // PATCH /auth/me/password - Change own password (requires current password)
+  /** Change the signed-in user's password. Needs the current password and sets a new refresh token cookie. */
   @Patch('me/password')
   @AllowWithTemporaryPassword()
   @HttpCode(HttpStatus.NO_CONTENT)

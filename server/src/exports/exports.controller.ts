@@ -24,6 +24,7 @@ export class ExportsController {
 
   constructor(private exportsService: ExportsService) {}
 
+  /** Download the selected documents as one ZIP. */
   @Post()
   @HttpCode(HttpStatus.OK)
   async createExport(

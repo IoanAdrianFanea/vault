@@ -25,11 +25,13 @@ import { UpdateFilterDefinitionDto } from './dto/update-filter-definition.dto';
 export class FiltersController {
   constructor(private readonly filtersService: FiltersService) {}
 
+  /** List the custom filter fields, in display order. */
   @Get()
   async list() {
     return this.filtersService.list();
   }
 
+  /** Create a custom filter field. */
   @Post()
   @Roles('ADMIN')
   async create(
@@ -39,6 +41,7 @@ export class FiltersController {
     return this.filtersService.create(dto, userId);
   }
 
+  /** Rename a custom filter field or change its type. */
   @Patch(':id')
   @Roles('ADMIN')
   async update(
@@ -48,6 +51,7 @@ export class FiltersController {
     return this.filtersService.update(id, dto);
   }
 
+  /** Delete a custom filter field and the values documents had for it. */
   @Delete(':id')
   @Roles('ADMIN')
   async remove(@Param('id') id: string) {

@@ -29,14 +29,14 @@ import { UsersService } from './users.service';
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  // retrieve all users - ADMIN ONLY
+  /** List all users. */
   @Get()
   @Roles('ADMIN')
   async getUsers() {
     return this.usersService.findAll();
   }
 
-  // update user role - ADMIN ONLY
+  /** Change a user's role. */
   @Post(':id/role')
   @Roles('ADMIN')
   async setUserRole(
@@ -47,42 +47,42 @@ export class UsersController {
     return this.usersService.setUserRole(actorId, id, setUserDto);
   }
 
-  // edit user profile (name, email, password) - ADMIN ONLY
+  /** Edit a user's name, email or password. A new password is temporary: the user must change it at next sign-in. */
   @Patch(':id')
   @Roles('ADMIN')
   async adminEditUser(@Param('id') id: string, @Body() dto: AdminEditUserDto) {
     return this.usersService.adminEditUser(id, dto);
   }
 
-  // create new user - ADMIN ONLY
+  /** Create an active user with a temporary password. */
   @Post()
   @Roles('ADMIN')
   async createUser(@Body() createUserDto: CreateUserDto) {
     return this.usersService.createUser(createUserDto);
   }
 
-  // search users by name or email - ADMIN ONLY
+  /** Search users by name or email. */
   @Get('search')
   @Roles('ADMIN')
   async searchUsers(@Query('q') q: string) {
     return this.usersService.searchUsers(q ?? '');
   }
 
-  // retrieve all pending users - ADMIN ONLY
+  /** List users waiting for approval. */
   @Get('pending')
   @Roles('ADMIN')
   async getPendingUsers() {
     return this.usersService.findByAccountStatus('PENDING');
   }
 
-  // retrieve all rejected users - ADMIN ONLY
+  /** List rejected users. */
   @Get('rejected')
   @Roles('ADMIN')
   async getRejectedUsers() {
     return this.usersService.findByAccountStatus('REJECTED');
   }
 
-  // update account status (approve/reject) - ADMIN ONLY
+  /** Approve or reject a user. */
   @Patch(':id/status')
   @Roles('ADMIN')
   async updateAccountStatus(
@@ -93,7 +93,7 @@ export class UsersController {
     return this.usersService.updateAccountStatus(actorId, id, dto.status);
   }
 
-  // delete user by ID - ADMIN ONLY
+  /** Delete a user. */
   @Delete(':id')
   @Roles('ADMIN')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -104,7 +104,7 @@ export class UsersController {
     await this.usersService.deleteUser(actorId, id);
   }
 
-  // retrieve user by ID - ALL
+  /** Get a user. Non-admins can only get themselves. */
   @Get(':id')
   async getUserById(@Param('id') id: string, @CurrentUser() user: User) {
     return this.usersService.findByIdSafe(user, id);

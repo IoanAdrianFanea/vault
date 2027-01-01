@@ -15,19 +15,19 @@ import { RestoreDocumentDto } from './dto/restore-document.dto';
 export class RecycleBinController {
   constructor(private readonly recycleBinService: RecycleBinService) {}
 
-  // List soft-deleted documents whose project is still active - ADMIN ONLY
+  /** List deleted documents whose project still exists. */
   @Get()
   async listDeletedDocuments(@CurrentUser('id') userId: string) {
     return this.recycleBinService.listDeletedDocuments(userId);
   }
 
-  // List soft-deleted projects - ADMIN ONLY
+  /** List deleted projects. */
   @Get('projects')
   async listDeletedProjects(@CurrentUser('id') userId: string) {
     return this.recycleBinService.listDeletedProjects(userId);
   }
 
-  // List every soft-deleted document within a deleted project - ADMIN ONLY
+  /** List the deleted documents of a deleted project. */
   @Get('projects/:id/documents')
   async listDeletedProjectDocuments(
     @Param('id') id: string,
@@ -36,7 +36,7 @@ export class RecycleBinController {
     return this.recycleBinService.listDeletedProjectDocuments(userId, id);
   }
 
-  // Restore a soft-deleted project and every document swept up by its deletion - ADMIN ONLY
+  /** Restore a deleted project and the documents deleted with it. */
   @Post('projects/:id/restore')
   async restoreProject(
     @Param('id') id: string,
@@ -45,7 +45,7 @@ export class RecycleBinController {
     return this.recycleBinService.restoreProject(id, userId);
   }
 
-  // Permanently delete a soft-deleted project - ADMIN ONLY
+  /** Permanently delete a deleted project, its documents and their files. */
   @Delete('projects/:id')
   async permanentlyDeleteProject(
     @Param('id') id: string,
@@ -54,9 +54,10 @@ export class RecycleBinController {
     return this.recycleBinService.permanentlyDeleteProject(id, userId);
   }
 
-  // Restore a soft-deleted document - ADMIN ONLY
-  // `targetProjectId` lets the admin choose the destination project; required when the
-  // document's original project has itself been deleted.
+  /**
+   * Restore a deleted document. `targetProjectId` picks the project to restore
+   * it into; it is required when the document's own project was deleted.
+   */
   @Post(':id/restore')
   async restoreDocument(
     @Param('id') id: string,
@@ -70,7 +71,7 @@ export class RecycleBinController {
     );
   }
 
-  // Permanently delete a soft-deleted document - ADMIN ONLY
+  /** Permanently delete a deleted document and its file. */
   @Delete(':id')
   async permanentlyDeleteDocument(
     @Param('id') id: string,

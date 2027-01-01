@@ -28,11 +28,13 @@ export class ArchiveController {
 
   constructor(private readonly archiveService: ArchiveService) {}
 
+  /** List archived projects with their archive size and who archived them. */
   @Get()
   async listArchivedProjects() {
     return this.archiveService.listArchivedProjects();
   }
 
+  /** Archive a project: pack its documents into a verified ZIP and hide it from normal views. */
   @Post(':id')
   @HttpCode(HttpStatus.OK)
   async archiveProject(
@@ -42,6 +44,7 @@ export class ArchiveController {
     return this.archiveService.archiveProject(id, userId);
   }
 
+  /** Restore an archived project and its documents to normal use. */
   @Post(':id/restore')
   @HttpCode(HttpStatus.OK)
   async unarchiveProject(
@@ -51,6 +54,7 @@ export class ArchiveController {
     return this.archiveService.unarchiveProject(id, userId);
   }
 
+  /** Download an archived project's ZIP. */
   @Get(':id/download')
   async downloadArchive(
     @Param('id') id: string,
@@ -78,6 +82,7 @@ export class ArchiveController {
     });
   }
 
+  /** Delete an archived project: it moves to the recycle bin with its documents. */
   @Delete(':id')
   async deleteArchivedProject(
     @Param('id') id: string,

@@ -5,7 +5,8 @@
   "scripts": {
     "setup": "cd server && npm install && cd ../client && npm install",
     "dev": "node scripts/dev.mjs",
-    "build": "cd client && npm run build && cd ../server && npm run build"
+    "build": "cd client && npm run build && cd ../server && npm run build",
+    "api": "cd server && npm run openapi"
   },
   "engines": {
     "node": ">=24"
