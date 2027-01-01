@@ -5,7 +5,7 @@ object.
 */
 
 
-import { apiFetch, readErrorMessage } from './http';
+import { apiRequest } from './http';
 import type { Schema } from './schema';
 
 export type FilterType = Schema<'FilterType'>;
@@ -16,57 +16,36 @@ export type FilterDefinition = Schema<'FilterDefinitionDto'>;
 
 export const filtersService = {
   /** Available to any authenticated user — filters power the upload form and document list for everyone. */
-  async listFilters(): Promise<FilterDefinition[]> {
-    const response = await apiFetch('/filters');
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch filters');
-    }
-
-    return response.json();
+  listFilters(): Promise<FilterDefinition[]> {
+    return apiRequest('/filters', { fallback: 'Failed to fetch filters' });
   },
 
   /** ADMIN ONLY */
-  async createFilter(name: string, type: FilterType): Promise<FilterDefinition> {
-    const response = await apiFetch('/filters', {
+  createFilter(name: string, type: FilterType): Promise<FilterDefinition> {
+    return apiRequest('/filters', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, type }),
+      body: { name, type },
+      fallback: 'Failed to create filter',
     });
-
-    if (!response.ok) {
-      throw new Error(await readErrorMessage(response, 'Failed to create filter'));
-    }
-
-    return response.json();
   },
 
   /** ADMIN ONLY */
-  async updateFilter(
+  updateFilter(
     id: string,
     payload: Schema<'UpdateFilterDefinitionDto'>,
   ): Promise<FilterDefinition> {
-    const response = await apiFetch(`/filters/${encodeURIComponent(id)}`, {
+    return apiRequest(`/filters/${encodeURIComponent(id)}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: payload,
+      fallback: 'Failed to update filter',
     });
-
-    if (!response.ok) {
-      throw new Error(await readErrorMessage(response, 'Failed to update filter'));
-    }
-
-    return response.json();
   },
 
   /** ADMIN ONLY */
   async deleteFilter(id: string): Promise<void> {
-    const response = await apiFetch(`/filters/${encodeURIComponent(id)}`, {
+    await apiRequest(`/filters/${encodeURIComponent(id)}`, {
       method: 'DELETE',
+      fallback: 'Failed to delete filter',
     });
-
-    if (!response.ok) {
-      throw new Error(await readErrorMessage(response, 'Failed to delete filter'));
-    }
   },
 };

@@ -6,7 +6,7 @@ must read as sentences, not as one comma-joined string.
 
 import { describe, expect, it, vi } from 'vitest';
 import { filtersService } from './filters';
-import { setAccessToken } from './http';
+import { ApiError, setAccessToken } from './http';
 import { createUser } from './users';
 
 const MESSAGES = ["Filter name can't be blank.", 'Pick a filter type.'];
@@ -47,6 +47,6 @@ describe('API error messages', () => {
   ])('%s shows a list of server messages as sentences', async (_name, call) => {
     refuseWithMessages();
 
-    await expect(call()).rejects.toThrow(new Error(READABLE));
+    await expect(call()).rejects.toThrow(new ApiError(READABLE, 400));
   });
 });

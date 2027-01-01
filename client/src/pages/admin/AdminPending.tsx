@@ -78,8 +78,8 @@ export default function AdminPending() {
         setPending(p);
         setRejected(r);
       })
-      .catch(() => {
-        setError('Failed to load users. Please refresh the page.');
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Failed to load users. Please refresh the page.');
       })
       .finally(() => {
         setIsLoading(false);
@@ -103,10 +103,10 @@ export default function AdminPending() {
         Array.from(selection.selectedIds).filter((id) => id !== user.id),
       );
       refreshPendingCount();
-    } catch {
+    } catch (err) {
       setActionAlert({
         tone: 'error',
-        message: "Couldn't approve the user. Try again.",
+        message: err instanceof Error ? err.message : "Couldn't approve the user. Try again.",
       });
     } finally {
       setActionLoading(null);
@@ -137,10 +137,10 @@ export default function AdminPending() {
         });
       }
       refreshPendingCount();
-    } catch {
+    } catch (err) {
       setActionAlert({
         tone: 'error',
-        message: 'Bulk approve failed. Please try again.',
+        message: err instanceof Error ? err.message : 'Bulk approve failed. Please try again.',
       });
     } finally {
       setBulkLoading(false);
@@ -166,8 +166,11 @@ export default function AdminPending() {
       );
       setSingleConfirm(null);
       refreshPendingCount();
-    } catch {
-      setActionAlert({ tone: 'error', message: 'Action failed. Try again.' });
+    } catch (err) {
+      setActionAlert({
+        tone: 'error',
+        message: err instanceof Error ? err.message : 'Action failed. Try again.',
+      });
     } finally {
       setSingleLoading(false);
     }
@@ -209,10 +212,10 @@ export default function AdminPending() {
       }
       setBulkAction(null);
       refreshPendingCount();
-    } catch {
+    } catch (err) {
       setActionAlert({
         tone: 'error',
-        message: 'Bulk action failed. Please try again.',
+        message: err instanceof Error ? err.message : 'Bulk action failed. Please try again.',
       });
     } finally {
       setBulkLoading(false);

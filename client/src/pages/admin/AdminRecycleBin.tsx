@@ -89,8 +89,10 @@ export default function AdminRecycleBin() {
       setDocuments(docs);
       setDeletedProjects(projects);
       setActiveProjects(allProjects);
-    } catch {
-      setError('Failed to load the recycle bin. Please try refreshing.');
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Failed to load the recycle bin. Please try refreshing.',
+      );
     } finally {
       setIsLoading(false);
     }
@@ -105,10 +107,10 @@ export default function AdminRecycleBin() {
     try {
       const docs = await getDeletedProjectDocuments(projectId);
       setProjectDocuments(docs);
-    } catch {
+    } catch (err) {
       setPageAlert({
         tone: 'error',
-        message: 'Failed to load project documents.',
+        message: err instanceof Error ? err.message : 'Failed to load project documents.',
       });
     } finally {
       setIsLoadingProjectDocuments(false);

@@ -69,8 +69,8 @@ export function ManageMembersModal({
         setMemberIds(new Set(members.map((m) => m.user.id)));
         setUsers(initialUsers);
       })
-      .catch(() => {
-        setError('Failed to load data. Please try again.');
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Failed to load data. Please try again.');
       })
       .finally(() => {
         setIsLoading(false);
@@ -177,8 +177,8 @@ export function ManageMembersModal({
         return next;
       });
       onMembersUpdated(projectId, -1);
-    } catch {
-      setError('Failed to remove member. Please try again.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to remove member. Please try again.');
     } finally {
       setRemovingId(null);
     }
