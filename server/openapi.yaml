@@ -16,7 +16,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/MessageDto'
       security:
         - {}
       summary: Create an account. It waits for email verification and admin approval, so no tokens are returned.
@@ -34,6 +34,10 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageDto'
       security:
         - {}
       summary: Verify an email address with the token from the verification email.
@@ -52,6 +56,10 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponseDto'
       security:
         - {}
       summary: Sign in. Returns the access token and sets the refresh token cookie.
@@ -64,6 +72,10 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessTokenDto'
       security:
         - refreshToken: []
       summary: Exchange the refresh token cookie for a new access token, and replace the cookie.
@@ -89,7 +101,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/UserProfileDto'
       summary: Get the signed-in user's profile.
       tags:
         - Auth
@@ -108,7 +120,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/UserProfileDto'
       summary: Update the signed-in user's profile.
       tags:
         - Auth
@@ -140,7 +152,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
+                  $ref: '#/components/schemas/UserDto'
       summary: List all users.
       tags:
         - Users
@@ -159,7 +171,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/UserDto'
       summary: Create an active user with a temporary password.
       tags:
         - Users
@@ -184,7 +196,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/UserDto'
       summary: Change a user's role.
       tags:
         - Users
@@ -209,7 +221,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/UserDto'
       summary: 'Edit a user''s name, email or password. A new password is temporary: the user must change it at next sign-in.'
       tags:
         - Users
@@ -241,7 +253,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/UserDto'
       summary: Get a user. Non-admins can only get themselves.
       tags:
         - Users
@@ -262,7 +274,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
+                  $ref: '#/components/schemas/UserDto'
       summary: Search users by name or email.
       tags:
         - Users
@@ -278,7 +290,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
+                  $ref: '#/components/schemas/UserDto'
       summary: List users waiting for approval.
       tags:
         - Users
@@ -294,7 +306,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
+                  $ref: '#/components/schemas/UserDto'
       summary: List rejected users.
       tags:
         - Users
@@ -319,7 +331,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/UserDto'
       summary: Approve or reject a user.
       tags:
         - Users
@@ -330,12 +342,16 @@ paths:
       requestBody:
         required: true
         content:
-          application/json:
+          multipart/form-data:
             schema:
-              $ref: '#/components/schemas/UploadDocumentDto'
+              $ref: '#/components/schemas/UploadDocumentFormDto'
       responses:
         '201':
           description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadedDocumentDto'
       summary: Upload a PDF, JPEG or PNG to a project, with optional filter values. Text is extracted after upload.
       tags:
         - Documents
@@ -352,6 +368,10 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResultsDto'
       summary: Search the extracted text of the documents the user can see (at most 20 results).
       tags:
         - Documents
@@ -367,6 +387,10 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentTextDto'
       summary: Get a document's extracted text.
       tags:
         - Documents
@@ -382,6 +406,19 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
       summary: Download a document's original file.
       tags:
         - Documents
@@ -389,6 +426,11 @@ paths:
     get:
       operationId: DocumentsController_getStatusCounts
       parameters:
+        - name: status
+          required: false
+          in: query
+          schema:
+            $ref: '#/components/schemas/DocumentStatus'
         - name: projectId
           required: false
           in: query
@@ -408,17 +450,6 @@ paths:
             admin-configurable custom filter fields (Phase 3). See filter-values.util.ts.
           schema:
             type: string
-        - name: status
-          required: false
-          in: query
-          schema:
-            type: string
-            enum:
-              - UPLOADED
-              - QUEUED
-              - PROCESSING
-              - PROCESSED
-              - FAILED
         - name: sortBy
           required: false
           in: query
@@ -436,7 +467,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/DocumentStatusCountsDto'
       summary: Count the documents in each status, with the same filters as the list.
       tags:
         - Documents
@@ -452,6 +483,10 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentDetailDto'
       summary: Get one document.
       tags:
         - Documents
@@ -466,6 +501,10 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessDto'
       summary: 'Delete a document: it moves to the recycle bin.'
       tags:
         - Documents
@@ -473,6 +512,11 @@ paths:
     get:
       operationId: DocumentsController_listDocuments
       parameters:
+        - name: status
+          required: false
+          in: query
+          schema:
+            $ref: '#/components/schemas/DocumentStatus'
         - name: projectId
           required: false
           in: query
@@ -492,17 +536,6 @@ paths:
             admin-configurable custom filter fields (Phase 3). See filter-values.util.ts.
           schema:
             type: string
-        - name: status
-          required: false
-          in: query
-          schema:
-            type: string
-            enum:
-              - UPLOADED
-              - QUEUED
-              - PROCESSING
-              - PROCESSED
-              - FAILED
         - name: sortBy
           required: false
           in: query
@@ -517,6 +550,12 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DocumentListItemDto'
       summary: List the documents the user can see, filtered and sorted (at most 50).
       tags:
         - Documents
@@ -533,6 +572,10 @@ paths:
       responses:
         '201':
           description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkDeleteResultDto'
       summary: 'Delete several documents: they move to the recycle bin.'
       tags:
         - Documents
@@ -549,6 +592,11 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
       summary: Download the selected documents as one ZIP.
       tags:
         - Exports
@@ -734,7 +782,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
+                  $ref: '#/components/schemas/DeletedDocumentDto'
       summary: List deleted documents whose project still exists.
       tags:
         - RecycleBin
@@ -750,7 +798,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
+                  $ref: '#/components/schemas/DeletedProjectDto'
       summary: List deleted projects.
       tags:
         - RecycleBin
@@ -771,7 +819,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
+                  $ref: '#/components/schemas/DeletedDocumentDto'
       summary: List the deleted documents of a deleted project.
       tags:
         - RecycleBin
@@ -787,6 +835,10 @@ paths:
       responses:
         '201':
           description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestoreProjectResultDto'
       summary: Restore a deleted project and the documents deleted with it.
       tags:
         - RecycleBin
@@ -802,6 +854,10 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdDto'
       summary: Permanently delete a deleted project, its documents and their files.
       tags:
         - RecycleBin
@@ -823,6 +879,10 @@ paths:
       responses:
         '201':
           description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdDto'
       summary: |-
         Restore a deleted document. `targetProjectId` picks the project to restore
         it into; it is required when the document's own project was deleted.
@@ -840,6 +900,10 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdDto'
       summary: Permanently delete a deleted document and its file.
       tags:
         - RecycleBin
@@ -850,6 +914,12 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FilterDefinitionDto'
       summary: List the custom filter fields, in display order.
       tags:
         - Filters
@@ -865,6 +935,10 @@ paths:
       responses:
         '201':
           description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FilterDefinitionDto'
       summary: Create a custom filter field.
       tags:
         - Filters
@@ -886,6 +960,10 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FilterDefinitionDto'
       summary: Rename a custom filter field or change its type.
       tags:
         - Filters
@@ -900,6 +978,10 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessDto'
       summary: Delete a custom filter field and the values documents had for it.
       tags:
         - Filters
@@ -915,7 +997,7 @@ paths:
               schema:
                 type: array
                 items:
-                  type: object
+                  $ref: '#/components/schemas/ArchivedProjectDto'
       summary: List archived projects with their archive size and who archived them.
       tags:
         - Archive
@@ -934,7 +1016,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/ArchiveProjectResultDto'
       summary: 'Archive a project: pack its documents into a verified ZIP and hide it from normal views.'
       tags:
         - Archive
@@ -949,6 +1031,10 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdDto'
       summary: 'Delete an archived project: it moves to the recycle bin with its documents.'
       tags:
         - Archive
@@ -967,7 +1053,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/UnarchiveProjectResultDto'
       summary: Restore an archived project and its documents to normal use.
       tags:
         - Archive
@@ -983,6 +1069,11 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
       summary: Download an archived project's ZIP.
       tags:
         - Archive
@@ -993,6 +1084,10 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthDto'
       security:
         - {}
       summary: Check that the server and its database answer.
@@ -1030,6 +1125,13 @@ components:
       required:
         - email
         - password
+    MessageDto:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
     LoginDto:
       type: object
       properties:
@@ -1041,6 +1143,59 @@ components:
       required:
         - email
         - password
+    LoginResponseDto:
+      type: object
+      properties:
+        mustChangePassword:
+          type: boolean
+          description: True when the user signed in with a temporary password and must change it first.
+        accessToken:
+          type: string
+      required:
+        - mustChangePassword
+        - accessToken
+    AccessTokenDto:
+      type: object
+      properties:
+        accessToken:
+          type: string
+      required:
+        - accessToken
+    UserRole:
+      type: string
+      enum:
+        - USER
+        - ADMIN
+    UserProfileDto:
+      type: object
+      properties:
+        role:
+          allOf:
+            - $ref: '#/components/schemas/UserRole'
+        id:
+          type: string
+        email:
+          type: string
+        fullName:
+          type: string
+          nullable: true
+        language:
+          type: string
+          nullable: true
+        timezone:
+          type: string
+          nullable: true
+        createdAt:
+          format: date-time
+          type: string
+      required:
+        - role
+        - id
+        - email
+        - fullName
+        - language
+        - timezone
+        - createdAt
     ProfileDto:
       type: object
       properties:
@@ -1064,14 +1219,44 @@ components:
       required:
         - currentPassword
         - newPassword
+    AccountStatus:
+      type: string
+      enum:
+        - PENDING
+        - ACTIVE
+        - REJECTED
+    UserDto:
+      type: object
+      properties:
+        role:
+          allOf:
+            - $ref: '#/components/schemas/UserRole'
+        accountStatus:
+          allOf:
+            - $ref: '#/components/schemas/AccountStatus'
+        id:
+          type: string
+        email:
+          type: string
+        fullName:
+          type: string
+          nullable: true
+        createdAt:
+          format: date-time
+          type: string
+      required:
+        - role
+        - accountStatus
+        - id
+        - email
+        - fullName
+        - createdAt
     SetUserDto:
       type: object
       properties:
         role:
-          type: string
-          enum:
-            - USER
-            - ADMIN
+          allOf:
+            - $ref: '#/components/schemas/UserRole'
       required:
         - role
     AdminEditUserDto:
@@ -1087,6 +1272,9 @@ components:
     CreateUserDto:
       type: object
       properties:
+        role:
+          allOf:
+            - $ref: '#/components/schemas/UserRole'
         email:
           type: string
           format: email
@@ -1094,30 +1282,25 @@ components:
           type: string
         fullName:
           type: string
-        role:
-          type: string
-          enum:
-            - USER
-            - ADMIN
       required:
+        - role
         - email
         - password
         - fullName
-        - role
     UpdateAccountStatusDto:
       type: object
       properties:
         status:
-          type: string
-          enum:
-            - PENDING
-            - ACTIVE
-            - REJECTED
+          allOf:
+            - $ref: '#/components/schemas/AccountStatus'
       required:
         - status
-    UploadDocumentDto:
+    UploadDocumentFormDto:
       type: object
       properties:
+        file:
+          type: string
+          format: binary
         projectId:
           type: string
           minLength: 1
@@ -1128,7 +1311,206 @@ components:
             custom filter fields (Phase 3). Sent as a form field alongside the file since
             uploads are multipart/form-data.
       required:
+        - file
         - projectId
+    DocumentStatus:
+      type: string
+      enum:
+        - UPLOADED
+        - QUEUED
+        - PROCESSING
+        - PROCESSED
+        - FAILED
+    UploadedDocumentDto:
+      type: object
+      properties:
+        status:
+          allOf:
+            - $ref: '#/components/schemas/DocumentStatus'
+        id:
+          type: string
+      required:
+        - status
+        - id
+    SearchResultDto:
+      type: object
+      properties:
+        documentId:
+          type: string
+        filename:
+          type: string
+        snippet:
+          type: string
+          description: Text around the first match, with the match wrapped in <mark> tags.
+        projectName:
+          type: string
+      required:
+        - documentId
+        - filename
+        - snippet
+        - projectName
+    SearchResultsDto:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchResultDto'
+      required:
+        - results
+    DocumentTextDto:
+      type: object
+      properties:
+        documentId:
+          type: string
+        extractedText:
+          type: string
+        extractedAt:
+          format: date-time
+          type: string
+      required:
+        - documentId
+        - extractedText
+        - extractedAt
+    DocumentStatusCountsDto:
+      type: object
+      properties:
+        UPLOADED:
+          type: number
+        QUEUED:
+          type: number
+        PROCESSING:
+          type: number
+        PROCESSED:
+          type: number
+        FAILED:
+          type: number
+      required:
+        - UPLOADED
+        - QUEUED
+        - PROCESSING
+        - PROCESSED
+        - FAILED
+    FilterType:
+      type: string
+      enum:
+        - TEXT
+        - NUMBER
+        - DATE
+    DocumentFilterValueDto:
+      type: object
+      properties:
+        type:
+          allOf:
+            - $ref: '#/components/schemas/FilterType'
+        filterDefinitionId:
+          type: string
+        name:
+          type: string
+        value:
+          type: string
+          nullable: true
+          description: Text as entered, a number as text, or an ISO date.
+      required:
+        - type
+        - filterDefinitionId
+        - name
+        - value
+    DocumentDetailDto:
+      type: object
+      properties:
+        status:
+          allOf:
+            - $ref: '#/components/schemas/DocumentStatus'
+        id:
+          type: string
+        projectName:
+          type: string
+        originalFilename:
+          type: string
+        mimeType:
+          type: string
+        sizeBytes:
+          type: number
+        uploadedAt:
+          format: date-time
+          type: string
+        errorMessage:
+          type: string
+          nullable: true
+        extractedAt:
+          format: date-time
+          type: string
+          nullable: true
+        pageCount:
+          type: number
+          nullable: true
+        textPreview:
+          type: string
+          nullable: true
+          description: The first 150 characters of the extracted text.
+        filterValues:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentFilterValueDto'
+      required:
+        - status
+        - id
+        - projectName
+        - originalFilename
+        - mimeType
+        - sizeBytes
+        - uploadedAt
+        - errorMessage
+        - extractedAt
+        - pageCount
+        - textPreview
+        - filterValues
+    DocumentListItemDto:
+      type: object
+      properties:
+        status:
+          allOf:
+            - $ref: '#/components/schemas/DocumentStatus'
+        id:
+          type: string
+        projectId:
+          type: string
+        projectName:
+          type: string
+        originalFilename:
+          type: string
+        mimeType:
+          type: string
+        sizeBytes:
+          type: number
+        uploadedAt:
+          format: date-time
+          type: string
+        errorMessage:
+          type: string
+          nullable: true
+        uploadedByEmail:
+          type: string
+          nullable: true
+      required:
+        - status
+        - id
+        - projectId
+        - projectName
+        - originalFilename
+        - mimeType
+        - sizeBytes
+        - uploadedAt
+        - errorMessage
+        - uploadedByEmail
+    SuccessDto:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success
     BulkDeleteDocumentsDto:
       type: object
       properties:
@@ -1139,6 +1521,19 @@ components:
             type: string
       required:
         - documentIds
+    BulkDeleteResultDto:
+      type: object
+      properties:
+        deleted:
+          type: number
+        failed:
+          description: Ids of the documents that could not be deleted.
+          type: array
+          items:
+            type: string
+      required:
+        - deleted
+        - failed
     CreateExportDto:
       type: object
       properties:
@@ -1198,12 +1593,6 @@ components:
     ProjectDto:
       type: object
       properties:
-        archiveSizeBytes:
-          type: integer
-          nullable: true
-          description: |-
-            Set only on archived projects. JSON has no BigInt, so a response for an
-            archived project fails with 500 (GET /projects/:id).
         archiveOperation:
           nullable: true
           allOf:
@@ -1238,12 +1627,18 @@ components:
         archivedByEmail:
           type: string
           nullable: true
+        archiveSizeBytes:
+          format: int64
+          type: integer
+          nullable: true
+          description: |-
+            Set only on archived projects. JSON has no BigInt, so a response for an
+            archived project fails with 500 (GET /projects/:id).
         archiveOperationStartedAt:
           format: date-time
           type: string
           nullable: true
       required:
-        - archiveSizeBytes
         - archiveOperation
         - id
         - name
@@ -1255,12 +1650,8 @@ components:
         - archivedAt
         - archivedById
         - archivedByEmail
+        - archiveSizeBytes
         - archiveOperationStartedAt
-    UserRole:
-      type: string
-      enum:
-        - USER
-        - ADMIN
     ProjectMemberUserDto:
       type: object
       properties:
@@ -1317,12 +1708,6 @@ components:
     ProjectDetailDto:
       type: object
       properties:
-        archiveSizeBytes:
-          type: integer
-          nullable: true
-          description: |-
-            Set only on archived projects. JSON has no BigInt, so a response for an
-            archived project fails with 500 (GET /projects/:id).
         archiveOperation:
           nullable: true
           allOf:
@@ -1357,6 +1742,13 @@ components:
         archivedByEmail:
           type: string
           nullable: true
+        archiveSizeBytes:
+          format: int64
+          type: integer
+          nullable: true
+          description: |-
+            Set only on archived projects. JSON has no BigInt, so a response for an
+            archived project fails with 500 (GET /projects/:id).
         archiveOperationStartedAt:
           format: date-time
           type: string
@@ -1366,7 +1758,6 @@ components:
           items:
             $ref: '#/components/schemas/ProjectMemberDto'
       required:
-        - archiveSizeBytes
         - archiveOperation
         - id
         - name
@@ -1378,43 +1769,270 @@ components:
         - archivedAt
         - archivedById
         - archivedByEmail
+        - archiveSizeBytes
         - archiveOperationStartedAt
         - memberships
+    DeletedDocumentDto:
+      type: object
+      properties:
+        id:
+          type: string
+        originalFilename:
+          type: string
+        mimeType:
+          type: string
+        sizeBytes:
+          type: number
+        projectId:
+          type: string
+        projectName:
+          type: string
+        deletedAt:
+          format: date-time
+          type: string
+        deletedByEmail:
+          type: string
+          nullable: true
+        deletedByName:
+          type: string
+          nullable: true
+        daysRemaining:
+          type: number
+          description: Days left before the nightly purge deletes it permanently.
+        retentionDays:
+          type: number
+        restorable:
+          type: boolean
+        requiresProjectChoice:
+          type: boolean
+          description: True when its project was deleted, so the admin must pick another one.
+        projectDeleted:
+          type: boolean
+          description: True when it was deleted together with its project.
+      required:
+        - id
+        - originalFilename
+        - mimeType
+        - sizeBytes
+        - projectId
+        - projectName
+        - deletedAt
+        - deletedByEmail
+        - deletedByName
+        - daysRemaining
+        - retentionDays
+        - restorable
+        - requiresProjectChoice
+        - projectDeleted
+    DeletedProjectDto:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        deletedAt:
+          format: date-time
+          type: string
+        deletedByEmail:
+          type: string
+          nullable: true
+        deletedByName:
+          type: string
+          nullable: true
+        documentCount:
+          type: number
+        daysRemaining:
+          type: number
+        retentionDays:
+          type: number
+        isArchived:
+          type: boolean
+      required:
+        - id
+        - name
+        - deletedAt
+        - deletedByEmail
+        - deletedByName
+        - documentCount
+        - daysRemaining
+        - retentionDays
+        - isArchived
+    RestoreProjectResultDto:
+      type: object
+      properties:
+        id:
+          type: string
+        restoredDocuments:
+          type: number
+        restoredTo:
+          type: string
+          description: 'Where the project went back to: the active projects or the archive.'
+          enum:
+            - ACTIVE
+            - ARCHIVE
+      required:
+        - id
+        - restoredDocuments
+        - restoredTo
+    IdDto:
+      type: object
+      properties:
+        id:
+          type: string
+      required:
+        - id
     RestoreDocumentDto:
       type: object
       properties:
         targetProjectId:
           type: string
+    FilterDefinitionDto:
+      type: object
+      properties:
+        type:
+          allOf:
+            - $ref: '#/components/schemas/FilterType'
+        id:
+          type: string
+        name:
+          type: string
+        order:
+          type: number
+          description: Display position, lowest first.
+        createdAt:
+          format: date-time
+          type: string
+        updatedAt:
+          format: date-time
+          type: string
+      required:
+        - type
+        - id
+        - name
+        - order
+        - createdAt
+        - updatedAt
     CreateFilterDefinitionDto:
       type: object
       properties:
+        type:
+          allOf:
+            - $ref: '#/components/schemas/FilterType'
         name:
           type: string
           minLength: 1
           maxLength: 60
           pattern: \S
-        type:
-          type: string
-          enum:
-            - TEXT
-            - NUMBER
-            - DATE
       required:
-        - name
         - type
+        - name
     UpdateFilterDefinitionDto:
       type: object
       properties:
+        type:
+          allOf:
+            - $ref: '#/components/schemas/FilterType'
         name:
           type: string
           minLength: 1
           maxLength: 60
           pattern: \S
-        type:
+    ArchivedProjectDto:
+      type: object
+      properties:
+        operation:
+          nullable: true
+          description: An archive operation still running on the project, if any.
+          allOf:
+            - $ref: '#/components/schemas/ArchiveOperation'
+        id:
+          type: string
+        name:
+          type: string
+        archivedAt:
+          format: date-time
+          type: string
+        archivedByEmail:
+          type: string
+          nullable: true
+        archivedByName:
+          type: string
+          nullable: true
+        archiveSizeBytes:
+          type: number
+        documentCount:
+          type: number
+        memberCount:
+          type: number
+      required:
+        - operation
+        - id
+        - name
+        - archivedAt
+        - archivedByEmail
+        - archivedByName
+        - archiveSizeBytes
+        - documentCount
+        - memberCount
+    MissingArchiveDocumentDto:
+      type: object
+      properties:
+        id:
+          type: string
+        originalFilename:
+          type: string
+      required:
+        - id
+        - originalFilename
+    ArchiveProjectResultDto:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        archivedAt:
+          format: date-time
+          type: string
+        archiveSizeBytes:
+          type: number
+        documentCount:
+          type: number
+        missingDocuments:
+          type: array
+          items:
+            $ref: '#/components/schemas/MissingArchiveDocumentDto'
+      required:
+        - id
+        - name
+        - archivedAt
+        - archiveSizeBytes
+        - documentCount
+        - missingDocuments
+    UnarchiveProjectResultDto:
+      type: object
+      properties:
+        id:
+          type: string
+        restoredDocuments:
+          type: number
+        missingDocuments:
+          type: array
+          items:
+            $ref: '#/components/schemas/MissingArchiveDocumentDto'
+      required:
+        - id
+        - restoredDocuments
+        - missingDocuments
+    HealthDto:
+      type: object
+      properties:
+        status:
           type: string
           enum:
-            - TEXT
-            - NUMBER
-            - DATE
+            - ok
+      required:
+        - status
 security:
   - bearer: []
