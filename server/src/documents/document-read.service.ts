@@ -9,20 +9,14 @@ DocumentDeleteService.
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProjectAccessService } from '../projects/project-access.service';
-import {
-  DocumentStatus,
-  type FilterDefinition,
-  type Prisma,
-} from '@prisma/client';
+import { DocumentStatus, type Prisma } from '@prisma/client';
 import {
   type DocumentsSortBy,
   type ListDocumentsQueryDto,
 } from './dto/list-documents-query.dto';
 import { LIVE_PROJECT_WHERE } from '../projects/project-visibility';
-import {
-  buildCustomFilterWhereClauses,
-  parseQueryCustomFilters,
-} from './filter-values.util';
+
+export const DOCUMENTS_PAGE_SIZE = 50;
 
 @Injectable()
 export class DocumentReadService {
@@ -57,13 +51,6 @@ export class DocumentReadService {
             pageCount: true,
           },
         },
-        filterValues: {
-          include: {
-            filterDefinition: {
-              select: { id: true, name: true, type: true },
-            },
-          },
-        },
       },
     });
 
@@ -79,6 +66,7 @@ export class DocumentReadService {
 
     return {
       id: document.id,
+      projectId: document.projectId,
       projectName: document.project.name,
       originalFilename: document.originalFilename,
       mimeType: document.mimeType,
@@ -89,15 +77,6 @@ export class DocumentReadService {
       extractedAt: document.text?.extractedAt ?? null,
       pageCount: document.text?.pageCount ?? null,
       textPreview,
-      filterValues: document.filterValues.map((value) => ({
-        filterDefinitionId: value.filterDefinition.id,
-        name: value.filterDefinition.name,
-        type: value.filterDefinition.type,
-        value:
-          value.valueText ??
-          (value.valueNumber !== null ? String(value.valueNumber) : null) ??
-          (value.valueDate ? value.valueDate.toISOString() : null),
-      })),
     };
   }
 
@@ -109,7 +88,6 @@ export class DocumentReadService {
     options: {
       includeStatus?: boolean;
       allowedProjectIds?: string[] | null;
-      filterDefinitions?: FilterDefinition[];
     } = {},
   ): Prisma.DocumentWhereInput {
     const whereClauses: Prisma.DocumentWhereInput[] = [];
@@ -151,17 +129,6 @@ export class DocumentReadService {
       });
     }
 
-    // Admin-configurable custom filters (Phase 3) — one AND-clause per active filter.
-    const customFilters = parseQueryCustomFilters(query.customFilters);
-    if (Object.keys(customFilters).length > 0 && options.filterDefinitions) {
-      whereClauses.push(
-        ...buildCustomFilterWhereClauses(
-          options.filterDefinitions,
-          customFilters,
-        ),
-      );
-    }
-
     if (options.includeStatus !== false && query.status) {
       whereClauses.push({ status: query.status });
     }
@@ -170,59 +137,49 @@ export class DocumentReadService {
   }
 
   /**
-   * Fetch filter definitions only when the query actually references custom filters,
-   * to avoid an unnecessary query on the (very common) unfiltered case.
-   */
-  private async getFilterDefinitionsIfNeeded(
-    query: ListDocumentsQueryDto,
-  ): Promise<FilterDefinition[]> {
-    if (!query.customFilters) return [];
-    return this.prisma.filterDefinition.findMany();
-  }
-
-  /**
-   * List all documents with optional filters/sorting
+   * One page of documents with optional filters/sorting, and how many match
    */
   async listDocuments(userId: string, query: ListDocumentsQueryDto) {
     const user = await this.projectAccess.findUser(userId);
     const allowedProjectIds =
       await this.projectAccess.getAccessibleProjectIds(user);
-    const filterDefinitions = await this.getFilterDefinitionsIfNeeded(query);
-    const where = this.buildDocumentsWhere(query, {
-      allowedProjectIds,
-      filterDefinitions,
-    });
+    const where = this.buildDocumentsWhere(query, { allowedProjectIds });
 
     const orderBy = this.getDocumentsOrderBy(query.sortBy);
+    const page = query.page ?? 1;
 
-    const documents = await this.prisma.document.findMany({
-      where,
-      orderBy,
-      take: 50,
-      select: {
-        id: true,
-        projectId: true,
-        originalFilename: true,
-        mimeType: true,
-        sizeBytes: true,
-        uploadedAt: true,
-        status: true,
-        errorMessage: true,
-        uploadedByEmail: true,
-        uploadedBy: {
-          select: {
-            email: true,
+    const [total, documents] = await this.prisma.$transaction([
+      this.prisma.document.count({ where }),
+      this.prisma.document.findMany({
+        where,
+        orderBy,
+        skip: (page - 1) * DOCUMENTS_PAGE_SIZE,
+        take: DOCUMENTS_PAGE_SIZE,
+        select: {
+          id: true,
+          projectId: true,
+          originalFilename: true,
+          mimeType: true,
+          sizeBytes: true,
+          uploadedAt: true,
+          status: true,
+          errorMessage: true,
+          uploadedByEmail: true,
+          uploadedBy: {
+            select: {
+              email: true,
+            },
+          },
+          project: {
+            select: {
+              name: true,
+            },
           },
         },
-        project: {
-          select: {
-            name: true,
-          },
-        },
-      },
-    });
+      }),
+    ]);
 
-    return documents.map((doc) => ({
+    const items = documents.map((doc) => ({
       id: doc.id,
       projectId: doc.projectId,
       projectName: doc.project.name,
@@ -234,17 +191,16 @@ export class DocumentReadService {
       errorMessage: doc.errorMessage,
       uploadedByEmail: doc.uploadedBy?.email ?? doc.uploadedByEmail ?? null,
     }));
+    return { items, total, page, pageSize: DOCUMENTS_PAGE_SIZE };
   }
 
   async getStatusCounts(userId: string, query: ListDocumentsQueryDto) {
     const user = await this.projectAccess.findUser(userId);
     const allowedProjectIds =
       await this.projectAccess.getAccessibleProjectIds(user);
-    const filterDefinitions = await this.getFilterDefinitionsIfNeeded(query);
     const where = this.buildDocumentsWhere(query, {
       includeStatus: false,
       allowedProjectIds,
-      filterDefinitions,
     });
 
     const rows = await this.prisma.document.groupBy({
@@ -268,21 +224,26 @@ export class DocumentReadService {
     return counts;
   }
 
+  /**
+   * The id comes last in every order, so documents with the same name, date
+   * or status keep one fixed order and none repeats or goes missing between
+   * pages.
+   */
   private getDocumentsOrderBy(
     sortBy?: DocumentsSortBy,
   ): Prisma.DocumentOrderByWithRelationInput[] {
     switch (sortBy) {
       case 'upload-oldest':
-        return [{ uploadedAt: 'asc' }];
+        return [{ uploadedAt: 'asc' }, { id: 'asc' }];
       case 'name-asc':
-        return [{ originalFilename: 'asc' }];
+        return [{ originalFilename: 'asc' }, { id: 'asc' }];
       case 'name-desc':
-        return [{ originalFilename: 'desc' }];
+        return [{ originalFilename: 'desc' }, { id: 'desc' }];
       case 'status':
-        return [{ status: 'asc' }, { uploadedAt: 'desc' }];
+        return [{ status: 'asc' }, { uploadedAt: 'desc' }, { id: 'desc' }];
       case 'upload-newest':
       default:
-        return [{ uploadedAt: 'desc' }];
+        return [{ uploadedAt: 'desc' }, { id: 'desc' }];
     }
   }
 

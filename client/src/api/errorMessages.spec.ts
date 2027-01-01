@@ -1,11 +1,10 @@
 /*
-Tests that the user and filter API helpers pass on the server's message when
+Tests that the user API helpers pass on the server's message when
 a request is refused. Validation errors come as a list of messages, which
 must read as sentences, not as one comma-joined string.
 */
 
 import { describe, expect, it, vi } from 'vitest';
-import { filtersService } from './filters';
 import { ApiError, setAccessToken } from './http';
 import { createUser } from './users';
 
@@ -43,7 +42,6 @@ describe('API error messages', () => {
           role: 'USER',
         }),
     ],
-    ['createFilter', () => filtersService.createFilter('  ', 'TEXT')],
   ])('%s shows a list of server messages as sentences', async (_name, call) => {
     refuseWithMessages();
 

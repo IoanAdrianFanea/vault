@@ -87,7 +87,7 @@ Use only these role-based tokens in new or restyled UI:
 ### Responsive rules
 
 - Breakpoints are Tailwind's defaults:
-  - **Phone, under 768px** (`max-md:`): only taking and uploading photos, viewing documents, opening or downloading one, sorting, filtering and searching. No selection, bulk actions, export, retry, admin pages or Jobs.
+  - **Phone, under 768px** (`max-md:`): only taking and uploading photos, viewing documents, opening or downloading one, sorting, filtering and searching. No selection, bulk actions, export, retry or admin pages.
   - **Tablet portrait, 768–1023px** (`md:max-lg:`): the full app. The sidebar moves into the slide-in menu (☰ in the header), and tables drop low-priority columns or scroll sideways inside their box.
   - **1024px and up**: the desktop layout.
 - Touch sizing follows the type of screen, not its width. The `touch:` variant (`@media (pointer: coarse)`, registered as a plugin variant in `tailwind.config.js` because a `raw` screen would turn off `max-*` variants) makes every control at least 44px tall or wide. The shared components already do this; use `touch:` for any new control. With a mouse the dense 28px design stays at every width.

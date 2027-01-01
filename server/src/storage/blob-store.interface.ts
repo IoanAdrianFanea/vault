@@ -64,6 +64,11 @@ export interface BlobStore {
   moveFile(fromKey: string, toKey: string): Promise<void>;
 
   /**
+   * Copy a stored file, as stored, to a new key (used by moving a document to another project)
+   */
+  copyFile(fromKey: string, toKey: string): Promise<void>;
+
+  /**
    * Delete a file
    */
   deleteFile(storageKey: string): Promise<void>;

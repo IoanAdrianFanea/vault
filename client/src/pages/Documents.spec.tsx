@@ -1,6 +1,7 @@
 /*
 Tests for the documents page: actions whose backend doesn't exist yet (Retry
-on a failed document, Generate register PDF) are not shown.
+on a failed document, Generate register PDF) are not shown, the list pages
+through the documents 50 at a time, and its state comes from the URL.
 */
 
 import { render, screen } from '@testing-library/react';
@@ -16,6 +17,28 @@ const json = (body: unknown) =>
     headers: { 'Content-Type': 'application/json' },
   });
 
+const listItem = (id: string, fileName: string) => ({
+  id,
+  projectId: 'p1',
+  projectName: 'First project',
+  originalFilename: fileName,
+  mimeType: 'application/pdf',
+  sizeBytes: 100,
+  uploadedAt: '2026-12-01T10:00:00.000Z',
+  status: 'PROCESSED',
+  errorMessage: null,
+  uploadedByEmail: 'jane@example.com',
+});
+
+const renderDocumentsPage = (url = '/documents') =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route path="/documents" element={<Documents />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
 describe('Documents page', () => {
   it('shows no Retry or Generate register PDF actions', async () => {
     setAccessToken('token-1');
@@ -24,20 +47,18 @@ describe('Documents page', () => {
       vi.fn(async (input: RequestInfo | URL) => {
         const path = new URL(String(input)).pathname;
         if (path === '/documents') {
-          return json([
-            {
-              id: 'doc-1',
-              projectId: 'p1',
-              projectName: 'First project',
-              originalFilename: 'scan.pdf',
-              mimeType: 'application/pdf',
-              sizeBytes: 100,
-              uploadedAt: '2026-12-01T10:00:00.000Z',
-              status: 'FAILED',
-              errorMessage: "Couldn't read text from this file.",
-              uploadedByEmail: 'jane@example.com',
-            },
-          ]);
+          return json({
+            items: [
+              {
+                ...listItem('doc-1', 'scan.pdf'),
+                status: 'FAILED',
+                errorMessage: "Couldn't read text from this file.",
+              },
+            ],
+            total: 1,
+            page: 1,
+            pageSize: 50,
+          });
         }
         if (path === '/documents/status-counts') return json({ FAILED: 1 });
         return json([]);
@@ -45,13 +66,7 @@ describe('Documents page', () => {
     );
     const user = userEvent.setup();
 
-    render(
-      <MemoryRouter initialEntries={['/documents']}>
-        <Routes>
-          <Route path="/documents" element={<Documents />} />
-        </Routes>
-      </MemoryRouter>,
-    );
+    renderDocumentsPage();
 
     expect(
       await screen.findByRole('button', { name: 'Preview scan.pdf' }),
@@ -65,5 +80,81 @@ describe('Documents page', () => {
     expect(
       screen.queryByRole('menuitem', { name: /Generate register PDF/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it('shows which documents are on screen and moves between pages', async () => {
+    setAccessToken('token-1');
+    const total = 120;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = new URL(String(input));
+        if (url.pathname === '/documents') {
+          const page = Number(url.searchParams.get('page') ?? '1');
+          const first = (page - 1) * 50 + 1;
+          const last = Math.min(page * 50, total);
+          const items = [];
+          for (let n = first; n <= last; n++) items.push(listItem(`doc-${n}`, `file-${n}.pdf`));
+          return json({ items, total, page, pageSize: 50 });
+        }
+        if (url.pathname === '/documents/status-counts') return json({ PROCESSED: total });
+        return json([]);
+      }),
+    );
+    const user = userEvent.setup();
+
+    renderDocumentsPage();
+
+    expect(await screen.findByText('Showing 1–50 of 120 documents')).toBeInTheDocument();
+    expect(screen.getByText('Page 1 of 3')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Showing 51–100 of 120 documents')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Preview file-51.pdf' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Preview file-1.pdf' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Showing 101–120 of 120 documents')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+  });
+
+  it('opens the list the URL describes, and a new sort order goes back to page 1', async () => {
+    setAccessToken('token-1');
+    const listQueries: URLSearchParams[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = new URL(String(input));
+        if (url.pathname === '/documents') {
+          listQueries.push(url.searchParams);
+          const page = Number(url.searchParams.get('page') ?? '1');
+          return json({ items: [listItem(`doc-${page}`, `file-${page}.pdf`)], total: 120, page, pageSize: 50 });
+        }
+        if (url.pathname === '/documents/status-counts') return json({ PROCESSED: 120 });
+        return json([]);
+      }),
+    );
+    const user = userEvent.setup();
+
+    renderDocumentsPage('/documents?page=2&sort=name-asc&keyword=invoice&status=PROCESSED');
+
+    expect(await screen.findByText('Showing 51–51 of 120 documents')).toBeInTheDocument();
+    expect(Object.fromEntries(listQueries[0])).toEqual({
+      page: '2',
+      sortBy: 'name-asc',
+      mainFilter: 'invoice',
+      status: 'PROCESSED',
+    });
+
+    // The Document column header switches the name sort from A–Z to Z–A.
+    await user.click(screen.getByRole('button', { name: /^Document/ }));
+    expect(await screen.findByText('Showing 1–1 of 120 documents')).toBeInTheDocument();
+    expect(Object.fromEntries(listQueries[listQueries.length - 1])).toEqual({
+      sortBy: 'name-desc',
+      mainFilter: 'invoice',
+      status: 'PROCESSED',
+    });
   });
 });

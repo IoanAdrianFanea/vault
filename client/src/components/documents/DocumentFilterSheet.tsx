@@ -1,6 +1,6 @@
 /*
-Phone sheet for sorting and filtering documents: sort order, status, keywords and
-one field per custom filter. Like the desktop popover it edits a draft, and sort,
+Phone sheet for sorting and filtering documents: sort order, status and
+keywords. Like the desktop popover it edits a draft, and sort,
 status and filters all apply together on Apply. Mount it only while it is open.
 */
 
@@ -11,7 +11,6 @@ import {
   type DocumentStatus,
   type DocumentStatusCounts,
 } from '../../api/documents';
-import type { FilterDefinition } from '../../api/filters';
 import {
   Button,
   DOCUMENT_STATUS_ORDER,
@@ -28,7 +27,6 @@ import {
   type AppliedFilters,
   type DocumentSortBy,
 } from './documentFilters';
-import { useFilterDraft } from './useFilterDraft';
 
 export interface DocumentFilterSheetApply {
   filters: AppliedFilters;
@@ -40,7 +38,6 @@ export interface DocumentFilterSheetProps {
   applied: AppliedFilters;
   sortBy: DocumentSortBy;
   status: DocumentStatus | undefined;
-  filterDefinitions: FilterDefinition[];
   appliedCount: number;
   onApply: (next: DocumentFilterSheetApply) => void;
   onClearAll: () => void;
@@ -54,7 +51,6 @@ export function DocumentFilterSheet({
   applied,
   sortBy,
   status,
-  filterDefinitions,
   appliedCount,
   onApply,
   onClearAll,
@@ -64,8 +60,7 @@ export function DocumentFilterSheet({
   const keywordId = useId();
   const sortHeadingId = useId();
   const statusHeadingId = useId();
-  const { draft, setDraft, sortedDefs, dateErrors, hasErrors, setCustomValue } =
-    useFilterDraft(applied, filterDefinitions);
+  const [draft, setDraft] = useState<AppliedFilters>(applied);
   const [draftSort, setDraftSort] = useState<DocumentSortBy>(sortBy);
   const [draftStatus, setDraftStatus] = useState<DocumentStatus | null>(status ?? null);
   const [statusCounts, setStatusCounts] = useState<DocumentStatusCounts | null>(null);
@@ -88,7 +83,6 @@ export function DocumentFilterSheet({
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (hasErrors) return;
     onApply({ filters: normaliseFilters(draft), sortBy: draftSort, status: draftStatus });
   };
 
@@ -115,7 +109,6 @@ export function DocumentFilterSheet({
             type="submit"
             form={formId}
             variant="dark"
-            disabled={hasErrors}
             className="max-md:h-12 max-md:px-6"
           >
             Apply filters
@@ -205,55 +198,6 @@ export function DocumentFilterSheet({
             onChange={(e) => setDraft((prev) => ({ ...prev, keyword: e.target.value }))}
           />
         </FormField>
-
-        {sortedDefs.map((def) => {
-          const raw = draft.customFilters[def.id] ?? {};
-          const fieldId = `sheet-filter-${def.id}`;
-
-          if (def.type === 'DATE') {
-            const dateError = dateErrors[def.id];
-            return (
-              <FormField key={def.id} label={def.name} error={dateError}>
-                <div className="flex items-center gap-2">
-                  <div className="min-w-0 flex-1">
-                    <Input
-                      type="date"
-                      aria-label={`${def.name} from`}
-                      invalid={Boolean(dateError)}
-                      value={raw.from ?? ''}
-                      onChange={(e) => setCustomValue(def.id, { from: e.target.value })}
-                    />
-                  </div>
-                  <span className="text-small text-ink-muted">to</span>
-                  <div className="min-w-0 flex-1">
-                    <Input
-                      type="date"
-                      aria-label={`${def.name} to`}
-                      invalid={Boolean(dateError)}
-                      value={raw.to ?? ''}
-                      onChange={(e) => setCustomValue(def.id, { to: e.target.value })}
-                    />
-                  </div>
-                </div>
-              </FormField>
-            );
-          }
-
-          return (
-            <FormField key={def.id} label={def.name} htmlFor={fieldId}>
-              <Input
-                id={fieldId}
-                type={def.type === 'NUMBER' ? 'number' : 'text'}
-                inputMode={def.type === 'NUMBER' ? 'decimal' : undefined}
-                placeholder={
-                  def.type === 'NUMBER' ? 'e.g. 500' : `Enter ${def.name.toLowerCase()}`
-                }
-                value={raw.value ?? ''}
-                onChange={(e) => setCustomValue(def.id, { value: e.target.value })}
-              />
-            </FormField>
-          );
-        })}
       </form>
     </Modal>
   );

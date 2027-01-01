@@ -1,6 +1,6 @@
 /*
 Authenticated HTTP endpoints for documents: upload, list, status counts,
-search, extracted text, download and single or bulk delete.
+search, extracted text, download, rename or move, and single or bulk delete.
 */
 
 import {
@@ -8,6 +8,7 @@ import {
   Post,
   Get,
   Delete,
+  Patch,
   Body,
   Param,
   Query,
@@ -30,6 +31,7 @@ import { DocumentReadService } from './document-read.service';
 import { DocumentUploadService } from './document-upload.service';
 import { DocumentSearchService } from './document-search.service';
 import { DocumentDeleteService } from './document-delete.service';
+import { DocumentEditService } from './document-edit.service';
 import { DocumentUploadInterceptor } from './upload-file.interceptor';
 import { SearchQueryDto } from './dto/search-query.dto';
 import {
@@ -39,13 +41,14 @@ import {
 import {
   BulkDeleteResultDto,
   DocumentDetailDto,
-  DocumentListItemDto,
+  DocumentListPageDto,
   DocumentStatusCountsDto,
   DocumentTextDto,
   SearchResultsDto,
   UploadedDocumentDto,
 } from './dto/document-response.dto';
 import { BulkDeleteDocumentsDto } from './dto/bulk-delete-documents.dto';
+import { UpdateDocumentDto } from './dto/update-document.dto';
 import { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import { ExportsService } from '../exports/exports.service';
 
@@ -56,10 +59,11 @@ export class DocumentsController {
     private readonly uploadService: DocumentUploadService,
     private readonly searchService: DocumentSearchService,
     private readonly deleteService: DocumentDeleteService,
+    private readonly editService: DocumentEditService,
     private readonly exportsService: ExportsService,
   ) {}
 
-  /** Upload a PDF, JPEG or PNG to a project, with optional filter values. Text is extracted after upload. */
+  /** Upload a PDF, JPEG or PNG to a project. Text is extracted after upload. */
   @Post('upload')
   @UseInterceptors(DocumentUploadInterceptor)
   @ApiConsumes('multipart/form-data')
@@ -69,12 +73,7 @@ export class DocumentsController {
     @Body() dto: UploadDocumentDto,
     @CurrentUser('id') userId: string,
   ): Promise<UploadedDocumentDto> {
-    return this.uploadService.uploadDocument(
-      userId,
-      file,
-      dto.projectId,
-      dto.filterValues,
-    );
+    return this.uploadService.uploadDocument(userId, file, dto.projectId);
   }
 
   /** Search the extracted text of the documents the user can see (at most 20 results). */
@@ -130,13 +129,23 @@ export class DocumentsController {
     return this.readService.getDocument(id, userId);
   }
 
-  /** List the documents the user can see, filtered and sorted (at most 50). */
+  /** List the documents the user can see, filtered and sorted, 50 a page. */
   @Get()
   async listDocuments(
     @CurrentUser('id') userId: string,
     @Query() query: ListDocumentsQueryDto,
-  ): Promise<DocumentListItemDto[]> {
+  ): Promise<DocumentListPageDto> {
     return this.readService.listDocuments(userId, query);
+  }
+
+  /** Rename a document, move it to another project, or both. */
+  @Patch(':id')
+  async updateDocument(
+    @Param('id') id: string,
+    @CurrentUser('id') userId: string,
+    @Body() dto: UpdateDocumentDto,
+  ): Promise<DocumentDetailDto> {
+    return this.editService.updateDocument(id, userId, dto);
   }
 
   /** Delete a document: it moves to the recycle bin. */

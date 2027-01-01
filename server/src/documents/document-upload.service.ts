@@ -25,11 +25,6 @@ import {
 } from '../storage/storage-keys';
 import { ExtractionService } from './extraction.service';
 import { detectFileType } from './file-signature.util';
-import {
-  parseUploadFilterValues,
-  toDocumentFilterValueCreateData,
-  validateFilterValues,
-} from './filter-values.util';
 
 // Shown on documents whose file is stored but whose text couldn't be read.
 export const UNREADABLE_PDF_MESSAGE = "Couldn't read text from this file.";
@@ -115,7 +110,6 @@ export class DocumentUploadService implements OnApplicationBootstrap {
     userId: string,
     file: Express.Multer.File,
     projectId?: string,
-    rawFilterValues?: string,
   ): Promise<{ id: string; status: DocumentStatus }> {
     if (!file) {
       throw new BadRequestException('No file uploaded');
@@ -141,18 +135,6 @@ export class DocumentUploadService implements OnApplicationBootstrap {
       if (!projectId) {
         throw new BadRequestException('projectId is required');
       }
-
-      // Validate custom filter values up front (before any writes) so a bad value
-      // (e.g. non-numeric input for a NUMBER filter) fails cleanly with a 400.
-      const filterValuesInput = parseUploadFilterValues(rawFilterValues);
-      const filterDefinitions =
-        Object.keys(filterValuesInput).length > 0
-          ? await this.prisma.filterDefinition.findMany()
-          : [];
-      const typedFilterValues = validateFilterValues(
-        filterDefinitions,
-        filterValuesInput,
-      );
 
       const project = await this.prisma.project.findFirst({
         where: { id: projectId, ...WRITABLE_PROJECT_WHERE },
@@ -186,12 +168,6 @@ export class DocumentUploadService implements OnApplicationBootstrap {
 
       documentId = document.id;
       fileKeys = possibleFileKeys(projectId, document.id, file.mimetype);
-
-      if (typedFilterValues.length > 0) {
-        await this.prisma.documentFilterValue.createMany({
-          data: toDocumentFilterValueCreateData(document.id, typedFilterValues),
-        });
-      }
 
       // Save file to storage
       const { storageKey } = await this.blobStore.saveFile(
@@ -236,7 +212,7 @@ export class DocumentUploadService implements OnApplicationBootstrap {
   /**
    * Removes the stored files and the row of an upload that failed. Errors are
    * logged rather than thrown, so the caller still reports the original error.
-   * Deleting the row also deletes its filter values and text.
+   * Deleting the row also deletes its text.
    */
   private async discardFailedUpload(
     documentId: string,

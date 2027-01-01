@@ -20,7 +20,6 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ProfileSettingsModal } from './ProfileSettingsModal';
 import { CurrentUserContext, type CurrentUserState } from './currentUser';
 import { DocumentStatusRefreshContext } from './documentStatusRefresh';
-import { JOBS_UNAVAILABLE_MESSAGE } from './jobsAvailability';
 import { ShellMenuDrawer } from './ShellMenuDrawer';
 import { ShellSidebar } from './ShellSidebar';
 import { authService } from '../../api/auth';
@@ -35,7 +34,6 @@ import {
   DOCUMENT_STATUS_ORDER,
   IconButton,
   Input,
-  useToast,
 } from '../ui';
 import { useIsPhone, useIsTabletPortrait } from '../../hooks/useMediaQuery';
 
@@ -77,7 +75,6 @@ function BrandMark({ size }: { size: 'md' | 'sm' }) {
 export function AppShell({ children }: AppShellProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const isPhone = useIsPhone();
   const isTabletPortrait = useIsTabletPortrait();
@@ -214,6 +211,8 @@ export function AppShell({ children }: AppShellProps) {
     } else {
       nextParams.set('status', status);
     }
+    // A new filter starts again from page 1.
+    nextParams.delete('page');
     setSearchParams(nextParams);
   };
 
@@ -237,7 +236,6 @@ export function AppShell({ children }: AppShellProps) {
     isStatusFilterCollapsed,
     onToggleStatusFilterCollapsed: toggleStatusFilterCollapsed,
     onStatusToggle: handleStatusToggle,
-    onJobsSelect: () => showToast(JOBS_UNAVAILABLE_MESSAGE),
   };
 
   const phoneHeader = (

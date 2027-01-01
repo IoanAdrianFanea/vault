@@ -21,10 +21,6 @@ test('every admin page loads', async ({ page }) => {
       shows: page.getByRole('tablist', { name: 'Recycle bin contents' }),
     },
     { tab: 'Archive', shows: page.getByText('No archived projects') },
-    {
-      tab: 'Filter settings',
-      shows: page.getByRole('heading', { name: 'Custom filters' }),
-    },
   ];
   for (const { tab, shows } of pages) {
     await page.getByRole('link', { name: tab }).click();

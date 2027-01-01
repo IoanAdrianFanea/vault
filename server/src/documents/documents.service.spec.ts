@@ -16,6 +16,9 @@ describe('Document services', () => {
 
   beforeEach(() => {
     mockPrisma = {
+      $transaction: vi.fn((queries: Promise<unknown>[]) =>
+        Promise.all(queries),
+      ),
       user: {
         findUnique: vi.fn(),
       },
@@ -28,18 +31,13 @@ describe('Document services', () => {
         findUnique: vi.fn(),
       },
       document: {
+        count: vi.fn(),
         findMany: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
       },
       documentText: {
         upsert: vi.fn(),
-      },
-      documentFilterValue: {
-        createMany: vi.fn(),
-      },
-      filterDefinition: {
-        findMany: vi.fn(),
       },
     };
 
@@ -106,9 +104,9 @@ describe('Document services', () => {
 
       const result = await service.listDocuments('admin-id', {});
 
-      expect(result).toHaveLength(2);
-      expect(result[0].uploadedByEmail).toBe('gone@site.test');
-      expect(result[1].uploadedByEmail).toBe('live@site.test');
+      expect(result.items).toHaveLength(2);
+      expect(result.items[0].uploadedByEmail).toBe('gone@site.test');
+      expect(result.items[1].uploadedByEmail).toBe('live@site.test');
     });
   });
 

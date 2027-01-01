@@ -1,10 +1,19 @@
 /*
 Query parameters for the document list and status counts: project, free-text
-search, custom filters, status and sort order.
+search, status, sort order and page. Status counts ignore the sort order and
+page.
 */
 
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEnum, IsIn, IsOptional, IsString } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsEnum,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Min,
+} from 'class-validator';
 import { DocumentStatus } from '@prisma/client';
 
 export type DocumentsSortBy =
@@ -24,14 +33,6 @@ export class ListDocumentsQueryDto {
   @IsString()
   mainFilter?: string;
 
-  /**
-   * JSON-encoded map of `{ [filterDefinitionId]: { value?, from?, to? } }` for the
-   * admin-configurable custom filter fields (Phase 3). See filter-values.util.ts.
-   */
-  @IsOptional()
-  @IsString()
-  customFilters?: string;
-
   @IsOptional()
   @IsEnum(DocumentStatus)
   @ApiProperty({ enum: DocumentStatus, enumName: 'DocumentStatus' })
@@ -40,4 +41,11 @@ export class ListDocumentsQueryDto {
   @IsOptional()
   @IsIn(['upload-newest', 'upload-oldest', 'name-asc', 'name-desc', 'status'])
   sortBy?: DocumentsSortBy;
+
+  /** Page number, starting at 1. Each page holds 50 documents. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
 }

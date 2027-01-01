@@ -1,17 +1,20 @@
 /*
-The documents list's filters: the applied filters (the project is remembered
-for the session), the sort order, the status filter kept in the URL, and the
-projects to choose from. A remembered project that is no longer available
-falls back to all projects.
+The documents list's state, kept in the URL so reload, Back and shared links
+show the same list: project, keyword, status, sort order and page. A new
+filter or sort order starts again from page 1. The project is also remembered
+for the session and used when the URL names none, so the sidebar link opens
+the last project. A project that is no longer available falls back to all
+projects.
 */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { DocumentStatus } from '../../types';
 import { projectsService, type Project } from '../../api/projects';
 import { DOCUMENT_STATUS_ORDER } from '../ui';
 import {
   ALL_PROJECTS,
+  DOCUMENT_SORT_OPTIONS,
   createEmptyFilters,
   readStoredProjectId,
   writeStoredProjectId,
@@ -19,22 +22,59 @@ import {
   type DocumentSortBy,
 } from './documentFilters';
 
+const DEFAULT_SORT: DocumentSortBy = 'upload-newest';
+const EMPTY_PROJECTS: Project[] = [];
+
+type ListParam = 'project' | 'keyword' | 'status' | 'sort' | 'page';
+
 export function useDocumentFilters() {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const statusFilter = useMemo(() => {
-    const statusParam = searchParams.get('status');
-    return DOCUMENT_STATUS_ORDER.find((status) => status === statusParam);
-  }, [searchParams]);
-
-  const [applied, setApplied] = useState<AppliedFilters>(() =>
-    createEmptyFilters(readStoredProjectId()),
+  const projectParam = searchParams.get('project');
+  const keywordParam = searchParams.get('keyword') ?? '';
+  const applied = useMemo<AppliedFilters>(
+    () => ({ projectId: projectParam ?? readStoredProjectId(), keyword: keywordParam }),
+    [projectParam, keywordParam],
   );
-  const [sortBy, setSortBy] = useState<DocumentSortBy>('upload-newest');
 
-  const [projects, setProjects] = useState<Project[]>([]);
+  const statusParam = searchParams.get('status');
+  const statusFilter = DOCUMENT_STATUS_ORDER.find((status) => status === statusParam);
 
-  // Persist project in sessionStorage
+  const sortParam = searchParams.get('sort');
+  const sortBy =
+    DOCUMENT_SORT_OPTIONS.find((option) => option.value === sortParam)?.value ?? DEFAULT_SORT;
+
+  const pageParam = Number(searchParams.get('page'));
+  const page = Number.isInteger(pageParam) && pageParam > 1 ? pageParam : 1;
+
+  const [loadedProjects, setLoadedProjects] = useState<Project[] | null>(null);
+  const projects = loadedProjects ?? EMPTY_PROJECTS;
+
+  /**
+   * Writes the changed values to the URL in one step. Empty and default values
+   * are left out. Any change but the page goes back to page 1. A change that
+   * leaves the URL the same adds no history entry.
+   */
+  const updateParams = useCallback(
+    (changes: Partial<Record<ListParam, string | null>>, options: { replace?: boolean } = {}) => {
+      const next = new URLSearchParams(searchParams);
+      for (const [key, value] of Object.entries(changes)) {
+        if (value) next.set(key, value);
+        else next.delete(key);
+      }
+      if (!('page' in changes)) next.delete('page');
+      if (next.toString() === searchParams.toString()) return;
+      setSearchParams(next, { replace: options.replace });
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const filterParams = (filters: AppliedFilters) => ({
+    project: filters.projectId,
+    keyword: filters.keyword.trim() || null,
+  });
+
+  // Remember the project for the session
   useEffect(() => {
     writeStoredProjectId(applied.projectId);
   }, [applied.projectId]);
@@ -45,13 +85,7 @@ export function useDocumentFilters() {
     projectsService
       .listProjects('uploadable')
       .then((data) => {
-        if (!isActive) return;
-        setProjects(data);
-        setApplied((prev) =>
-          prev.projectId !== ALL_PROJECTS && !data.some((p) => p.id === prev.projectId)
-            ? { ...prev, projectId: ALL_PROJECTS }
-            : prev,
-        );
+        if (isActive) setLoadedProjects(data);
       })
       .catch((err) => console.error('Failed to fetch projects:', err));
     return () => {
@@ -59,68 +93,78 @@ export function useDocumentFilters() {
     };
   }, []);
 
-  const setStatusParam = (status: DocumentStatus | null) => {
-    const nextParams = new URLSearchParams(searchParams);
-    if (status) {
-      nextParams.set('status', status);
-    } else {
-      nextParams.delete('status');
+  // A project that is no longer available falls back to all projects
+  useEffect(() => {
+    if (!loadedProjects || applied.projectId === ALL_PROJECTS) return;
+    if (!loadedProjects.some((p) => p.id === applied.projectId)) {
+      updateParams({ project: ALL_PROJECTS }, { replace: true });
     }
-    setSearchParams(nextParams);
-  };
+  }, [loadedProjects, applied.projectId, updateParams]);
+
+  const goToPage = useCallback(
+    (nextPage: number, options: { replace?: boolean } = {}) => {
+      updateParams({ page: nextPage > 1 ? String(nextPage) : null }, options);
+    },
+    [updateParams],
+  );
 
   const handleProjectChange = (projectId: string) => {
-    setApplied((prev) => ({ ...prev, projectId }));
+    updateParams({ project: projectId });
   };
 
   const handleApplyFilters = (next: AppliedFilters) => {
-    setApplied(next);
+    updateParams(filterParams(next));
+  };
+
+  /** Applies the phone filter sheet's filters, sort order and status together. */
+  const handleApplyFilterSheet = (next: {
+    filters: AppliedFilters;
+    sortBy: DocumentSortBy;
+    status: DocumentStatus | null;
+  }) => {
+    updateParams({
+      ...filterParams(next.filters),
+      sort: next.sortBy === DEFAULT_SORT ? null : next.sortBy,
+      status: next.status,
+    });
   };
 
   const handleClearPopoverFilters = () => {
-    setApplied(createEmptyFilters());
+    updateParams(filterParams(createEmptyFilters()));
   };
 
   const handleClearAllFilters = () => {
-    setApplied(createEmptyFilters());
-    setStatusParam(null);
+    updateParams({ ...filterParams(createEmptyFilters()), status: null });
   };
 
   const handleRemoveChip = (key: string) => {
     if (key === 'project') {
-      setApplied((prev) => ({ ...prev, projectId: ALL_PROJECTS }));
+      updateParams({ project: ALL_PROJECTS });
     } else if (key === 'keyword') {
-      setApplied((prev) => ({ ...prev, keyword: '' }));
+      updateParams({ keyword: null });
     } else if (key === 'status') {
-      setStatusParam(null);
-    } else if (key.startsWith('custom:')) {
-      const defId = key.slice(7);
-      setApplied((prev) => {
-        const nextCustom = { ...prev.customFilters };
-        delete nextCustom[defId];
-        return { ...prev, customFilters: nextCustom };
-      });
+      updateParams({ status: null });
     }
   };
 
   const handleSortChange = (next: DocumentSortBy) => {
-    setSortBy(next);
+    updateParams({ sort: next === DEFAULT_SORT ? null : next });
   };
 
   const handleShowFailed = () => {
-    setStatusParam('FAILED');
+    updateParams({ status: 'FAILED' });
   };
 
   return {
     statusFilter,
     applied,
-    setApplied,
     sortBy,
-    setSortBy,
+    page,
+    goToPage,
     projects,
-    setStatusParam,
     handleProjectChange,
     handleApplyFilters,
+    handleApplyFilterSheet,
     handleClearPopoverFilters,
     handleClearAllFilters,
     handleRemoveChip,

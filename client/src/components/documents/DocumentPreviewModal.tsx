@@ -1,14 +1,14 @@
 /*
 Large modal that previews a document's file and extracted text, shows its page
-count and custom field values, and offers download. The file is fetched as a
-blob and shown through a temporary object URL. On phones it is the full-screen
-document view, with a link that opens the file in a new tab.
+count, and offers download, and rename and move when the page passes
+onChanged. The file is fetched as a blob and shown through a temporary object
+URL. On phones it is the full-screen document view, with a link that opens the
+file in a new tab, and no rename or move.
 */
 
 
 import { Fragment, useEffect, useId, useState } from 'react';
-import type { Document, DocumentFilterValue } from '../../types';
-import type { FilterDefinition } from '../../api/filters';
+import type { Document } from '../../types';
 import { downloadDocument, getDocumentBlob } from '../../api/exports';
 import { documentsService } from '../../api/documents';
 import {
@@ -19,15 +19,15 @@ import {
   Spinner,
   StatusBadge,
 } from '../ui';
-import { formatIsoDate } from '../../utils/format';
 import { beginSave, describeSaveResult } from '../../utils/saveFile';
-import { sortFilterDefinitions } from './documentFilters';
 import { useIsPhone } from '../../hooks/useMediaQuery';
+import { DocumentEditActions } from './DocumentEditActions';
 
 export interface DocumentPreviewModalProps {
   document: Document;
-  filterDefinitions: FilterDefinition[];
   onClose: () => void;
+  /** Shows Rename and Move; called with the document as saved. */
+  onChanged?: (document: Document) => void;
 }
 
 type TextState =
@@ -38,8 +38,8 @@ type TextState =
 
 export function DocumentPreviewModal({
   document,
-  filterDefinitions,
   onClose,
+  onChanged,
 }: DocumentPreviewModalProps) {
   const textHeadingId = useId();
   const isPhone = useIsPhone();
@@ -56,17 +56,15 @@ export function DocumentPreviewModal({
 
   const [details, setDetails] = useState<{
     pageCount: number | null;
-    filterValues: DocumentFilterValue[];
   }>({
     pageCount: document.pageCount ?? null,
-    filterValues: document.filterValues ?? [],
   });
 
   const [textState, setTextState] = useState<TextState>({ status: 'loading' });
 
   const isImage = document.mimeType.startsWith('image/');
 
-  // Fetch full details (pages, custom fields)
+  // Fetch full details (pages)
   useEffect(() => {
     let isMounted = true;
 
@@ -76,7 +74,6 @@ export function DocumentPreviewModal({
         if (!isMounted) return;
         setDetails({
           pageCount: full.pageCount ?? null,
-          filterValues: full.filterValues ?? [],
         });
       })
       .catch(() => {
@@ -184,12 +181,6 @@ export function DocumentPreviewModal({
     }
   };
 
-  const sortedDefs = sortFilterDefinitions(filterDefinitions);
-  const filterValueMap = new Map<string, string | null>();
-  for (const fv of details.filterValues) {
-    filterValueMap.set(fv.filterDefinitionId, fv.value);
-  }
-
   const previewContent = isPreviewLoading ? (
     <div className="flex h-full items-center justify-center gap-2 text-body text-ink-muted">
       <Spinner label="Loading preview" />
@@ -249,19 +240,11 @@ export function DocumentPreviewModal({
     </section>
   );
 
-  const detailItems: { key: string; label: string; value: string | number; custom?: boolean }[] = [
+  const detailItems: { key: string; label: string; value: string | number }[] = [
     { key: 'project', label: 'Project', value: document.projectName ?? '—' },
     { key: 'uploaded-by', label: 'Uploaded by', value: document.uploadedBy ?? '—' },
     { key: 'date', label: 'Date uploaded', value: document.uploadDate },
     { key: 'pages', label: 'Pages', value: details.pageCount ?? '—' },
-    ...sortedDefs.map((def) => {
-      const rawVal = filterValueMap.get(def.id);
-      let displayVal = '—';
-      if (rawVal && rawVal.trim().length > 0) {
-        displayVal = def.type === 'DATE' ? formatIsoDate(rawVal) : rawVal;
-      }
-      return { key: def.id, label: def.name, value: displayVal, custom: true };
-    }),
   ];
 
   const statusBadge = (
@@ -289,6 +272,11 @@ export function DocumentPreviewModal({
       bodyClassName="p-4"
       footer={
         <>
+          {onChanged && !isPhone && (
+            <div className="mr-auto flex gap-2">
+              <DocumentEditActions document={document} onChanged={onChanged} />
+            </div>
+          )}
           <Button variant="secondary" onClick={onClose} className="max-md:h-12">
             Close
           </Button>
@@ -378,13 +366,7 @@ export function DocumentPreviewModal({
                     </dd>
                   </>
                 );
-                return item.custom ? (
-                  <div key={item.key} className="contents">
-                    {pair}
-                  </div>
-                ) : (
-                  <Fragment key={item.key}>{pair}</Fragment>
-                );
+                return <Fragment key={item.key}>{pair}</Fragment>;
               })}
             </dl>
 

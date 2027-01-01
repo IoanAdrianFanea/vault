@@ -90,9 +90,9 @@ describe('Temporary password (e2e)', () => {
       ['get', '/documents/search?q=survey'],
       ['get', '/documents/status-counts'],
       ['post', '/documents/upload'],
+      ['patch', '/documents/any-document'],
       ['post', '/exports'],
       ['get', '/projects'],
-      ['get', '/filters'],
       ['patch', '/auth/me'],
     ];
 

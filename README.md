@@ -6,14 +6,14 @@ A multi-user web app for uploading, organising, searching and retrieving project
 
 - Users upload PDFs, JPEGs and PNGs to the projects they belong to. Admins can upload to any project.
 - Text is extracted on upload (PDF text, plus OCR for images), so everything is searchable straight away.
-- Search runs across file names and document text, shows highlighted snippets, and combines with up to five admin-defined custom filter fields.
+- Search runs across file names and document text and shows highlighted snippets.
 - Non-admins only ever see documents from their own projects. Admins see everything.
 - Documents can be downloaded one at a time or exported as a ZIP, and the document list can be exported as CSV.
-- In Chrome or Edge, downloads and copies of uploads can be saved straight into a chosen folder, one sub-folder per project.
+- In Chrome or Edge, downloads can be saved straight into a chosen folder, one sub-folder per project.
 - Deletion is soft: documents and projects sit in an admin-only recycle bin for 30 days, and every document deletion is logged.
 - Admins can archive a finished project into a single zip, download it, or restore it later.
 - Self-registration needs email verification and admin approval. Admins can also create users directly.
-- An admin console covers projects, members, users, pending requests, the recycle bin, the archive and the custom filters.
+- An admin console covers projects, members, users, pending requests, the recycle bin and the archive.
 - Works on phones (take and upload photos, view, sort and filter documents) and tablets (everything).
 
 ## Tech stack
@@ -96,6 +96,8 @@ The client talks to `http://localhost:3000` by default. To change that, set `VIT
 | server | `db:studio` | Opens Prisma Studio |
 | server | `openapi` | Builds the API and writes its OpenAPI description to `server/openapi.yaml`. Needs no `.env` or database |
 | server | `storage:migrate` | One-off move of files from the old per-user layout to the per-project layout |
+| server | `perf:seed -- <folder>` | Builds a separate performance test database (30 projects, 20 users, 20,000 documents) in a new or empty folder. Never touches `dev.db` or live data |
+| server | `perf:bench -- <folder>` | Times the document list, status counts, one document and search against a copy of that database. Reports the median and slowest time and flags anything over 300 ms. Not part of CI |
 | server | `test`, `test:watch`, `test:cov` | Vitest unit tests |
 | server | `test:e2e` | Vitest end-to-end tests. Run `build` first: the smoke tests start the compiled API |
 | server | `lint`, `lint:fix`, `format` | `lint` checks with ESLint and fails on any problem; `lint:fix` fixes what ESLint can; `format` runs Prettier |
@@ -182,9 +184,8 @@ All routes need a valid access token unless marked public. In production they si
 |---|---|
 | Auth | Public: `POST /auth/register`, `GET /auth/verify-email?token=`, `POST /auth/login`, `POST /auth/refresh` (uses the cookie). Signed in: `POST /auth/logout`, `GET` and `PATCH /auth/me`, `PATCH /auth/me/password` |
 | Projects | `GET /projects` (members' projects, or all for admins). Admin: `POST /projects`, `GET`, `PATCH` and `DELETE /projects/:id`, `GET` and `POST /projects/:id/members`, `DELETE /projects/:id/members/:userId` |
-| Documents | `POST /documents/upload`, `GET /documents`, `GET /documents/status-counts`, `GET /documents/search?q=`, `GET /documents/:id`, `GET /documents/:id/text`, `GET /documents/:id/download`, `DELETE /documents/:id`, `POST /documents/bulk-delete` |
+| Documents | `POST /documents/upload`, `GET /documents`, `GET /documents/status-counts`, `GET /documents/search?q=`, `GET /documents/:id`, `GET /documents/:id/text`, `GET /documents/:id/download`, `PATCH /documents/:id`, `DELETE /documents/:id`, `POST /documents/bulk-delete` |
 | Exports | `POST /exports` (selected documents as a ZIP) |
-| Filters | `GET /filters` (any user). Admin: `POST /filters`, `PATCH` and `DELETE /filters/:id` |
 | Users (admin) | `GET /users`, `POST /users`, `GET /users/search?q=`, `GET /users/pending`, `GET /users/rejected`, `PATCH /users/:id`, `PATCH /users/:id/status`, `POST /users/:id/role`, `DELETE /users/:id`. `GET /users/:id` also works for your own profile |
 | Recycle bin (admin) | `GET /recycle-bin`, `POST /recycle-bin/:id/restore`, `DELETE /recycle-bin/:id`, `GET /recycle-bin/projects`, `GET /recycle-bin/projects/:id/documents`, `POST /recycle-bin/projects/:id/restore`, `DELETE /recycle-bin/projects/:id` |
 | Archive (admin) | `GET /archive`, `POST /archive/:id`, `POST /archive/:id/restore`, `GET /archive/:id/download`, `DELETE /archive/:id` |
@@ -193,14 +194,15 @@ All routes need a valid access token unless marked public. In production they si
 Behaviour worth knowing:
 
 - Uploads accept PDF, JPEG and PNG up to `MAX_UPLOAD_MB`. A larger file gets 413, and a file whose content doesn't match its type gets 400.
-- `POST /documents/upload` takes a multipart `file` and `projectId`, plus an optional `filterValues` field: JSON of `{ [filterDefinitionId]: "value" }`. `GET /documents` and search accept a `customFilters` query parameter: JSON of `{ [filterDefinitionId]: { value?, from?, to? } }`, combined with `mainFilter` (keyword).
-- `GET /documents` returns at most 50 rows and search returns at most 20. Search needs at least 2 characters.
+- `POST /documents/upload` takes a multipart `file` and `projectId`. `GET /documents` accepts `mainFilter` (keyword) and `page` (from 1).
+- `GET /documents` returns 50 documents a page, with the `total` that match the filters. Search returns at most 20 and needs at least 2 characters.
+- `PATCH /documents/:id` takes `originalFilename`, `projectId` or both: it renames the document (the extension can't change) or moves it, with its file, to another project the user can use.
 - Documents outside a user's projects return 404, not 403, so their existence isn't revealed. Soft-deleted documents are hidden everywhere except the recycle bin.
 - `POST /auth/register`, `GET /auth/verify-email` and `POST /auth/login` allow 10 requests per 15 minutes (per IP, and per IP and email for login). Every other route allows 300 requests per minute per IP. Going over returns 429.
 
 ## Current status
 
-Phases 1 to 4.5 and the UI redesign are complete. Phase 5 (deployment and OneDrive storage) is next, followed by Phase 5.5 (security hardening). The Jobs section is hidden until Phase 6 (its sidebar link shows a "not available yet" message), and a few controls are placeholders waiting for backend endpoints (see [docs/project-plan.md](docs/project-plan.md)).
+Phases 1 to 4.5 and the UI redesign are complete. Phase 5 (deployment and OneDrive storage) is next, followed by Phase 5.5 (security hardening). A few controls are placeholders waiting for backend endpoints (see [docs/project-plan.md](docs/project-plan.md)).
 
 - [docs/project-plan.md](docs/project-plan.md): phase summaries, Phase 5 detail and technical notes
 - [docs/BACKLOG.md](docs/BACKLOG.md): open ideas and resolved items

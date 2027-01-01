@@ -1,6 +1,6 @@
 /*
 Small coloured status label with an optional dot, in four tones. The base for
-the document and job status badges.
+the document status badges.
 */
 
 

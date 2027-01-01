@@ -76,7 +76,6 @@ function AdminLayoutContent() {
     },
     { value: 'recycle-bin', label: 'Recycle bin', to: '/admin/recycle-bin' },
     { value: 'archive', label: 'Archive', to: '/admin/archive' },
-    { value: 'filters', label: 'Filter settings', to: '/admin/filters' },
   ];
 
   return (

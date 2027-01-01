@@ -255,7 +255,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Upload a PDF, JPEG or PNG to a project, with optional filter values. Text is extracted after upload. */
+        /** Upload a PDF, JPEG or PNG to a project. Text is extracted after upload. */
         post: operations["DocumentsController_uploadDocument"];
         delete?: never;
         options?: never;
@@ -346,7 +346,8 @@ export interface paths {
         delete: operations["DocumentsController_deleteDocument"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Rename a document, move it to another project, or both. */
+        patch: operations["DocumentsController_updateDocument"];
         trace?: never;
     };
     "/documents": {
@@ -356,7 +357,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the documents the user can see, filtered and sorted (at most 50). */
+        /** List the documents the user can see, filtered and sorted, 50 a page. */
         get: operations["DocumentsController_listDocuments"];
         put?: never;
         post?: never;
@@ -594,42 +595,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/filters": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List the custom filter fields, in display order. */
-        get: operations["FiltersController_list"];
-        put?: never;
-        /** Create a custom filter field. */
-        post: operations["FiltersController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/filters/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete a custom filter field and the values documents had for it. */
-        delete: operations["FiltersController_remove"];
-        options?: never;
-        head?: never;
-        /** Rename a custom filter field or change its type. */
-        patch: operations["FiltersController_update"];
-        trace?: never;
-    };
     "/archive": {
         parameters: {
             query?: never;
@@ -799,12 +764,6 @@ export interface components {
             /** Format: binary */
             file: string;
             projectId: string;
-            /**
-             * @description JSON-encoded map of `{ [filterDefinitionId]: "raw string value" }` for the
-             *     custom filter fields (Phase 3). Sent as a form field alongside the file since
-             *     uploads are multipart/form-data.
-             */
-            filterValues?: string;
         };
         /** @enum {string} */
         DocumentStatus: "UPLOADED" | "QUEUED" | "PROCESSING" | "PROCESSED" | "FAILED";
@@ -835,18 +794,10 @@ export interface components {
             PROCESSED: number;
             FAILED: number;
         };
-        /** @enum {string} */
-        FilterType: "TEXT" | "NUMBER" | "DATE";
-        DocumentFilterValueDto: {
-            type: components["schemas"]["FilterType"];
-            filterDefinitionId: string;
-            name: string;
-            /** @description Text as entered, a number as text, or an ISO date. */
-            value: string | null;
-        };
         DocumentDetailDto: {
             status: components["schemas"]["DocumentStatus"];
             id: string;
+            projectId: string;
             projectName: string;
             originalFilename: string;
             mimeType: string;
@@ -859,7 +810,6 @@ export interface components {
             pageCount: number | null;
             /** @description The first 150 characters of the extracted text. */
             textPreview: string | null;
-            filterValues: components["schemas"]["DocumentFilterValueDto"][];
         };
         DocumentListItemDto: {
             status: components["schemas"]["DocumentStatus"];
@@ -873,6 +823,17 @@ export interface components {
             uploadedAt: string;
             errorMessage: string | null;
             uploadedByEmail: string | null;
+        };
+        DocumentListPageDto: {
+            items: components["schemas"]["DocumentListItemDto"][];
+            /** @description How many documents match the filters, across all pages. */
+            total: number;
+            page: number;
+            pageSize: number;
+        };
+        UpdateDocumentDto: {
+            originalFilename?: string;
+            projectId?: string;
         };
         SuccessDto: {
             success: boolean;
@@ -979,25 +940,6 @@ export interface components {
         };
         RestoreDocumentDto: {
             targetProjectId?: string;
-        };
-        FilterDefinitionDto: {
-            type: components["schemas"]["FilterType"];
-            id: string;
-            name: string;
-            /** @description Display position, lowest first. */
-            order: number;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
-        };
-        CreateFilterDefinitionDto: {
-            type: components["schemas"]["FilterType"];
-            name: string;
-        };
-        UpdateFilterDefinitionDto: {
-            type?: components["schemas"]["FilterType"];
-            name?: string;
         };
         /**
          * @description An archive operation still running on the project, if any.
@@ -1547,12 +1489,9 @@ export interface operations {
                 projectId?: string;
                 /** @description Free-text search across filename and extracted document text. */
                 mainFilter?: string;
-                /**
-                 * @description JSON-encoded map of `{ [filterDefinitionId]: { value?, from?, to? } }` for the
-                 *     admin-configurable custom filter fields (Phase 3). See filter-values.util.ts.
-                 */
-                customFilters?: string;
                 sortBy?: "upload-newest" | "upload-oldest" | "name-asc" | "name-desc" | "status";
+                /** @description Page number, starting at 1. Each page holds 50 documents. */
+                page?: number;
             };
             header?: never;
             path?: never;
@@ -1615,6 +1554,32 @@ export interface operations {
             };
         };
     };
+    DocumentsController_updateDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDocumentDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentDetailDto"];
+                };
+            };
+        };
+    };
     DocumentsController_listDocuments: {
         parameters: {
             query?: {
@@ -1622,12 +1587,9 @@ export interface operations {
                 projectId?: string;
                 /** @description Free-text search across filename and extracted document text. */
                 mainFilter?: string;
-                /**
-                 * @description JSON-encoded map of `{ [filterDefinitionId]: { value?, from?, to? } }` for the
-                 *     admin-configurable custom filter fields (Phase 3). See filter-values.util.ts.
-                 */
-                customFilters?: string;
                 sortBy?: "upload-newest" | "upload-oldest" | "name-asc" | "name-desc" | "status";
+                /** @description Page number, starting at 1. Each page holds 50 documents. */
+                page?: number;
             };
             header?: never;
             path?: never;
@@ -1641,7 +1603,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DocumentListItemDto"][];
+                    "application/json": components["schemas"]["DocumentListPageDto"];
                 };
             };
         };
@@ -2031,98 +1993,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IdDto"];
-                };
-            };
-        };
-    };
-    FiltersController_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FilterDefinitionDto"][];
-                };
-            };
-        };
-    };
-    FiltersController_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateFilterDefinitionDto"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FilterDefinitionDto"];
-                };
-            };
-        };
-    };
-    FiltersController_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SuccessDto"];
-                };
-            };
-        };
-    };
-    FiltersController_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateFilterDefinitionDto"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FilterDefinitionDto"];
                 };
             };
         };

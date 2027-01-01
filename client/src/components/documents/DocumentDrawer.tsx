@@ -1,18 +1,17 @@
 /*
-Side drawer showing one document's details: status, custom field values, a text
-preview, and download, preview and delete actions. It loads the extracted text
-itself once the document is processed.
+Side drawer showing one document's details: status, project, a text preview,
+and download, preview, rename, move and delete actions. It loads the extracted
+text itself once the document is processed.
 */
 
 
 import { useEffect, useState } from 'react';
 import type { Document } from '../../types';
-import type { FilterDefinition } from '../../api/filters';
 import { documentsService } from '../../api/documents';
 import { downloadDocument } from '../../api/exports';
-import { formatDateTime, formatIsoDate } from '../../utils/format';
+import { formatDateTime } from '../../utils/format';
 import { beginSave, describeSaveResult } from '../../utils/saveFile';
-import { sortFilterDefinitions } from './documentFilters';
+import { DocumentEditActions } from './DocumentEditActions';
 import {
   Button,
   Drawer,
@@ -29,10 +28,11 @@ export type DrawerDocumentState =
 
 export interface DocumentDrawerProps {
   state: DrawerDocumentState;
-  filterDefinitions: FilterDefinition[];
   onClose: () => void;
   onDelete: (documentId: string) => void;
   onOpenPreview: (document: Document) => void;
+  /** Called with the document as saved after a rename or move. */
+  onChanged: (document: Document) => void;
 }
 
 type TextState =
@@ -43,10 +43,10 @@ type TextState =
 
 export function DocumentDrawer({
   state,
-  filterDefinitions,
   onClose,
   onDelete,
   onOpenPreview,
+  onChanged,
 }: DocumentDrawerProps) {
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<{
@@ -143,14 +143,6 @@ export function DocumentDrawer({
   }
 
   const document = state.document;
-  const sortedDefs = sortFilterDefinitions(filterDefinitions);
-  const filterValueMap = new Map<string, string | null>();
-  if (document.filterValues) {
-    for (const fv of document.filterValues) {
-      filterValueMap.set(fv.filterDefinitionId, fv.value);
-    }
-  }
-
   const dateUploaded = document.uploadedAt
     ? formatDateTime(document.uploadedAt)
     : document.uploadDate;
@@ -195,6 +187,9 @@ export function DocumentDrawer({
         )}
 
         <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-1.5 text-body">
+          <dt className="text-label uppercase text-ink-muted">Project</dt>
+          <dd className="truncate text-ink">{document.projectName ?? '—'}</dd>
+
           <dt className="text-label uppercase text-ink-muted">Date uploaded</dt>
           <dd className="text-ink tabular-nums">{dateUploaded}</dd>
 
@@ -207,26 +202,11 @@ export function DocumentDrawer({
               <dd className="text-ink tabular-nums">{document.pageCount}</dd>
             </>
           )}
-
-          {sortedDefs.map((def) => {
-            const rawVal = filterValueMap.get(def.id);
-            const displayVal =
-              rawVal !== undefined && rawVal !== null && rawVal.trim().length > 0
-                ? def.type === 'DATE'
-                  ? formatIsoDate(rawVal)
-                  : rawVal
-                : '—';
-
-            return (
-              <div key={def.id} className="contents">
-                <dt className="text-label uppercase text-ink-muted">
-                  {def.name}
-                </dt>
-                <dd className="text-ink tabular-nums">{displayVal}</dd>
-              </div>
-            );
-          })}
         </dl>
+
+        <div className="flex gap-2">
+          <DocumentEditActions document={document} onChanged={onChanged} />
+        </div>
 
         <div>
           <h3 className="mt-4 mb-1.5 text-label uppercase text-ink-muted">

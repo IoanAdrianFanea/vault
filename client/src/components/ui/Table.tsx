@@ -1,7 +1,7 @@
 /*
 Table building blocks with consistent styling: the scrolling container, sortable
-header cells, rows, cells and loading skeleton rows. Used by the documents, jobs
-and admin tables.
+header cells, rows, cells and loading skeleton rows. Used by the documents and
+admin tables.
 */
 
 
