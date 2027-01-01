@@ -206,8 +206,8 @@ export default function AdminUsers() {
       }
       setBulkDeleteOpen(false);
       refreshPendingCount();
-    } catch {
-      setPageAlert('Bulk delete failed. Please try again.');
+    } catch (err) {
+      setPageAlert(err instanceof Error ? err.message : 'Bulk delete failed. Please try again.');
     } finally {
       setBulkLoading(false);
     }

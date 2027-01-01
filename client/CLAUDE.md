@@ -4,7 +4,8 @@ The repo-wide rules are in `../CLAUDE.md`.
 
 ## Code
 
-- API calls live in `src/api/`, one file per resource, and always go through `apiFetch` in `src/api/http.ts`. That file is the only place that stores, reads, clears or attaches the access token (kept in `sessionStorage`), refreshes it on a 401, or calls `fetch`. Other code uses its exported helpers and never touches the token directly. `sessionStorage` elsewhere is for UI preferences only.
+- API calls live in `src/api/`, one file per resource, and go through `apiRequest` (JSON) or `apiDownload` (files) in `src/api/http.ts`. Type the answer with a shape from `schema.ts`, and give a `fallback` message for when the server sends none. A refused request throws an `ApiError` with the status, the server's error code and the server's message. Pages show an error as `err instanceof Error ? err.message : '<fallback>'`.
+- `http.ts` is the only place that stores, reads, clears or attaches the access token (kept in `sessionStorage`), refreshes it on a 401, or calls `fetch` (in `apiFetch`, which the helpers build on). Other code uses its exported helpers and never touches the token directly. `sessionStorage` elsewhere is for UI preferences only.
 - Pages in `src/pages/`, shared UI primitives in `src/components/ui/`, feature components in `src/components/<feature>/`, admin pages under `pages/admin/`.
 - Naming: components and pages are PascalCase `.tsx` (`Documents.tsx`); hooks are `useX.ts` in `src/hooks/`; API, util and helper files are camelCase `.ts` (`recycleBin.ts`, `format.ts`).
 - Admin-only routes use `AdminGuard` (in `App.tsx`). Use `useIsAdmin` from `components/layout/currentUser` for admin-only UI, which must be absent from the DOM for non-admins, not just hidden.
