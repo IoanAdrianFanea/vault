@@ -121,21 +121,47 @@ export function ManageMembersModal({
     setIsSubmitting(true);
     setError('');
 
-    try {
-      await Promise.all(
-        toAdd.map((u) => addProjectMember(projectId, u.id)),
-      );
-      onMembersUpdated(projectId, toAdd.length);
-      onClose();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Failed to add some members. Please try again.',
-      );
-    } finally {
-      setIsSubmitting(false);
+    // Each add succeeds or fails on its own, so one failure doesn't hide the
+    // members that were added.
+    const results = await Promise.allSettled(
+      toAdd.map((u) => addProjectMember(projectId, u.id)),
+    );
+    const added = toAdd.filter((_, i) => results[i].status === 'fulfilled');
+    const failures = toAdd.flatMap((user, i) => {
+      const result = results[i];
+      return result.status === 'rejected'
+        ? [{ user, reason: result.reason as unknown }]
+        : [];
+    });
+    setIsSubmitting(false);
+
+    if (added.length > 0) {
+      onMembersUpdated(projectId, added.length);
     }
+    if (failures.length === 0) {
+      onClose();
+      return;
+    }
+
+    // Show the added members, and keep only the failed ones staged to retry.
+    setCurrentMembers((prev) => [
+      ...prev,
+      ...added.map(({ id, email, fullName, role }) => ({
+        user: { id, email, fullName, role },
+      })),
+    ]);
+    setMemberIds((prev) => new Set([...prev, ...added.map((u) => u.id)]));
+    setStagedMap(new Map(failures.map(({ user }) => [user.id, user])));
+    setError(
+      failures
+        .map(
+          ({ user, reason }) =>
+            `Couldn't add ${user.fullName || user.email}: ${
+              reason instanceof Error ? reason.message : 'please try again.'
+            }`,
+        )
+        .join(' '),
+    );
   };
 
   const handleRemoveMember = async (userId: string) => {
