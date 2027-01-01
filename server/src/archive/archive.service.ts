@@ -43,6 +43,7 @@ import type {
 import type { IdDto } from '../common/dto/id.dto';
 import {
   forEachArchiveEntry,
+  appendStoredFiles,
   isStoredWithoutDeflate,
   readArchiveManifest,
   sanitizeArchiveFileName,
@@ -210,18 +211,26 @@ export class ArchiveService implements OnApplicationBootstrap {
 
       const writtenPromise = this.blobStore.writeStream(tempKey, zip);
 
-      for (const item of liveDocsWithFiles) {
-        zip.append(this.blobStore.createReadStream(item.storageKey), {
-          name: item.entryName,
-          store: isStoredWithoutDeflate(item.mimeType),
-        });
-      }
+      appendStoredFiles(
+        zip,
+        this.blobStore,
+        liveDocsWithFiles.map((item) => ({
+          storageKey: item.storageKey,
+          entry: {
+            name: item.entryName,
+            store: isStoredWithoutDeflate(item.mimeType),
+          },
+        })),
+      );
 
       zip.append(Buffer.from(JSON.stringify(manifest, null, 2), 'utf8'), {
         name: ARCHIVE_MANIFEST_NAME,
       });
 
-      await zip.finalize();
+      // If a file can't be read, the ZIP stops and writing it fails with that
+      // error. finalize() would then never settle, so only its errors are
+      // handled; an unhandled rejection would stop the server.
+      zip.finalize().catch(() => undefined);
       const archiveSizeBytes = await writtenPromise;
 
       const { manifest: readBack, entrySizes } =
