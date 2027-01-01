@@ -8,40 +8,13 @@ to the shared save helper.
 import { getFilenameFromContentDisposition } from '../utils/contentDisposition';
 import { saveFile, type SaveResult, type SaveTarget } from '../utils/saveFile';
 import { apiFetch, readErrorMessage } from './http';
+import type { Schema } from './schema';
 
-export type ArchiveOperation = 'ARCHIVING' | 'UNARCHIVING' | 'DELETING';
-
-export interface MissingArchiveDocument {
-  id: string;
-  originalFilename: string;
-}
-
-export interface ArchivedProject {
-  id: string;
-  name: string;
-  archivedAt: string;
-  archivedByEmail: string | null;
-  archivedByName: string | null;
-  archiveSizeBytes: number;
-  documentCount: number;
-  memberCount: number;
-  operation: ArchiveOperation | null;
-}
-
-export interface ArchiveProjectResult {
-  id: string;
-  name: string;
-  archivedAt: string;
-  archiveSizeBytes: number;
-  documentCount: number;
-  missingDocuments: MissingArchiveDocument[];
-}
-
-export interface UnarchiveProjectResult {
-  id: string;
-  restoredDocuments: number;
-  missingDocuments: MissingArchiveDocument[];
-}
+export type ArchiveOperation = Schema<'ArchiveOperation'>;
+export type MissingArchiveDocument = Schema<'MissingArchiveDocumentDto'>;
+export type ArchivedProject = Schema<'ArchivedProjectDto'>;
+export type ArchiveProjectResult = Schema<'ArchiveProjectResultDto'>;
+export type UnarchiveProjectResult = Schema<'UnarchiveProjectResultDto'>;
 
 export async function getArchivedProjects(): Promise<ArchivedProject[]> {
   const response = await apiFetch('/archive');

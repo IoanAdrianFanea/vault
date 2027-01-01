@@ -16,6 +16,17 @@ import { LIVE_PROJECT_WHERE } from './project-visibility';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 
+/**
+ * The fields project endpoints return (ProjectSummaryDto). Never the whole
+ * row: it holds internal columns and a BigInt that JSON can't serialise.
+ */
+const PROJECT_SUMMARY_SELECT = {
+  id: true,
+  name: true,
+  createdAt: true,
+  _count: { select: { memberships: true } },
+} as const;
+
 @Injectable()
 export class ProjectsService {
   constructor(
@@ -43,13 +54,6 @@ export class ProjectsService {
     // identically, because membership is what determines visibility either way.
     void scope;
 
-    const projectSelect = {
-      id: true,
-      name: true,
-      createdAt: true,
-      _count: { select: { memberships: true } },
-    };
-
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { role: true },
@@ -58,7 +62,7 @@ export class ProjectsService {
     if (user?.role === UserRole.ADMIN) {
       return this.prisma.project.findMany({
         where: { ...LIVE_PROJECT_WHERE },
-        select: projectSelect,
+        select: PROJECT_SUMMARY_SELECT,
         orderBy: { name: 'asc' },
       });
     }
@@ -72,7 +76,7 @@ export class ProjectsService {
           },
         },
       },
-      select: projectSelect,
+      select: PROJECT_SUMMARY_SELECT,
       orderBy: { name: 'asc' },
     });
   }
@@ -83,12 +87,7 @@ export class ProjectsService {
       data: {
         name: CreateProjectDto.name,
       },
-      select: {
-        id: true,
-        name: true,
-        createdAt: true,
-        _count: { select: { memberships: true } },
-      },
+      select: PROJECT_SUMMARY_SELECT,
     });
   }
 
@@ -221,6 +220,7 @@ export class ProjectsService {
 
     return this.prisma.project.findUnique({
       where: { id },
+      select: PROJECT_SUMMARY_SELECT,
     });
   }
 
@@ -230,6 +230,7 @@ export class ProjectsService {
     return this.prisma.project.update({
       where: { id },
       data: { name: UpdateProjectDto.name },
+      select: PROJECT_SUMMARY_SELECT,
     });
   }
 
@@ -296,7 +297,8 @@ export class ProjectsService {
   async getProject(id: string) {
     const project = await this.prisma.project.findFirst({
       where: { id, deletedAt: null },
-      include: {
+      select: {
+        ...PROJECT_SUMMARY_SELECT,
         memberships: {
           select: {
             user: {

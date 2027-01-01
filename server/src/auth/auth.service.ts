@@ -26,6 +26,8 @@ import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { User } from '@prisma/client';
 import { ProfileDto } from './dto/profile.dto';
+import { UserProfileDto } from './dto/auth-response.dto';
+import { MessageDto } from '../common/dto/message.dto';
 
 export const ACCOUNT_NOT_ACTIVE_MESSAGE =
   'Your account is no longer active. Contact an administrator.';
@@ -49,23 +51,10 @@ interface AuthTokens {
   mustChangePassword: boolean;
 }
 
-// Return type for registration (no tokens — user starts as PENDING)
-/**
- * The signed-in user's own profile, as /auth/me returns it. Listed field by
- * field so hashes, tokens and internal flags never reach the response.
- */
-export type Profile = Pick<
-  User,
-  'id' | 'email' | 'role' | 'fullName' | 'language' | 'timezone' | 'createdAt'
->;
-
-export function toProfile(user: User): Profile {
+/** The user's own profile, field by field (see UserProfileDto). */
+export function toProfile(user: User): UserProfileDto {
   const { id, email, role, fullName, language, timezone, createdAt } = user;
   return { id, email, role, fullName, language, timezone, createdAt };
-}
-
-export interface RegisterResult {
-  message: string;
 }
 
 @Injectable()
@@ -79,7 +68,7 @@ export class AuthService {
   ) {}
 
   // Create new user account — returns pending message, no tokens issued
-  async register(dto: RegisterDto): Promise<RegisterResult> {
+  async register(dto: RegisterDto): Promise<MessageDto> {
     // Check if user already exists
     const existingUser = await this.usersService.findByEmailInsensitive(
       dto.email,
@@ -323,7 +312,7 @@ export class AuthService {
   }
 
   // Verify email address using the raw token from the email link
-  async verifyEmail(rawToken: string): Promise<{ message: string }> {
+  async verifyEmail(rawToken: string): Promise<MessageDto> {
     if (!rawToken) {
       throw new BadRequestException('Verification token is required');
     }
@@ -395,7 +384,7 @@ export class AuthService {
     return { refreshToken };
   }
 
-  async updateMe(userId: string, dto: ProfileDto): Promise<Profile> {
+  async updateMe(userId: string, dto: ProfileDto): Promise<UserProfileDto> {
     const existingUser = await this.usersService.findById(userId);
     if (!existingUser) {
       throw new UnauthorizedException('User not found');

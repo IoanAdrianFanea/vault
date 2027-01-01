@@ -5,35 +5,10 @@ restore them or delete them permanently.
 
 
 import { apiFetch } from './http';
+import type { Schema } from './schema';
 
-export interface DeletedDocument {
-  id: string;
-  originalFilename: string;
-  mimeType: string;
-  sizeBytes: number;
-  projectId: string;
-  projectName: string;
-  deletedAt: string;
-  deletedByEmail: string | null;
-  deletedByName: string | null;
-  daysRemaining: number;
-  retentionDays: number;
-  restorable: boolean;
-  requiresProjectChoice: boolean;
-  projectDeleted: boolean;
-}
-
-export interface DeletedProject {
-  id: string;
-  name: string;
-  deletedAt: string;
-  deletedByEmail: string | null;
-  deletedByName: string | null;
-  documentCount: number;
-  daysRemaining: number;
-  retentionDays: number;
-  isArchived: boolean;
-}
+export type DeletedDocument = Schema<'DeletedDocumentDto'>;
+export type DeletedProject = Schema<'DeletedProjectDto'>;
 
 async function readError(response: Response, fallback: string): Promise<string> {
   const data = await response.json().catch(() => null);

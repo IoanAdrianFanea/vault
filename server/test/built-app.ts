@@ -84,7 +84,10 @@ async function waitUntilListening(
   throw new Error(`The server did not start within 30 s:\n${output()}`);
 }
 
-export async function startBuiltApp(): Promise<BuiltApp> {
+/** `nodeEnv` defaults to test; production turns on the production-only setup in main.ts. */
+export async function startBuiltApp(
+  options: { nodeEnv?: 'test' | 'production' } = {},
+): Promise<BuiltApp> {
   assertBuildIsCurrent();
 
   // 1. A temporary folder holding the database and file storage. The server
@@ -99,7 +102,7 @@ export async function startBuiltApp(): Promise<BuiltApp> {
   const env: NodeJS.ProcessEnv = {
     PATH: process.env.PATH,
     SYSTEMROOT: process.env.SYSTEMROOT, // needed by Node on Windows
-    NODE_ENV: 'test',
+    NODE_ENV: options.nodeEnv ?? 'test',
     PORT: String(port),
     DATABASE_URL: `file:${dbFile}`,
     STORAGE_ROOT: path.join(tmpDir, 'storage'),

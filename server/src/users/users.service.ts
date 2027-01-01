@@ -16,6 +16,7 @@ import { Prisma, User, UserRole, AccountStatus } from '@prisma/client';
 import { CreateUserDto } from './dto/create-user.dto';
 import { SetUserDto } from './dto/set-user.dto';
 import { AdminEditUserDto } from './dto/admin-edit-user.dto';
+import { UserDto } from './dto/user-response.dto';
 import * as argon2 from 'argon2';
 
 export const SELF_DELETE_MESSAGE = "You can't delete your own account.";
@@ -24,15 +25,6 @@ export const SELF_STATUS_MESSAGE = "You can't change your own account status.";
 export const LAST_ADMIN_MESSAGE = 'At least one active admin is required.';
 
 const userSelect = {
-  id: true,
-  email: true,
-  fullName: true,
-  role: true,
-  accountStatus: true,
-  createdAt: true,
-};
-
-const userSelectWithStatus = {
   id: true,
   email: true,
   fullName: true,
@@ -76,7 +68,7 @@ export class UsersService {
    * Returns a user without sensitive fields, or throws 404 if there is none.
    * Only admins can read other users; everyone else only themselves (403).
    */
-  async findByIdSafe(viewer: User, id: string): Promise<Partial<User>> {
+  async findByIdSafe(viewer: User, id: string): Promise<UserDto> {
     if (viewer.role !== 'ADMIN' && viewer.id !== id) {
       throw new ForbiddenException('You can only access your own profile');
     }
@@ -110,7 +102,7 @@ export class UsersService {
   }
 
   // Create new user with hashed password - ADMIN ONLY
-  async createUser(createUserDto: CreateUserDto): Promise<Partial<User>> {
+  async createUser(createUserDto: CreateUserDto): Promise<UserDto> {
     if (await this.findByEmailInsensitive(createUserDto.email)) {
       throw new ConflictException('User with this email already exists');
     }
@@ -132,10 +124,7 @@ export class UsersService {
   }
 
   // Edit a user's profile (admin) — name, email, or set a new temporary password
-  async adminEditUser(
-    id: string,
-    dto: AdminEditUserDto,
-  ): Promise<Partial<User>> {
+  async adminEditUser(id: string, dto: AdminEditUserDto): Promise<UserDto> {
     const current = await this.prisma.user.findUnique({
       where: { id },
       select: { id: true, email: true },
@@ -194,14 +183,14 @@ export class UsersService {
   }
 
   // Find all users
-  async findAll(): Promise<Partial<User>[]> {
+  async findAll(): Promise<UserDto[]> {
     return this.prisma.user.findMany({
       select: userSelect,
     });
   }
 
   // Search users by name or email (case-insensitive) - ADMIN ONLY
-  async searchUsers(query: string): Promise<Partial<User>[]> {
+  async searchUsers(query: string): Promise<UserDto[]> {
     return this.prisma.user.findMany({
       where: query
         ? {
@@ -222,7 +211,7 @@ export class UsersService {
     actorId: string,
     id: string,
     setUserDto: SetUserDto,
-  ): Promise<Partial<User>> {
+  ): Promise<UserDto> {
     if (actorId === id) throw new ConflictException(SELF_ROLE_MESSAGE);
     return this.prisma.$transaction(async (tx) => {
       const target = await tx.user.findUnique({
@@ -263,10 +252,10 @@ export class UsersService {
   }
 
   // Find users by account status - ADMIN ONLY
-  async findByAccountStatus(status: AccountStatus): Promise<Partial<User>[]> {
+  async findByAccountStatus(status: AccountStatus): Promise<UserDto[]> {
     return this.prisma.user.findMany({
       where: { accountStatus: status },
-      select: userSelectWithStatus,
+      select: userSelect,
       orderBy: { createdAt: 'asc' },
     });
   }
@@ -276,7 +265,7 @@ export class UsersService {
     actorId: string,
     id: string,
     status: AccountStatus,
-  ): Promise<Partial<User>> {
+  ): Promise<UserDto> {
     if (actorId === id) throw new ConflictException(SELF_STATUS_MESSAGE);
     return this.prisma.$transaction(async (tx) => {
       const target = await tx.user.findUnique({
@@ -290,7 +279,7 @@ export class UsersService {
       const updated = await tx.user.update({
         where: { id },
         data: { accountStatus: status },
-        select: userSelectWithStatus,
+        select: userSelect,
       });
       if (target.accountStatus === 'ACTIVE' && status !== 'ACTIVE') {
         await tx.refreshToken.updateMany({

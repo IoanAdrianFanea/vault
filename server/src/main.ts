@@ -2,7 +2,7 @@
 Server entry point: creates the Nest app and applies security headers, CORS,
 cookie parsing and global DTO validation, and closes cleanly when the host
 stops it. In production it also adds the /api prefix and serves the built
-React client.
+React client; outside production it serves the API docs at /docs.
 */
 
 import { NestFactory } from '@nestjs/core';
@@ -10,11 +10,13 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { join } from 'path';
 import { AppModule } from './app.module';
 import { buildHelmetOptions } from './common/security-headers';
+import { buildOpenApiDocument } from './openapi';
 
 const DEV_ORIGIN_PATTERNS = [
   /^http:\/\/localhost:\d+$/,
@@ -65,6 +67,11 @@ async function bootstrap() {
       transform: true,
     }),
   );
+
+  // API docs page at /docs and the raw spec at /docs-yaml and /docs-json, outside production only
+  if (!isProduction) {
+    SwaggerModule.setup('docs', app, buildOpenApiDocument(app));
+  }
 
   // In production, serve the React build and handle client-side routing
   if (isProduction) {

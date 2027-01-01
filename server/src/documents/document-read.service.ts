@@ -86,8 +86,8 @@ export class DocumentReadService {
       uploadedAt: document.uploadedAt,
       status: document.status,
       errorMessage: document.errorMessage,
-      extractedAt: document.text?.extractedAt || null,
-      pageCount: document.text?.pageCount || null,
+      extractedAt: document.text?.extractedAt ?? null,
+      pageCount: document.text?.pageCount ?? null,
       textPreview,
       filterValues: document.filterValues.map((value) => ({
         filterDefinitionId: value.filterDefinition.id,

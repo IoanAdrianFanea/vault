@@ -19,6 +19,7 @@ import {
 import type { Response, Request } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
+import { ApiCookieAuth } from '@nestjs/swagger';
 import { AuthService, toProfile } from './auth.service';
 import { parseDurationMs } from './duration.util';
 import { FIFTEEN_MINUTES_MS } from '../common/throttle';
@@ -26,9 +27,16 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ProfileDto } from './dto/profile.dto';
+import {
+  AccessTokenDto,
+  LoginResponseDto,
+  UserProfileDto,
+} from './dto/auth-response.dto';
+import { MessageDto } from '../common/dto/message.dto';
 import { CurrentUser } from './current-user';
 import { Public } from './public';
 import { AllowWithTemporaryPassword } from './temporary-password';
+import { REFRESH_TOKEN_COOKIE } from '../openapi';
 import type { User } from '@prisma/client';
 
 @Controller('auth')
@@ -38,25 +46,25 @@ export class AuthController {
     private readonly config: ConfigService,
   ) {}
 
-  // POST /auth/register - Create new user account (returns pending message, no tokens)
+  /** Create an account. It waits for email verification and admin approval, so no tokens are returned. */
   @Public()
   @Throttle({ default: { limit: 10, ttl: FIFTEEN_MINUTES_MS } })
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
-  async register(@Body() dto: RegisterDto) {
+  async register(@Body() dto: RegisterDto): Promise<MessageDto> {
     return this.authService.register(dto);
   }
 
-  // GET /auth/verify-email?token=xxx - Verify email address from link in email
+  /** Verify an email address with the token from the verification email. */
   @Public()
   @Throttle({ default: { limit: 10, ttl: FIFTEEN_MINUTES_MS } })
   @Get('verify-email')
   @HttpCode(HttpStatus.OK)
-  async verifyEmail(@Query('token') token: string) {
+  async verifyEmail(@Query('token') token: string): Promise<MessageDto> {
     return this.authService.verifyEmail(token);
   }
 
-  // POST /auth/login - Authenticate existing user
+  /** Sign in. Returns the access token and sets the refresh token cookie. */
   @Public()
   @Throttle({ default: { limit: 10, ttl: FIFTEEN_MINUTES_MS } })
   @Post('login')
@@ -64,7 +72,7 @@ export class AuthController {
   async login(
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: Response,
-  ) {
+  ): Promise<LoginResponseDto> {
     const { accessToken, refreshToken, mustChangePassword } =
       await this.authService.login(dto);
 
@@ -75,14 +83,15 @@ export class AuthController {
     return { accessToken, mustChangePassword };
   }
 
-  // POST /auth/refresh - Get new access token using refresh token from cookie
+  /** Exchange the refresh token cookie for a new access token, and replace the cookie. */
   @Public()
+  @ApiCookieAuth(REFRESH_TOKEN_COOKIE)
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-  ) {
+  ): Promise<AccessTokenDto> {
     const refreshToken = req.cookies['refreshToken'] as string | undefined;
 
     const { accessToken, refreshToken: newRefreshToken } =
@@ -95,14 +104,14 @@ export class AuthController {
     return { accessToken };
   }
 
-  // POST /auth/logout - Revoke refresh tokens and clear cookie (requires authentication)
+  /** Sign out: revoke the user's refresh tokens and clear the cookie. */
   @Post('logout')
   @AllowWithTemporaryPassword()
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(
     @CurrentUser('id') userId: string,
     @Res({ passthrough: true }) res: Response,
-  ) {
+  ): Promise<void> {
     await this.authService.logout(userId);
 
     // Clear refresh token cookie
@@ -116,20 +125,23 @@ export class AuthController {
     return;
   }
 
-  // GET /auth/me - Get current authenticated user profile
+  /** Get the signed-in user's profile. */
   @Get('me')
   @AllowWithTemporaryPassword()
-  getMe(@CurrentUser() user: User) {
+  getMe(@CurrentUser() user: User): UserProfileDto {
     return toProfile(user);
   }
 
-  // PATCH /auth/me - Update current authenticated user profile
+  /** Update the signed-in user's profile. */
   @Patch('me')
-  async updateMe(@CurrentUser('id') userId: string, @Body() dto: ProfileDto) {
+  async updateMe(
+    @CurrentUser('id') userId: string,
+    @Body() dto: ProfileDto,
+  ): Promise<UserProfileDto> {
     return this.authService.updateMe(userId, dto);
   }
 
-  // PATCH /auth/me/password - Change own password (requires current password)
+  /** Change the signed-in user's password. Needs the current password and sets a new refresh token cookie. */
   @Patch('me/password')
   @AllowWithTemporaryPassword()
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -137,7 +149,7 @@ export class AuthController {
     @CurrentUser('id') userId: string,
     @Body() dto: ChangePasswordDto,
     @Res({ passthrough: true }) res: Response,
-  ) {
+  ): Promise<void> {
     const { refreshToken } = await this.authService.changePassword(userId, dto);
     this.setRefreshTokenCookie(res, refreshToken);
   }
