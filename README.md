@@ -96,6 +96,8 @@ The client talks to `http://localhost:3000` by default. To change that, set `VIT
 | server | `db:studio` | Opens Prisma Studio |
 | server | `openapi` | Builds the API and writes its OpenAPI description to `server/openapi.yaml`. Needs no `.env` or database |
 | server | `storage:migrate` | One-off move of files from the old per-user layout to the per-project layout |
+| server | `perf:seed -- <folder>` | Builds a separate performance test database (30 projects, 20 users, 20,000 documents) in a new or empty folder. Never touches `dev.db` or live data |
+| server | `perf:bench -- <folder>` | Times the document list, status counts, one document and search against a copy of that database. Reports the median and slowest time and flags anything over 300 ms. Not part of CI |
 | server | `test`, `test:watch`, `test:cov` | Vitest unit tests |
 | server | `test:e2e` | Vitest end-to-end tests. Run `build` first: the smoke tests start the compiled API |
 | server | `lint`, `lint:fix`, `format` | `lint` checks with ESLint and fails on any problem; `lint:fix` fixes what ESLint can; `format` runs Prettier |

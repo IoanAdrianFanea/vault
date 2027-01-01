@@ -26,7 +26,9 @@
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
     "openapi": "nest build && node dist/src/scripts/generate-openapi.js",
-    "storage:migrate": "ts-node --transpile-only src/scripts/migrate-storage-layout.ts"
+    "storage:migrate": "ts-node --transpile-only src/scripts/migrate-storage-layout.ts",
+    "perf:seed": "ts-node --transpile-only src/scripts/perf-seed.ts",
+    "perf:bench": "ts-node --transpile-only src/scripts/perf-benchmark.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.6",
