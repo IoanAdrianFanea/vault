@@ -33,15 +33,6 @@ const userSelect = {
   createdAt: true,
 };
 
-const userSelectWithStatus = {
-  id: true,
-  email: true,
-  fullName: true,
-  role: true,
-  accountStatus: true,
-  createdAt: true,
-};
-
 // Service for user database operations
 @Injectable()
 export class UsersService {
@@ -264,7 +255,7 @@ export class UsersService {
   async findByAccountStatus(status: AccountStatus): Promise<UserDto[]> {
     return this.prisma.user.findMany({
       where: { accountStatus: status },
-      select: userSelectWithStatus,
+      select: userSelect,
       orderBy: { createdAt: 'asc' },
     });
   }
@@ -288,7 +279,7 @@ export class UsersService {
       const updated = await tx.user.update({
         where: { id },
         data: { accountStatus: status },
-        select: userSelectWithStatus,
+        select: userSelect,
       });
       if (target.accountStatus === 'ACTIVE' && status !== 'ACTIVE') {
         await tx.refreshToken.updateMany({
