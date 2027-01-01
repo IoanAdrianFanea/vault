@@ -1,7 +1,6 @@
 /*
 Root component that defines every route. Pages are wrapped in the sign-in check
-and the app shell, and the /admin section is gated by an admin-only guard. The
-/jobs routes redirect to the documents list with a toast until Jobs is built.
+and the app shell, and the /admin section is gated by an admin-only guard.
 */
 
 
@@ -16,8 +15,7 @@ import Upload from './pages/Upload';
 import Search from './pages/Search';
 import { AppShell } from './components/layout/AppShell';
 import { RequireAuth } from './components/layout/RequireAuth';
-import { JOBS_UNAVAILABLE_MESSAGE } from './components/layout/jobsAvailability';
-import { ToastProvider, useToast } from './components/ui';
+import { ToastProvider } from './components/ui';
 import { authService } from './api/auth';
 import AdminProjects from './pages/admin/AdminProjects';
 import AdminUsers from './pages/admin/AdminUsers';
@@ -68,17 +66,6 @@ function AdminGuard({ children }: AdminGuardProps) {
   }
 
   return <>{children}</>;
-}
-
-// Jobs arrives in Phase 6, so direct visits go back to the documents list.
-function JobsRedirect() {
-  const { showToast } = useToast();
-
-  useEffect(() => {
-    showToast(JOBS_UNAVAILABLE_MESSAGE);
-  }, [showToast]);
-
-  return <Navigate to="/documents" replace />;
 }
 
 function App() {
@@ -144,22 +131,6 @@ function App() {
                 <AppShell>
                   <Documents />
                 </AppShell>
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/jobs"
-            element={
-              <RequireAuth>
-                <JobsRedirect />
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/jobs/:id"
-            element={
-              <RequireAuth>
-                <JobsRedirect />
               </RequireAuth>
             }
           />

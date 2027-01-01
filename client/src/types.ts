@@ -1,6 +1,6 @@
 /*
-Shared front-end types for documents and jobs, used by the document list,
-drawers and jobs views. The document shape here is the view model the UI
+Shared front-end types for documents, used by the document list and
+drawers. The document shape here is the view model the UI
 renders, which differs from the raw API type.
 */
 
@@ -27,20 +27,3 @@ export interface Document {
   uploadedAt?: string;
 }
 
-export type JobStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
-export type JobType = 'EXPORT' | 'INDEX' | 'EXTRACT';
-
-export interface Job {
-  id: string;
-  type: JobType;
-  title: string;
-  status: JobStatus;
-  createdAt: string;
-  createdBy: string;
-  completedAt?: string;
-  duration?: string;
-  fileSize?: string;
-  fileCount?: number;
-  files?: string[];
-  errorMessage?: string;
-}

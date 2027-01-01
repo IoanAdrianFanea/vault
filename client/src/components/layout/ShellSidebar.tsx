@@ -14,8 +14,7 @@ import {
 import { formatCount } from '../../utils/format';
 
 interface ShellNavLinkProps {
-  to?: string;
-  onSelect?: () => void;
+  to: string;
   label: string;
   icon: string;
   isActive: boolean;
@@ -25,7 +24,6 @@ interface ShellNavLinkProps {
 
 function ShellNavLink({
   to,
-  onSelect,
   label,
   icon,
   isActive,
@@ -56,14 +54,6 @@ function ShellNavLink({
     </>
   );
 
-  if (!to) {
-    return (
-      <button type="button" onClick={onSelect} className={className}>
-        {content}
-      </button>
-    );
-  }
-
   return (
     <Link
       to={to}
@@ -87,7 +77,6 @@ export interface ShellSidebarProps {
   isStatusFilterCollapsed: boolean;
   onToggleStatusFilterCollapsed: () => void;
   onStatusToggle: (status: DocumentStatus) => void;
-  onJobsSelect: () => void;
 }
 
 export function ShellSidebar({
@@ -101,7 +90,6 @@ export function ShellSidebar({
   isStatusFilterCollapsed,
   onToggleStatusFilterCollapsed,
   onStatusToggle,
-  onJobsSelect,
 }: ShellSidebarProps) {
   const idPrefix = variant === 'drawer' ? 'shell-menu' : 'shell';
   const navRowHeight = variant === 'drawer' ? 'h-10' : 'h-8 touch:h-10';
@@ -128,15 +116,6 @@ export function ShellSidebar({
               icon="description"
               isActive={isDocumentsPage}
               count={totalCount}
-              heightClassName={navRowHeight}
-            />
-          </li>
-          <li>
-            <ShellNavLink
-              onSelect={onJobsSelect}
-              label="Jobs"
-              icon="folder"
-              isActive={false}
               heightClassName={navRowHeight}
             />
           </li>
