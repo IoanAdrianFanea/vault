@@ -27,6 +27,12 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ProfileDto } from './dto/profile.dto';
+import {
+  AccessTokenDto,
+  LoginResponseDto,
+  UserProfileDto,
+} from './dto/auth-response.dto';
+import { MessageDto } from '../common/dto/message.dto';
 import { CurrentUser } from './current-user';
 import { Public } from './public';
 import { AllowWithTemporaryPassword } from './temporary-password';
@@ -45,7 +51,7 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: FIFTEEN_MINUTES_MS } })
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
-  async register(@Body() dto: RegisterDto) {
+  async register(@Body() dto: RegisterDto): Promise<MessageDto> {
     return this.authService.register(dto);
   }
 
@@ -54,7 +60,7 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: FIFTEEN_MINUTES_MS } })
   @Get('verify-email')
   @HttpCode(HttpStatus.OK)
-  async verifyEmail(@Query('token') token: string) {
+  async verifyEmail(@Query('token') token: string): Promise<MessageDto> {
     return this.authService.verifyEmail(token);
   }
 
@@ -66,7 +72,7 @@ export class AuthController {
   async login(
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: Response,
-  ) {
+  ): Promise<LoginResponseDto> {
     const { accessToken, refreshToken, mustChangePassword } =
       await this.authService.login(dto);
 
@@ -85,7 +91,7 @@ export class AuthController {
   async refresh(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-  ) {
+  ): Promise<AccessTokenDto> {
     const refreshToken = req.cookies['refreshToken'] as string | undefined;
 
     const { accessToken, refreshToken: newRefreshToken } =
@@ -105,7 +111,7 @@ export class AuthController {
   async logout(
     @CurrentUser('id') userId: string,
     @Res({ passthrough: true }) res: Response,
-  ) {
+  ): Promise<void> {
     await this.authService.logout(userId);
 
     // Clear refresh token cookie
@@ -122,13 +128,16 @@ export class AuthController {
   /** Get the signed-in user's profile. */
   @Get('me')
   @AllowWithTemporaryPassword()
-  getMe(@CurrentUser() user: User) {
+  getMe(@CurrentUser() user: User): UserProfileDto {
     return toProfile(user);
   }
 
   /** Update the signed-in user's profile. */
   @Patch('me')
-  async updateMe(@CurrentUser('id') userId: string, @Body() dto: ProfileDto) {
+  async updateMe(
+    @CurrentUser('id') userId: string,
+    @Body() dto: ProfileDto,
+  ): Promise<UserProfileDto> {
     return this.authService.updateMe(userId, dto);
   }
 
@@ -140,7 +149,7 @@ export class AuthController {
     @CurrentUser('id') userId: string,
     @Body() dto: ChangePasswordDto,
     @Res({ passthrough: true }) res: Response,
-  ) {
+  ): Promise<void> {
     const { refreshToken } = await this.authService.changePassword(userId, dto);
     this.setRefreshTokenCookie(res, refreshToken);
   }
