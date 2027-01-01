@@ -8,10 +8,8 @@ user can see or upload to.
 import { apiFetch, readErrorMessage } from './http';
 import type { Schema } from './schema';
 
-/** A project in a list, with its member count. */
+/** A project with its member count. */
 export type AdminProject = Schema<'ProjectSummaryDto'>;
-/** Every column of a project, as rename returns it. */
-export type ProjectRecord = Schema<'ProjectDto'>;
 
 export async function getProjects(): Promise<AdminProject[]> {
   const response = await apiFetch('/projects', { method: 'GET' });
@@ -23,7 +21,7 @@ export async function getProjects(): Promise<AdminProject[]> {
   return response.json();
 }
 
-export async function renameProject(id: string, name: string): Promise<ProjectRecord> {
+export async function renameProject(id: string, name: string): Promise<AdminProject> {
   const response = await apiFetch(`/projects/${id}`, {
     method: 'PATCH',
     headers: {

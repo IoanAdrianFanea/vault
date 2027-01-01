@@ -14,7 +14,6 @@ import { AddProjectMemberDto } from './dto/add-project-member.dto';
 import {
   CountDto,
   ProjectDetailDto,
-  ProjectDto,
   ProjectMemberDto,
   ProjectMembershipDto,
   ProjectSummaryDto,
@@ -49,7 +48,7 @@ export class ProjectsController {
   async updateProjectName(
     @Param('id') id: string,
     @Body() updateProjectDto: UpdateProjectDto,
-  ): Promise<ProjectDto> {
+  ): Promise<ProjectSummaryDto> {
     return this.projectsService.updateProjectName(id, updateProjectDto);
   }
 
@@ -59,7 +58,7 @@ export class ProjectsController {
   async deleteProject(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
-  ): Promise<ProjectDto | null> {
+  ): Promise<ProjectSummaryDto | null> {
     return this.projectsService.deleteProject(id, userId);
   }
 

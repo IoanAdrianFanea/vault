@@ -904,33 +904,6 @@ export interface components {
         UpdateProjectDto: {
             name: string;
         };
-        /** @enum {string} */
-        ArchiveOperation: "ARCHIVING" | "UNARCHIVING" | "DELETING";
-        ProjectDto: {
-            archiveOperation: components["schemas"]["ArchiveOperation"] | null;
-            id: string;
-            name: string;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
-            /** Format: date-time */
-            deletedAt: string | null;
-            deletedById: string | null;
-            deletedByEmail: string | null;
-            /** Format: date-time */
-            archivedAt: string | null;
-            archivedById: string | null;
-            archivedByEmail: string | null;
-            /**
-             * Format: int64
-             * @description Set only on archived projects. JSON has no BigInt, so a response for an
-             *     archived project fails with 500 (GET /projects/:id).
-             */
-            archiveSizeBytes: number | null;
-            /** Format: date-time */
-            archiveOperationStartedAt: string | null;
-        };
         ProjectMemberUserDto: {
             role: components["schemas"]["UserRole"];
             id: string;
@@ -953,29 +926,11 @@ export interface components {
             count: number;
         };
         ProjectDetailDto: {
-            archiveOperation: components["schemas"]["ArchiveOperation"] | null;
             id: string;
             name: string;
             /** Format: date-time */
             createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
-            /** Format: date-time */
-            deletedAt: string | null;
-            deletedById: string | null;
-            deletedByEmail: string | null;
-            /** Format: date-time */
-            archivedAt: string | null;
-            archivedById: string | null;
-            archivedByEmail: string | null;
-            /**
-             * Format: int64
-             * @description Set only on archived projects. JSON has no BigInt, so a response for an
-             *     archived project fails with 500 (GET /projects/:id).
-             */
-            archiveSizeBytes: number | null;
-            /** Format: date-time */
-            archiveOperationStartedAt: string | null;
+            _count: components["schemas"]["ProjectMemberCountDto"];
             memberships: components["schemas"]["ProjectMemberDto"][];
         };
         DeletedDocumentDto: {
@@ -1044,6 +999,11 @@ export interface components {
             type?: components["schemas"]["FilterType"];
             name?: string;
         };
+        /**
+         * @description An archive operation still running on the project, if any.
+         * @enum {string}
+         */
+        ArchiveOperation: "ARCHIVING" | "UNARCHIVING" | "DELETING";
         ArchivedProjectDto: {
             /** @description An archive operation still running on the project, if any. */
             operation: components["schemas"]["ArchiveOperation"] | null;
@@ -1819,7 +1779,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProjectDto"];
+                    "application/json": components["schemas"]["ProjectSummaryDto"];
                 };
             };
         };
@@ -1845,7 +1805,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProjectDto"];
+                    "application/json": components["schemas"]["ProjectSummaryDto"];
                 };
             };
         };

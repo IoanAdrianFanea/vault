@@ -661,7 +661,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProjectDto'
+                $ref: '#/components/schemas/ProjectSummaryDto'
       summary: Rename a project.
       tags:
         - Projects
@@ -679,7 +679,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProjectDto'
+                $ref: '#/components/schemas/ProjectSummaryDto'
       summary: 'Delete a project: it moves to the recycle bin with its documents.'
       tags:
         - Projects
@@ -1584,74 +1584,6 @@ components:
           pattern: \S
       required:
         - name
-    ArchiveOperation:
-      type: string
-      enum:
-        - ARCHIVING
-        - UNARCHIVING
-        - DELETING
-    ProjectDto:
-      type: object
-      properties:
-        archiveOperation:
-          nullable: true
-          allOf:
-            - $ref: '#/components/schemas/ArchiveOperation'
-        id:
-          type: string
-        name:
-          type: string
-        createdAt:
-          format: date-time
-          type: string
-        updatedAt:
-          format: date-time
-          type: string
-        deletedAt:
-          format: date-time
-          type: string
-          nullable: true
-        deletedById:
-          type: string
-          nullable: true
-        deletedByEmail:
-          type: string
-          nullable: true
-        archivedAt:
-          format: date-time
-          type: string
-          nullable: true
-        archivedById:
-          type: string
-          nullable: true
-        archivedByEmail:
-          type: string
-          nullable: true
-        archiveSizeBytes:
-          format: int64
-          type: integer
-          nullable: true
-          description: |-
-            Set only on archived projects. JSON has no BigInt, so a response for an
-            archived project fails with 500 (GET /projects/:id).
-        archiveOperationStartedAt:
-          format: date-time
-          type: string
-          nullable: true
-      required:
-        - archiveOperation
-        - id
-        - name
-        - createdAt
-        - updatedAt
-        - deletedAt
-        - deletedById
-        - deletedByEmail
-        - archivedAt
-        - archivedById
-        - archivedByEmail
-        - archiveSizeBytes
-        - archiveOperationStartedAt
     ProjectMemberUserDto:
       type: object
       properties:
@@ -1708,10 +1640,6 @@ components:
     ProjectDetailDto:
       type: object
       properties:
-        archiveOperation:
-          nullable: true
-          allOf:
-            - $ref: '#/components/schemas/ArchiveOperation'
         id:
           type: string
         name:
@@ -1719,58 +1647,17 @@ components:
         createdAt:
           format: date-time
           type: string
-        updatedAt:
-          format: date-time
-          type: string
-        deletedAt:
-          format: date-time
-          type: string
-          nullable: true
-        deletedById:
-          type: string
-          nullable: true
-        deletedByEmail:
-          type: string
-          nullable: true
-        archivedAt:
-          format: date-time
-          type: string
-          nullable: true
-        archivedById:
-          type: string
-          nullable: true
-        archivedByEmail:
-          type: string
-          nullable: true
-        archiveSizeBytes:
-          format: int64
-          type: integer
-          nullable: true
-          description: |-
-            Set only on archived projects. JSON has no BigInt, so a response for an
-            archived project fails with 500 (GET /projects/:id).
-        archiveOperationStartedAt:
-          format: date-time
-          type: string
-          nullable: true
+        _count:
+          $ref: '#/components/schemas/ProjectMemberCountDto'
         memberships:
           type: array
           items:
             $ref: '#/components/schemas/ProjectMemberDto'
       required:
-        - archiveOperation
         - id
         - name
         - createdAt
-        - updatedAt
-        - deletedAt
-        - deletedById
-        - deletedByEmail
-        - archivedAt
-        - archivedById
-        - archivedByEmail
-        - archiveSizeBytes
-        - archiveOperationStartedAt
+        - _count
         - memberships
     DeletedDocumentDto:
       type: object
@@ -1938,6 +1825,13 @@ components:
           minLength: 1
           maxLength: 60
           pattern: \S
+    ArchiveOperation:
+      type: string
+      enum:
+        - ARCHIVING
+        - UNARCHIVING
+        - DELETING
+      description: An archive operation still running on the project, if any.
     ArchivedProjectDto:
       type: object
       properties:
