@@ -5,7 +5,7 @@ bulk helpers that tolerate partial failures.
 */
 
 
-import { apiFetch, readErrorMessage } from './http';
+import { apiRequest } from './http';
 import type { Schema } from './schema';
 
 export type AccountStatus = Schema<'AccountStatus'>;
@@ -17,118 +17,65 @@ export type UserWithStatus = UserSummary;
 
 export type CreateUserPayload = Schema<'CreateUserDto'>;
 
-export async function createUser(payload: CreateUserPayload): Promise<UserSummary> {
-  const response = await apiFetch('/users', {
+export function createUser(payload: CreateUserPayload): Promise<UserSummary> {
+  return apiRequest('/users', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(payload),
+    body: payload,
+    fallback: 'Failed to create user',
   });
-
-  if (!response.ok) {
-    throw new Error(await readErrorMessage(response, 'Failed to create user'));
-  }
-
-  return response.json();
 }
 
-export async function searchUsers(q: string): Promise<UserSummary[]> {
+export function searchUsers(q: string): Promise<UserSummary[]> {
   const params = new URLSearchParams({ q });
-  const response = await apiFetch(`/users/search?${params}`);
-
-  if (!response.ok) {
-    throw new Error('Failed to search users');
-  }
-
-  return response.json();
+  return apiRequest(`/users/search?${params}`, { fallback: 'Failed to search users' });
 }
 
-export async function findAllUsers(): Promise<UserSummary[]> {
-  const response = await apiFetch('/users');
-
-  if (!response.ok) {
-    throw new Error('Failed to fetch users');
-  }
-
-  return response.json();
+export function findAllUsers(): Promise<UserSummary[]> {
+  return apiRequest('/users', { fallback: 'Failed to fetch users' });
 }
 
-export async function setUserRole(userId: string, role: UserRole): Promise<UserSummary> {
-  const response = await apiFetch(`/users/${encodeURIComponent(userId)}/role`, {
+export function setUserRole(userId: string, role: UserRole): Promise<UserSummary> {
+  return apiRequest(`/users/${encodeURIComponent(userId)}/role`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ role }),
+    body: { role },
+    fallback: 'Failed to update user role',
   });
-
-  if (!response.ok) {
-    throw new Error(await readErrorMessage(response, 'Failed to update user role'));
-  }
-
-  return response.json();
 }
 
 export async function deleteUser(userId: string): Promise<void> {
-  const response = await apiFetch(`/users/${encodeURIComponent(userId)}`, {
+  await apiRequest(`/users/${encodeURIComponent(userId)}`, {
     method: 'DELETE',
+    fallback: 'Failed to delete user',
   });
-
-  if (!response.ok) {
-    throw new Error(await readErrorMessage(response, 'Failed to delete user'));
-  }
 }
 
-export async function getPendingUsers(): Promise<UserWithStatus[]> {
-  const response = await apiFetch('/users/pending');
-
-  if (!response.ok) throw new Error('Failed to fetch pending users');
-  return response.json();
+export function getPendingUsers(): Promise<UserWithStatus[]> {
+  return apiRequest('/users/pending', { fallback: 'Failed to fetch pending users' });
 }
 
-export async function getRejectedUsers(): Promise<UserWithStatus[]> {
-  const response = await apiFetch('/users/rejected');
-
-  if (!response.ok) throw new Error('Failed to fetch rejected users');
-  return response.json();
+export function getRejectedUsers(): Promise<UserWithStatus[]> {
+  return apiRequest('/users/rejected', { fallback: 'Failed to fetch rejected users' });
 }
 
-export async function updateUserAccountStatus(
+export function updateUserAccountStatus(
   userId: string,
   status: AccountStatus,
 ): Promise<UserWithStatus> {
-  const response = await apiFetch(`/users/${encodeURIComponent(userId)}/status`, {
+  return apiRequest(`/users/${encodeURIComponent(userId)}/status`, {
     method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ status }),
+    body: { status },
+    fallback: 'Failed to update account status',
   });
-
-  if (!response.ok) {
-    throw new Error(await readErrorMessage(response, 'Failed to update account status'));
-  }
-
-  return response.json();
 }
 
 export type AdminEditUserPayload = Schema<'AdminEditUserDto'>;
 
-export async function adminEditUser(userId: string, payload: AdminEditUserPayload): Promise<UserSummary> {
-  const response = await apiFetch(`/users/${encodeURIComponent(userId)}`, {
+export function adminEditUser(userId: string, payload: AdminEditUserPayload): Promise<UserSummary> {
+  return apiRequest(`/users/${encodeURIComponent(userId)}`, {
     method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(payload),
+    body: payload,
+    fallback: 'Failed to update user',
   });
-
-  if (!response.ok) {
-    throw new Error(await readErrorMessage(response, 'Failed to update user'));
-  }
-
-  return response.json();
 }
 
 // Bulk helpers — use allSettled so partial failures are handled gracefully

@@ -71,10 +71,6 @@ async function toApiError(response: Response, fallback: string): Promise<ApiErro
   return new ApiError(text, response.status, typeof data?.code === 'string' ? data.code : undefined);
 }
 
-export async function readErrorMessage(response: Response, fallback: string): Promise<string> {
-  return (await toApiError(response, fallback)).message;
-}
-
 export type RefreshResult =
   | { kind: 'ok'; token: string }
   | { kind: 'signed-out' }
