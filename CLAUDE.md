@@ -23,6 +23,7 @@ Rules for the whole repo. Backend rules are in `server/CLAUDE.md` and frontend r
 - One batch per branch: the set of tasks the owner gives together. Each task is its own commit. If a batch is large, stop after each task with the changes uncommitted, and commit and continue only after review.
 - Never mix a bug fix and cleanup in the same commit.
 - A bug fix needs a test that fails before the fix and passes after it, on the server and on the client.
+- A change may update an existing test when the test checks the old behaviour that the change deliberately fixes. Change only what the fix changes, in the same commit, and say which test and why.
 - Keep tests few and focused. Test each fixed behaviour once. Repeat a check with other inputs only when they take a different code path. Don't add tests for behaviour that already works and is covered elsewhere.
 - Cleanup must not change what tests check. Updating test setup for new wiring, such as a new constructor argument, is fine. The one exception: an admin check moving from 400 to 403.
 - Don't show buttons, links or menu items for features that don't work yet. Leave them out until the backend exists.
