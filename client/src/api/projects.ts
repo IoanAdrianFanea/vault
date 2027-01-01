@@ -5,92 +5,60 @@ user can see or upload to.
 */
 
 
-import { apiFetch, readErrorMessage } from './http';
+import { apiRequest } from './http';
 import type { Schema } from './schema';
 
 /** A project with its member count. */
 export type AdminProject = Schema<'ProjectSummaryDto'>;
 
-export async function getProjects(): Promise<AdminProject[]> {
-  const response = await apiFetch('/projects', { method: 'GET' });
-
-  if (!response.ok) {
-    throw new Error('Failed to fetch projects');
-  }
-
-  return response.json();
+export function getProjects(): Promise<AdminProject[]> {
+  return apiRequest('/projects', { fallback: 'Failed to fetch projects' });
 }
 
-export async function renameProject(id: string, name: string): Promise<AdminProject> {
-  const response = await apiFetch(`/projects/${id}`, {
+export function renameProject(id: string, name: string): Promise<AdminProject> {
+  return apiRequest(`/projects/${id}`, {
     method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ name }),
+    body: { name },
+    fallback: 'Failed to rename project',
   });
-
-  if (!response.ok) {
-    throw new Error(await readErrorMessage(response, 'Failed to rename project'));
-  }
-
-  return response.json();
 }
 
-export async function createProject(name: string): Promise<AdminProject> {
-  const response = await apiFetch('/projects', {
+export function createProject(name: string): Promise<AdminProject> {
+  return apiRequest('/projects', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ name }),
+    body: { name },
+    fallback: 'Failed to create project',
   });
-
-  if (!response.ok) {
-    throw new Error(await readErrorMessage(response, 'Failed to create project'));
-  }
-
-  return response.json();
 }
 
 export async function deleteProject(id: string): Promise<void> {
-  const response = await apiFetch(`/projects/${id}`, { method: 'DELETE' });
-
-  if (!response.ok) {
-    const data = await response.json().catch(() => null);
-    throw new Error(data?.message ?? 'Failed to delete project');
-  }
+  await apiRequest(`/projects/${id}`, {
+    method: 'DELETE',
+    fallback: 'Failed to delete project',
+  });
 }
 
 export type ProjectMember = Schema<'ProjectMemberDto'>;
 
-export async function getProjectMembers(projectId: string): Promise<ProjectMember[]> {
-  const response = await apiFetch(`/projects/${projectId}/members`);
-
-  if (!response.ok) throw new Error('Failed to fetch project members');
-  return response.json();
+export function getProjectMembers(projectId: string): Promise<ProjectMember[]> {
+  return apiRequest(`/projects/${projectId}/members`, {
+    fallback: 'Failed to fetch project members',
+  });
 }
 
 export async function addProjectMember(projectId: string, userId: string): Promise<void> {
-  const response = await apiFetch(`/projects/${projectId}/members`, {
+  await apiRequest(`/projects/${projectId}/members`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ userId }),
+    body: { userId },
+    fallback: 'Failed to add member',
   });
-
-  if (!response.ok) {
-    throw new Error(await readErrorMessage(response, 'Failed to add member'));
-  }
 }
 
 export async function removeProjectMember(projectId: string, userId: string): Promise<void> {
-  const response = await apiFetch(`/projects/${projectId}/members/${userId}`, {
+  await apiRequest(`/projects/${projectId}/members/${userId}`, {
     method: 'DELETE',
+    fallback: 'Failed to remove member',
   });
-
-  if (!response.ok) throw new Error('Failed to remove member');
 }
 
 export type Project = AdminProject;
@@ -98,15 +66,10 @@ export type Project = AdminProject;
 export type ProjectsScope = 'all' | 'uploadable';
 
 export const projectsService = {
-  async listProjects(scope: ProjectsScope = 'all'): Promise<Project[]> {
+  listProjects(scope: ProjectsScope = 'all'): Promise<Project[]> {
     const params = new URLSearchParams({ scope });
-
-    const response = await apiFetch(`/projects?${params.toString()}`, { method: 'GET' });
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch projects');
-    }
-
-    return response.json();
+    return apiRequest(`/projects?${params.toString()}`, {
+      fallback: 'Failed to fetch projects',
+    });
   },
 };
