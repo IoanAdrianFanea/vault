@@ -30,6 +30,10 @@ server/*.traineddata
 node_modules/
 dist/
 
+# Playwright output
+client/test-results/
+client/playwright-report/
+
 
 # VS Code
 .vscode/*

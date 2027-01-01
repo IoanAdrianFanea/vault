@@ -12,7 +12,7 @@ import { BLOB_STORE } from '../storage/blob-store.interface';
 import archiver from 'archiver';
 import { Readable } from 'stream';
 import { LIVE_PROJECT_WHERE } from '../projects/project-visibility';
-import { toZipEntryName } from '../archive/archive-zip';
+import { appendStoredFiles, toZipEntryName } from '../archive/archive-zip';
 
 @Injectable()
 export class ExportsService {
@@ -102,18 +102,18 @@ export class ExportsService {
     // Add each document to the ZIP. Files with the same name get unique
     // names, and files missing from storage are listed in MISSING_FILES.txt.
     const usedNames = new Set<string>();
+    const files: Parameters<typeof appendStoredFiles>[2] = [];
     const missingFiles: string[] = [];
     for (const document of documents) {
       if (
         document.storageKey &&
         (await this.blobStore.exists(document.storageKey))
       ) {
-        const source = this.blobStore.createReadStream(document.storageKey);
-        // archiver doesn't stop when a file fails while being read (for
-        // example a corrupt one), so stop the ZIP with that error.
-        source.on('error', (error) => zip.destroy(error));
-        zip.append(source, {
-          name: toZipEntryName(document.originalFilename, usedNames, ''),
+        files.push({
+          storageKey: document.storageKey,
+          entry: {
+            name: toZipEntryName(document.originalFilename, usedNames, ''),
+          },
         });
       } else {
         this.logger.warn(
@@ -122,6 +122,7 @@ export class ExportsService {
         missingFiles.push(document.originalFilename);
       }
     }
+    appendStoredFiles(zip, this.blobStore, files);
     if (missingFiles.length > 0) {
       zip.append(
         `These files are missing from storage, so they are not in this export:\n${missingFiles.join('\n')}\n`,

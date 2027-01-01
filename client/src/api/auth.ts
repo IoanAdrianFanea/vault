@@ -5,7 +5,7 @@ address. Exposes them as the authService object.
 */
 
 
-import { apiFetch } from './http';
+import { apiRequest } from './http';
 import type { Schema } from './schema';
 
 export type LoginResponse = Schema<'LoginResponseDto'>;
@@ -15,132 +15,59 @@ export type UpdateMePayload = Schema<'ProfileDto'>;
 
 // Auth service
 export const authService = {
-  /**
-   * Register a new user
-   * @throws Error with message if registration fails
-   */
-  async register(email: string, password: string, fullName?: string): Promise<MessageResponse> {
-    const response = await apiFetch('/auth/register', {
+  /** Register a new user. */
+  register(email: string, password: string, fullName?: string): Promise<MessageResponse> {
+    return apiRequest('/auth/register', {
       method: 'POST',
       auth: false,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ email, password, ...(fullName ? { fullName } : {}) }),
+      body: { email, password, ...(fullName ? { fullName } : {}) },
+      fallback: 'Registration failed',
     });
-
-    if (!response.ok) {
-      if (response.status === 409) {
-        throw new Error('Email already exists');
-      }
-      const error = await response.json().catch(() => ({ message: 'Registration failed' }));
-      throw new Error(error.message || 'Registration failed');
-    }
-
-    return response.json();
   },
 
-  /**
-   * Login with email and password
-   * @throws Error with message if login fails
-   */
-  async login(email: string, password: string): Promise<LoginResponse> {
-    const response = await apiFetch('/auth/login', {
+  /** Login with email and password. */
+  login(email: string, password: string): Promise<LoginResponse> {
+    return apiRequest('/auth/login', {
       method: 'POST',
       auth: false,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ email, password }),
+      body: { email, password },
+      fallback: 'Login failed',
     });
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ message: 'Login failed' }));
-      throw new Error(error.message || 'Login failed');
-    }
-
-    return response.json();
   },
 
-  /**
-   * Get current user information
-   */
-  async getMe(): Promise<User> {
-    const response = await apiFetch('/auth/me', { method: 'GET' });
-
-    if (!response.ok) {
-      throw new Error('Failed to get user information');
-    }
-
-    return response.json();
+  /** Get current user information. */
+  getMe(): Promise<User> {
+    return apiRequest('/auth/me', { fallback: 'Failed to get user information' });
   },
 
-  /**
-   * Logout user
-   * Revokes refresh tokens on the backend
-   */
+  /** Logout user. Revokes refresh tokens on the backend. */
   async logout(): Promise<void> {
-    const response = await apiFetch('/auth/logout', { method: 'POST' });
-
-    if (!response.ok) {
-      throw new Error('Logout failed');
-    }
+    await apiRequest('/auth/logout', { method: 'POST', fallback: 'Logout failed' });
   },
 
-  /**  
-   * PATCH /auth/me - Update user profile information
-   * @throws Error with message if update fails
-   */
-  async updateMe(profileData: UpdateMePayload): Promise<User> {
-    const response = await apiFetch('/auth/me', {
+  /** PATCH /auth/me - Update user profile information. */
+  updateMe(profileData: UpdateMePayload): Promise<User> {
+    return apiRequest('/auth/me', {
       method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(profileData),
+      body: profileData,
+      fallback: 'Failed to update user information',
     });
-
-    if (!response.ok) {
-      const error = await response
-        .json()
-        .catch(() => ({ message: 'Failed to update user information' }));
-      throw new Error(error.message || 'Failed to update user information');
-    }
-
-    return response.json();
   },
 
-  /**
-   * PATCH /auth/me/password - Change own password
-   */
+  /** PATCH /auth/me/password - Change own password. */
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
-    const response = await apiFetch('/auth/me/password', {
+    await apiRequest('/auth/me/password', {
       method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ currentPassword, newPassword }),
+      body: { currentPassword, newPassword },
+      fallback: 'Failed to change password',
     });
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ message: 'Failed to change password' }));
-      throw new Error(error.message || 'Failed to change password');
-    }
   },
 
-  /**
-   * GET /auth/verify-email?token=xxx — verify email from link in inbox
-   */
-  async verifyEmail(token: string): Promise<MessageResponse> {
-    const response = await apiFetch(
-      `/auth/verify-email?token=${encodeURIComponent(token)}`,
-      { method: 'GET', auth: false },
-    );
-
-    const data = await response.json().catch(() => ({ message: 'Unknown error' }));
-    if (!response.ok) {
-      throw new Error(data.message || 'Email verification failed');
-    }
-    return data as MessageResponse;
+  /** GET /auth/verify-email?token=xxx — verify email from link in inbox. */
+  verifyEmail(token: string): Promise<MessageResponse> {
+    return apiRequest(`/auth/verify-email?token=${encodeURIComponent(token)}`, {
+      auth: false,
+      fallback: 'Email verification failed',
+    });
   },
 };

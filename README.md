@@ -104,6 +104,7 @@ The client talks to `http://localhost:3000` by default. To change that, set `VIT
 | client | `lint` | Runs ESLint |
 | client | `api:types` | Generates the API types in `src/api/generated/openapi.ts` from `server/openapi.yaml` |
 | client | `test`, `test:watch` | Vitest tests with Testing Library, in a simulated browser (jsdom) |
+| client | `test:e2e` | Playwright browser tests: sign-in, a document from upload to restore, and the admin pages. They run the built app in Chromium against a temporary database and storage, and never send email. Run the root `build` first, and once `npx playwright install chromium` |
 | client | `preview` | Serves the built client |
 
 ## Environment variables

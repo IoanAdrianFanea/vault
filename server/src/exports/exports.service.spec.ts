@@ -14,6 +14,7 @@ vi.mock('archiver', () => ({
   default: () => ({
     append: vi.fn(),
     destroy: vi.fn(),
+    on: vi.fn(),
     finalize: () => Promise.reject(new Error('ZIP library failure')),
   }),
 }));

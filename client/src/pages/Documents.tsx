@@ -4,32 +4,23 @@ selection, ZIP and CSV export, delete and preview. It combines the toolbar,
 table and summary bar components and keeps the filters in the page state. While
 documents are processing it quietly refreshes the list every few seconds. Phones
 get a card list, a filter sheet and a Take photo bar instead of the table,
-selection and export.
+selection and export. The list,
+filter and preview logic lives in components/documents.
 */
 
 
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import type { Document, DocumentStatus } from '../types';
-import {
-  documentsService,
-  type DocumentStatusCounts,
-} from '../api/documents';
-import { projectsService, type Project } from '../api/projects';
-import { filtersService, type FilterDefinition } from '../api/filters';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { documentsService } from '../api/documents';
+import { filtersService } from '../api/filters';
 import { downloadDocument } from '../api/exports';
 import { useIsAdmin } from '../components/layout/currentUser';
-import { useDocumentStatusRefresh } from '../components/layout/documentStatusRefresh';
 import {
   Badge,
   Button,
-  ButtonLink,
   ConfirmDialog,
-  DOCUMENT_STATUS_ORDER,
   Dropdown,
-  EmptyState,
   InlineAlert,
-  useToast,
   type DropdownOption,
   type MenuItem,
 } from '../components/ui';
@@ -47,7 +38,6 @@ import {
 import { readRouteNotice } from '../utils/routeNotice';
 import { setPendingUploads } from '../utils/pendingUploads';
 import { useIsPhone } from '../hooks/useMediaQuery';
-import { toUiDocument } from '../components/documents/documentConvert';
 import {
   buildDocumentsCsv,
   documentsCsvFileName,
@@ -58,15 +48,9 @@ import {
   DOCUMENT_SORT_OPTIONS,
   buildFilterChips,
   countAppliedFilters,
-  createEmptyFilters,
   getMatchingTotal,
   hasActiveFilters,
-  readStoredProjectId,
   sortFilterDefinitions,
-  toListQuery,
-  writeStoredProjectId,
-  type AppliedFilters,
-  type DocumentSortBy,
 } from '../components/documents/documentFilters';
 import { BulkActionBar } from '../components/documents/BulkActionBar';
 import { DocumentCardList } from '../components/documents/DocumentCardList';
@@ -80,68 +64,65 @@ import { DocumentTable } from '../components/documents/DocumentTable';
 import { DocumentsSummaryBar } from '../components/documents/DocumentsSummaryBar';
 import { DocumentsToolbar } from '../components/documents/DocumentsToolbar';
 import { ExportModal } from '../components/documents/ExportModal';
-import {
-  countFinished,
-  describeFinished,
-  isInProgress,
-} from '../components/documents/documentProgress';
-
-interface ListSnapshot {
-  documents: Document[];
-  counts: DocumentStatusCounts | null;
-  updatedAt: Date;
-}
+import { DocumentsEmptyState } from '../components/documents/DocumentsEmptyState';
+import { useDocumentFilters } from '../components/documents/useDocumentFilters';
+import { useDocumentList } from '../components/documents/useDocumentList';
+import { useDocumentPreview } from '../components/documents/useDocumentPreview';
+import { useApiData } from '../hooks/useApiData';
 
 interface PageAlert {
   tone: 'error' | 'warning' | 'success';
   message: string;
 }
 
-const EMPTY_DOCUMENTS: Document[] = [];
-
-// While documents are processing the list is quietly refetched on this interval,
-// for at most POLL_MAX_MS of visible time.
-const POLL_INTERVAL_MS = 5_000;
-const POLL_MAX_MS = 10 * 60_000;
-
 // Retry and Generate register PDF stay hidden until the backend has their
 // endpoints (see the TODO(backend) handlers below).
 const SHOW_RETRY = false;
 const SHOW_REGISTER_PDF = false;
 
+const loadFilterDefinitions = () => filtersService.listFilters().then(sortFilterDefinitions);
+
 export default function Documents() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
   const isAdmin = useIsAdmin();
   const isPhone = useIsPhone();
-  const { showToast } = useToast();
-  const { refresh: refreshSidebarCounts } = useDocumentStatusRefresh();
-
-  const statusFilter = useMemo(() => {
-    const statusParam = searchParams.get('status');
-    return DOCUMENT_STATUS_ORDER.find((status) => status === statusParam);
-  }, [searchParams]);
-
-  const [applied, setApplied] = useState<AppliedFilters>(() =>
-    createEmptyFilters(readStoredProjectId()),
+  const {
+    statusFilter,
+    applied,
+    setApplied,
+    sortBy,
+    setSortBy,
+    projects,
+    setStatusParam,
+    handleProjectChange,
+    handleApplyFilters,
+    handleClearPopoverFilters,
+    handleClearAllFilters,
+    handleRemoveChip,
+    handleSortChange,
+    handleShowFailed,
+  } = useDocumentFilters();
+  const { data: filterDefinitions } = useApiData(
+    loadFilterDefinitions,
+    [],
+    'Failed to load filters',
   );
-  const [sortBy, setSortBy] = useState<DocumentSortBy>('upload-newest');
-
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [filterDefinitions, setFilterDefinitions] = useState<FilterDefinition[]>([]);
-
-  const [snapshot, setSnapshot] = useState<ListSnapshot | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string>('');
-  const [reloadKey, setReloadKey] = useState(0);
-  const [pollTimedOut, setPollTimedOut] = useState(false);
-  const pollElapsedMsRef = useRef(0);
-  const rowsRef = useRef<Document[]>([]);
+  const {
+    snapshot,
+    rows,
+    counts,
+    isLoading,
+    loadError,
+    pollTimedOut,
+    hasInProgress,
+    reload,
+    handleRetryLoad,
+  } = useDocumentList(applied, statusFilter, sortBy);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [selectedDocument, setSelectedDocument] = useState<Document | null>(null);
+  const selectedDocument = useDocumentPreview(id, rows);
   const [initialNotice] = useState(() => readRouteNotice(location.state));
   const [pageAlert, setPageAlert] = useState<PageAlert | null>(initialNotice);
   const [showExportModal, setShowExportModal] = useState(false);
@@ -161,189 +142,6 @@ export default function Documents() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // Persist project in sessionStorage
-  useEffect(() => {
-    writeStoredProjectId(applied.projectId);
-  }, [applied.projectId]);
-
-  // Load filter definitions
-  useEffect(() => {
-    let isActive = true;
-    filtersService
-      .listFilters()
-      .then((data) => {
-        if (!isActive) return;
-        setFilterDefinitions(sortFilterDefinitions(data));
-      })
-      .catch((err) => console.error('Failed to fetch filters:', err));
-    return () => {
-      isActive = false;
-    };
-  }, []);
-
-  // Load projects
-  useEffect(() => {
-    let isActive = true;
-    projectsService
-      .listProjects('uploadable')
-      .then((data) => {
-        if (!isActive) return;
-        setProjects(data);
-        setApplied((prev) =>
-          prev.projectId !== ALL_PROJECTS && !data.some((p) => p.id === prev.projectId)
-            ? { ...prev, projectId: ALL_PROJECTS }
-            : prev,
-        );
-      })
-      .catch((err) => console.error('Failed to fetch projects:', err));
-    return () => {
-      isActive = false;
-    };
-  }, []);
-
-  // Fetch cycle
-  useEffect(() => {
-    let isActive = true;
-    setIsLoading(true);
-    setPollTimedOut(false);
-    pollElapsedMsRef.current = 0;
-    const query = toListQuery(applied, statusFilter, sortBy);
-
-    Promise.all([
-      documentsService.listDocuments(query),
-      documentsService.getStatusCounts(query).catch(() => null),
-    ])
-      .then(([apiDocs, counts]) => {
-        if (!isActive) return;
-        setSnapshot({
-          documents: apiDocs.map(toUiDocument),
-          counts,
-          updatedAt: new Date(),
-        });
-        setLoadError('');
-      })
-      .catch((err) => {
-        if (!isActive) return;
-        setSnapshot(null);
-        setLoadError(err instanceof Error ? err.message : 'Failed to load documents');
-      })
-      .finally(() => {
-        if (!isActive) return;
-        setIsLoading(false);
-      });
-
-    return () => {
-      isActive = false;
-    };
-  }, [applied, statusFilter, sortBy, reloadKey]);
-
-  const rows = snapshot?.documents ?? EMPTY_DOCUMENTS;
-  const counts = snapshot?.counts ?? null;
-  const hasInProgress = rows.some((doc) => isInProgress(doc.status));
-
-  useEffect(() => {
-    rowsRef.current = rows;
-  }, [rows]);
-
-  // Quiet refresh while documents are processing. A failed poll is skipped and the next
-  // tick tries again, so a 429 never turns into a tight retry loop.
-  useEffect(() => {
-    if (!hasInProgress || pollTimedOut) return;
-
-    let isActive = true;
-    let inFlight = false;
-    let timer: number | undefined;
-    const query = toListQuery(applied, statusFilter, sortBy);
-
-    const poll = async () => {
-      timer = undefined;
-      if (!isActive || inFlight || document.hidden) return;
-      inFlight = true;
-
-      try {
-        const [apiDocs, nextCounts] = await Promise.all([
-          documentsService.listDocuments(query),
-          documentsService.getStatusCounts(query).catch(() => null),
-        ]);
-        if (!isActive) return;
-
-        const nextDocuments = apiDocs.map(toUiDocument);
-        const message = describeFinished(countFinished(rowsRef.current, nextDocuments));
-        if (message) showToast(message);
-
-        setSnapshot((prev) => ({
-          documents: nextDocuments,
-          counts: nextCounts ?? prev?.counts ?? null,
-          updatedAt: new Date(),
-        }));
-        refreshSidebarCounts();
-      } catch {
-        // Skipped: the next tick tries again.
-      } finally {
-        inFlight = false;
-      }
-
-      if (!isActive) return;
-      pollElapsedMsRef.current += POLL_INTERVAL_MS;
-      if (pollElapsedMsRef.current >= POLL_MAX_MS) {
-        setPollTimedOut(true);
-        return;
-      }
-      timer = window.setTimeout(poll, POLL_INTERVAL_MS);
-    };
-
-    const handleVisibilityChange = () => {
-      if (document.hidden) return;
-      if (timer !== undefined) window.clearTimeout(timer);
-      void poll();
-    };
-
-    timer = window.setTimeout(poll, POLL_INTERVAL_MS);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      isActive = false;
-      if (timer !== undefined) window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [
-    hasInProgress,
-    pollTimedOut,
-    applied,
-    statusFilter,
-    sortBy,
-    showToast,
-    refreshSidebarCounts,
-  ]);
-
-  // Preview document
-  useEffect(() => {
-    if (!id) {
-      setSelectedDocument(null);
-      return;
-    }
-    const existing = rows.find((d) => d.id === id);
-    if (existing) {
-      setSelectedDocument(existing);
-      return;
-    }
-    let isActive = true;
-    documentsService
-      .getDocument(id)
-      .then((apiDoc) => {
-        if (!isActive) return;
-        setSelectedDocument(toUiDocument(apiDoc));
-      })
-      .catch((err) => {
-        if (!isActive) return;
-        console.error('Failed to fetch document:', err);
-        setSelectedDocument(null);
-      });
-    return () => {
-      isActive = false;
-    };
-  }, [id, rows]);
 
   // Selection reset on result key change (adjust state during render)
   const resultKey = JSON.stringify([applied, statusFilter ?? null, sortBy]);
@@ -377,58 +175,6 @@ export default function Documents() {
     : isCapped
     ? `Showing the first ${DOCUMENT_LIST_LIMIT} documents — narrow with filters`
     : `Showing ${formatCountLabel(rows.length, 'document', 'documents')}`;
-
-  const setStatusParam = (status: DocumentStatus | null) => {
-    const nextParams = new URLSearchParams(searchParams);
-    if (status) {
-      nextParams.set('status', status);
-    } else {
-      nextParams.delete('status');
-    }
-    setSearchParams(nextParams);
-  };
-
-  const handleProjectChange = (projectId: string) => {
-    setApplied((prev) => ({ ...prev, projectId }));
-  };
-
-  const handleApplyFilters = (next: AppliedFilters) => {
-    setApplied(next);
-  };
-
-  const handleClearPopoverFilters = () => {
-    setApplied(createEmptyFilters());
-  };
-
-  const handleClearAllFilters = () => {
-    setApplied(createEmptyFilters());
-    setStatusParam(null);
-  };
-
-  const handleRemoveChip = (key: string) => {
-    if (key === 'project') {
-      setApplied((prev) => ({ ...prev, projectId: ALL_PROJECTS }));
-    } else if (key === 'keyword') {
-      setApplied((prev) => ({ ...prev, keyword: '' }));
-    } else if (key === 'status') {
-      setStatusParam(null);
-    } else if (key.startsWith('custom:')) {
-      const defId = key.slice(7);
-      setApplied((prev) => {
-        const nextCustom = { ...prev.customFilters };
-        delete nextCustom[defId];
-        return { ...prev, customFilters: nextCustom };
-      });
-    }
-  };
-
-  const handleSortChange = (next: DocumentSortBy) => {
-    setSortBy(next);
-  };
-
-  const handleShowFailed = () => {
-    setStatusParam('FAILED');
-  };
 
   const handleOpenPreview = (docId: string) => {
     navigate({ pathname: `/documents/${docId}`, search: location.search });
@@ -526,7 +272,7 @@ export default function Documents() {
         setPageAlert(null);
       }
       setSelectedIds(new Set());
-      setReloadKey((k) => k + 1);
+      reload();
     } catch (err) {
       setPageAlert({
         tone: 'error',
@@ -536,11 +282,6 @@ export default function Documents() {
       setIsDeleting(false);
       setIsDeleteConfirmOpen(false);
     }
-  };
-
-  const handleRetryLoad = () => {
-    setLoadError('');
-    setReloadKey((k) => k + 1);
   };
 
   const handleApplyFilterSheet = (next: DocumentFilterSheetApply) => {
@@ -624,47 +365,13 @@ export default function Documents() {
   );
 
   const emptyOrErrorState =
-    loadError && !isLoading ? (
-      <div className="flex flex-col items-start gap-3">
-        <InlineAlert tone="error">
-          <p className="font-medium">Couldn't load documents.</p>
-          <p>{loadError}</p>
-        </InlineAlert>
-        <Button
-          variant="secondary"
-          size="sm"
-          icon="refresh"
-          onClick={handleRetryLoad}
-        >
-          Try again
-        </Button>
-      </div>
-    ) : rows.length === 0 && !isLoading ? (
-      hasFilters ? (
-        <EmptyState
-          className="rounded border border-line"
-          icon="filter_alt_off"
-          title="No documents match these filters"
-          description="Remove a filter or clear them all."
-          action={
-            <Button variant="secondary" size="sm" onClick={handleClearAllFilters}>
-              Clear filters
-            </Button>
-          }
-        />
-      ) : (
-        <EmptyState
-          className="rounded border border-line"
-          icon="folder_open"
-          title="No documents yet"
-          description="Upload PDF, JPG or PNG files to add them to the register."
-          action={
-            <ButtonLink to="/upload" variant="dark" size="sm" icon="add">
-              Upload document
-            </ButtonLink>
-          }
-        />
-      )
+    (loadError || rows.length === 0) && !isLoading ? (
+      <DocumentsEmptyState
+        loadError={loadError}
+        hasFilters={hasFilters}
+        onRetry={handleRetryLoad}
+        onClearFilters={handleClearAllFilters}
+      />
     ) : null;
 
   const renderSummaryBar = (compact: boolean) =>

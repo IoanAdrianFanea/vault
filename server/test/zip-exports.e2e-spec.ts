@@ -1,11 +1,13 @@
 /*
-End-to-end checks for ZIP exports: files with the same name get unique names,
-files missing from storage are listed in MISSING_FILES.txt while the rest are
-exported, and a stored file that can't be read ends the request instead of
-leaving it hanging.
+End-to-end checks for ZIP exports and project archives: files with the same
+name get unique names, files missing from storage are listed in
+MISSING_FILES.txt while the rest are exported, and a stored file that can't be
+read ends the export or the archive cleanly instead of leaving it hanging or
+leaving files open.
 */
 
 import * as argon2 from 'argon2';
+import { randomBytes } from 'crypto';
 import { Readable } from 'stream';
 import request from 'supertest';
 import type { App } from 'supertest/types';
@@ -81,6 +83,24 @@ describe('ZIP exports (e2e)', () => {
     );
     await t.prisma.document.update({ where: { id }, data: { storageKey } });
     return id;
+  };
+
+  /** Creates a document whose stored file is corrupt, so it can't be read. */
+  const addCorruptDocument = async (project: string, name: string) => {
+    const key = activeDocumentKey(project, `${name}${COMPRESSED_SUFFIX}`);
+    await store.writeStream(key, Readable.from([Buffer.from('not gzip data')]));
+    return (
+      await t.prisma.document.create({
+        data: {
+          projectId: project,
+          originalFilename: name,
+          storageKey: key,
+          mimeType: 'application/pdf',
+          sizeBytes: 10,
+          status: 'PROCESSED',
+        },
+      })
+    ).id;
   };
 
   const exportDocuments = (documentIds: string[]) =>
@@ -172,5 +192,53 @@ describe('ZIP exports (e2e)', () => {
 
     expect(outcome).not.toBe('hung');
     expect(outcome).not.toBe('answered 200');
+  });
+
+  it('closes every stored file when the export fails', async () => {
+    const broken = await addCorruptDocument(projectId, 'broken.pdf');
+    // Large enough that archiver can't buffer them whole, so they stay open
+    // until read. Random bytes, so storage doesn't compress them.
+    const others = [
+      await addStoredDocument('one.pdf', randomBytes(1_000_000)),
+      await addStoredDocument('two.pdf', randomBytes(1_000_000)),
+    ];
+    const spy = vi.spyOn(store, 'createReadStream');
+    let opened: Readable[] = [];
+
+    try {
+      await exportDocuments([broken, ...others])
+        .timeout(10_000)
+        .then(
+          () => undefined,
+          () => undefined,
+        );
+      opened = spy.mock.results.map((result) => result.value as Readable);
+    } finally {
+      spy.mockRestore();
+    }
+
+    expect(opened).toHaveLength(3);
+    await vi.waitFor(() =>
+      expect(opened.every((source) => source.destroyed)).toBe(true),
+    );
+  });
+
+  it('fails an archive cleanly when a stored file cannot be read', async () => {
+    const archived = (
+      await t.prisma.project.create({ data: { name: 'To archive' } })
+    ).id;
+    await addCorruptDocument(archived, 'broken.pdf');
+
+    await request(server)
+      .post(`/archive/${archived}`)
+      .set({ Authorization: `Bearer ${token}` })
+      .timeout(10_000)
+      .expect(409);
+
+    const project = await t.prisma.project.findUniqueOrThrow({
+      where: { id: archived },
+    });
+    expect(project.archivedAt).toBeNull();
+    expect(project.archiveOperation).toBeNull();
   });
 });

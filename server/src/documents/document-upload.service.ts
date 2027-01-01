@@ -37,6 +37,22 @@ export const UNREADABLE_IMAGE_MESSAGE = "Couldn't read text from this image.";
 export const INTERRUPTED_MESSAGE =
   'Text reading was interrupted by a restart. You can still open and download this file.';
 
+/**
+ * Where a document's file is stored: as is, or compressed. Used to clean up
+ * a failed upload, whose file may be partly written and have no storage key.
+ */
+function possibleFileKeys(
+  projectId: string,
+  documentId: string,
+  mimeType: string,
+): string[] {
+  const key = activeDocumentKey(
+    projectId,
+    documentFileName(documentId, extensionForMimeType(mimeType)),
+  );
+  return [key, key + COMPRESSED_SUFFIX];
+}
+
 @Injectable()
 export class DocumentUploadService implements OnApplicationBootstrap {
   private readonly logger = new Logger(DocumentUploadService.name);
@@ -82,18 +98,10 @@ export class DocumentUploadService implements OnApplicationBootstrap {
     }
 
     for (const doc of withoutFile) {
-      const fileKey = activeDocumentKey(
-        doc.projectId,
-        documentFileName(doc.id, extensionForMimeType(doc.mimeType)),
+      await this.discardFailedUpload(
+        doc.id,
+        possibleFileKeys(doc.projectId, doc.id, doc.mimeType),
       );
-      await this.discardFailedUpload(doc.id, fileKey);
-      await this.blobStore
-        .deleteFile(fileKey + COMPRESSED_SUFFIX)
-        .catch((error: unknown) => {
-          this.logger.error(
-            `Couldn't remove the file of failed upload ${doc.id}: ${String(error)}`,
-          );
-        });
       this.logger.warn(
         `Removed document ${doc.id}: its upload was interrupted before the file was stored.`,
       );
@@ -127,7 +135,7 @@ export class DocumentUploadService implements OnApplicationBootstrap {
 
     // What this upload has created so far, removed again if it fails.
     let documentId: string | undefined;
-    let storageKey: string | undefined;
+    let fileKeys: string[] = [];
 
     try {
       if (!projectId) {
@@ -177,6 +185,7 @@ export class DocumentUploadService implements OnApplicationBootstrap {
       });
 
       documentId = document.id;
+      fileKeys = possibleFileKeys(projectId, document.id, file.mimetype);
 
       if (typedFilterValues.length > 0) {
         await this.prisma.documentFilterValue.createMany({
@@ -185,12 +194,12 @@ export class DocumentUploadService implements OnApplicationBootstrap {
       }
 
       // Save file to storage
-      ({ storageKey } = await this.blobStore.saveFile(
+      const { storageKey } = await this.blobStore.saveFile(
         projectId,
         document.id,
         file.buffer,
         file.mimetype,
-      ));
+      );
 
       // Update document with storage key
       await this.prisma.document.update({
@@ -218,23 +227,23 @@ export class DocumentUploadService implements OnApplicationBootstrap {
         this.logger.error(
           `Upload of document ${documentId} failed, removing it: ${error instanceof Error ? error.message : String(error)}`,
         );
-        await this.discardFailedUpload(documentId, storageKey);
+        await this.discardFailedUpload(documentId, fileKeys);
       }
       throw error;
     }
   }
 
   /**
-   * Removes the stored file and the row of an upload that failed. Errors are
+   * Removes the stored files and the row of an upload that failed. Errors are
    * logged rather than thrown, so the caller still reports the original error.
    * Deleting the row also deletes its filter values and text.
    */
   private async discardFailedUpload(
     documentId: string,
-    storageKey: string | undefined,
+    fileKeys: string[],
   ): Promise<void> {
-    if (storageKey) {
-      await this.blobStore.deleteFile(storageKey).catch((error: unknown) => {
+    for (const fileKey of fileKeys) {
+      await this.blobStore.deleteFile(fileKey).catch((error: unknown) => {
         this.logger.error(
           `Couldn't remove the file of failed upload ${documentId}: ${String(error)}`,
         );
