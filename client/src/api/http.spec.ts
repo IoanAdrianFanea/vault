@@ -1,11 +1,12 @@
 /*
 Tests for apiFetch's handling of the server's PASSWORD_CHANGE_REQUIRED answer:
 a user who must change a temporary password is sent to the change-password
-page from wherever they are, including after a page refresh.
+page from wherever they are, including after a page refresh. Also checks that
+apiRequest reports a refused request as an ApiError.
 */
 
 import { describe, expect, it, vi } from 'vitest';
-import { apiFetch, setAccessToken } from './http';
+import { ApiError, apiFetch, apiRequest, setAccessToken } from './http';
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -68,5 +69,37 @@ describe('apiFetch', () => {
       message: 'Only admins can access this resource',
     });
     expect(assign).not.toHaveBeenCalled();
+  });
+});
+
+describe('apiRequest', () => {
+  it("throws an ApiError with the server's status, code and message", async () => {
+    setAccessToken('token-1');
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          json(409, { message: 'Name is taken.', code: 'NAME_TAKEN' }),
+        )
+        .mockResolvedValueOnce(json(500, {})),
+    );
+
+    const refused = await apiRequest('/projects', {
+      method: 'POST',
+      body: { name: 'Site A' },
+      fallback: 'Failed to create project',
+    }).catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(ApiError);
+    expect(refused).toMatchObject({
+      status: 409,
+      code: 'NAME_TAKEN',
+      message: 'Name is taken.',
+    });
+
+    // Without a message from the server, the caller's fallback is shown.
+    await expect(
+      apiRequest('/projects', { fallback: 'Failed to load projects' }),
+    ).rejects.toMatchObject({ status: 500, message: 'Failed to load projects' });
   });
 });
