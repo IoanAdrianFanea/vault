@@ -5,9 +5,8 @@ helper.
 */
 
 
-import { getFilenameFromContentDisposition } from '../utils/contentDisposition';
 import { saveFile, type SaveResult, type SaveTarget } from '../utils/saveFile';
-import { apiFetch } from './http';
+import { apiDownload } from './http';
 
 export interface DocumentBlobPayload {
   blob: Blob;
@@ -17,24 +16,11 @@ export interface DocumentBlobPayload {
 /**
  * Fetch a single document as blob payload.
  */
-export async function getDocumentBlob(documentId: string): Promise<DocumentBlobPayload> {
-  const response = await apiFetch(`/documents/${documentId}/download`, { method: 'GET' });
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ message: 'Download failed' }));
-    throw new Error(error.message || 'Download failed');
-  }
-
-  const contentDisposition = response.headers.get('Content-Disposition');
-  const filename = getFilenameFromContentDisposition(
-    contentDisposition,
-    `document-${documentId}.pdf`,
-  );
-
-  return {
-    blob: await response.blob(),
-    filename,
-  };
+export function getDocumentBlob(documentId: string): Promise<DocumentBlobPayload> {
+  return apiDownload(`/documents/${documentId}/download`, {
+    fallback: 'Download failed',
+    fallbackName: `document-${documentId}.pdf`,
+  });
 }
 
 /**
@@ -44,12 +30,8 @@ export async function downloadDocument(
   documentId: string,
   options: { projectName?: string; target?: Promise<SaveTarget> } = {},
 ): Promise<SaveResult> {
-  try {
-    const { blob, filename } = await getDocumentBlob(documentId);
-    return await saveFile(blob, filename, options);
-  } catch (error) {
-    throw error instanceof Error ? error : new Error('Download failed');
-  }
+  const { blob, filename } = await getDocumentBlob(documentId);
+  return saveFile(blob, filename, options);
 }
 
 /**
@@ -59,30 +41,11 @@ export async function exportDocuments(
   documentIds: string[],
   options: { projectName?: string; target?: Promise<SaveTarget> } = {},
 ): Promise<SaveResult> {
-  try {
-    const response = await apiFetch('/exports', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ documentIds }),
-    });
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ message: 'Export failed' }));
-      throw new Error(error.message || 'Export failed');
-    }
-
-    // Get filename from Content-Disposition header
-    const contentDisposition = response.headers.get('Content-Disposition');
-    const filename = getFilenameFromContentDisposition(
-      contentDisposition,
-      'documents-export.zip',
-    );
-
-    const blob = await response.blob();
-    return await saveFile(blob, filename, options);
-  } catch (error) {
-    throw error instanceof Error ? error : new Error('Export failed');
-  }
+  const { blob, filename } = await apiDownload('/exports', {
+    method: 'POST',
+    body: { documentIds },
+    fallback: 'Export failed',
+    fallbackName: 'documents-export.zip',
+  });
+  return saveFile(blob, filename, options);
 }
