@@ -9,7 +9,7 @@ A multi-user web app for uploading, organising, searching and retrieving project
 - Search runs across file names and document text, shows highlighted snippets, and combines with up to five admin-defined custom filter fields.
 - Non-admins only ever see documents from their own projects. Admins see everything.
 - Documents can be downloaded one at a time or exported as a ZIP, and the document list can be exported as CSV.
-- In Chrome or Edge, downloads and copies of uploads can be saved straight into a chosen folder, one sub-folder per project.
+- In Chrome or Edge, downloads can be saved straight into a chosen folder, one sub-folder per project.
 - Deletion is soft: documents and projects sit in an admin-only recycle bin for 30 days, and every document deletion is logged.
 - Admins can archive a finished project into a single zip, download it, or restore it later.
 - Self-registration needs email verification and admin approval. Admins can also create users directly.

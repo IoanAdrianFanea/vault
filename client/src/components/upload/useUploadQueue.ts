@@ -1,29 +1,24 @@
 /*
 The Upload page's file queue: adds chosen files (turning away wrong or
 oversized ones), removes them, and uploads them one by one into the chosen
-project, saving a local copy of each. After a fully successful run it goes
-back to the documents list. Photos taken from the documents list on a phone
-start out in the queue.
+project. After a fully successful run it goes back to the documents list.
+Photos taken from the documents list on a phone start out in the queue.
 */
 
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { documentsService } from '../../api/documents';
-import type { Project } from '../../api/projects';
 import { formatCountLabel } from '../../utils/format';
-import { beginSave, saveFile } from '../../utils/saveFile';
 import { clearPendingUploads, peekPendingUploads } from '../../utils/pendingUploads';
 import { partitionFiles, toQueueItems, type UploadQueueItem } from './uploadQueue';
 
 interface UploadQueueOptions {
-  projects: Project[];
   selectedProjectId: string;
   /** Custom filter field values applied to every uploaded file. */
   filterValues: Record<string, string>;
 }
 
 export function useUploadQueue({
-  projects,
   selectedProjectId,
   filterValues,
 }: UploadQueueOptions) {
@@ -97,7 +92,6 @@ export function useUploadQueue({
   };
 
   const handleUploadAll = async () => {
-    const saveTarget = beginSave();
     const runItems = queue.filter(
       (item) => item.status === 'waiting' || item.status === 'failed',
     );
@@ -105,7 +99,6 @@ export function useUploadQueue({
       return;
     }
     const runIds = runItems.map((item) => item.id);
-    const projectName = projects.find((p) => p.id === selectedProjectId)?.name;
 
     setQueue((prev) =>
       prev.map((item) =>
@@ -118,9 +111,6 @@ export function useUploadQueue({
     setRunResult(null);
 
     let failedCount = 0;
-    let copiesSaved = 0;
-    let copiesFailed = 0;
-    let savedTo = '';
 
     for (const item of runItems) {
       setQueue((prev) =>
@@ -140,18 +130,6 @@ export function useUploadQueue({
             f.id === item.id ? { ...f, status: 'uploaded' } : f,
           ),
         );
-        const copy = await saveFile(item.file, item.file.name, {
-          projectName,
-          target: saveTarget,
-          fallbackToDownload: false,
-        });
-        if (copy.savedTo) {
-          copiesSaved++;
-          savedTo = copy.savedTo;
-        }
-        if (copy.warning) {
-          copiesFailed++;
-        }
       } catch (err) {
         failedCount++;
         const errorMessage =
@@ -167,23 +145,14 @@ export function useUploadQueue({
     }
 
     if (failedCount === 0) {
-      let tone: 'success' | 'warning' = 'success';
-      let message = `${formatCountLabel(runIds.length, 'file', 'files')} uploaded`;
-      if (copiesFailed > 0) {
-        tone = 'warning';
-        message += `, but ${formatCountLabel(copiesFailed, 'copy', 'copies')} couldn't be saved to your folder.`;
-      } else if (copiesSaved > 0) {
-        message += `. Copies saved to ${savedTo}.`;
-      }
+      const tone = 'success';
+      const message = `${formatCountLabel(runIds.length, 'file', 'files')} uploaded`;
       setRunResult({ tone, message });
       redirectTimerRef.current = window.setTimeout(() => {
         navigate('/documents', { state: { notice: { tone, message } } });
       }, 1500);
     } else {
-      let message = `${failedCount} of ${runIds.length} files couldn't be uploaded. Upload them again or remove them.`;
-      if (copiesFailed > 0) {
-        message += ` ${formatCountLabel(copiesFailed, 'copy', 'copies')} couldn't be saved to your folder.`;
-      }
+      const message = `${failedCount} of ${runIds.length} files couldn't be uploaded. Upload them again or remove them.`;
       setRunResult({ tone: 'warning', message });
     }
 

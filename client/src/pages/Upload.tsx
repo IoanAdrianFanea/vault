@@ -1,7 +1,7 @@
 /*
 Upload page: choose a project, fill in the custom filter fields, add PDF, JPG or
 PNG files by dragging or browsing, and upload them one by one. It rejects wrong
-or oversized files up front and can save a local copy of each upload. Phones
+or oversized files up front. Phones
 get a photo grid with the camera instead of the drop zone and queue table, and
 photos taken from the documents list arrive already queued. Its pieces live in
 components/upload.
@@ -85,7 +85,7 @@ export default function Upload() {
     clearList,
     handleUploadAll,
     retryableCount,
-  } = useUploadQueue({ projects, selectedProjectId, filterValues });
+  } = useUploadQueue({ selectedProjectId, filterValues });
 
   const projectError =
     retryableCount > 0 && !selectedProjectId && !isLoadingProjects

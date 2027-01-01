@@ -1,7 +1,7 @@
 /*
-Settings panel for choosing the folder where downloaded and uploaded files are
-saved. It is disabled, with an explanatory note, in browsers that lack the File
-System Access API.
+Settings panel for choosing the folder where downloaded files are saved. It is
+disabled, with an explanatory note, in browsers that lack the File System
+Access API.
 */
 
 
@@ -53,9 +53,8 @@ export function SaveLocationSettings() {
     <section className="space-y-3">
       <h3 className="text-panel text-ink">Save location</h3>
       <p className="text-body text-ink-body">
-        Choose a folder on this computer. Files you download, and copies of files you upload, are
-        saved there in a folder per project. Changing the folder doesn't move files you've already
-        saved.
+        Choose a folder on this computer. Files you download are saved there in a folder per
+        project. Changing the folder doesn't move files you've already saved.
       </p>
 
       <div className="space-y-1">

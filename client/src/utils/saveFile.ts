@@ -160,11 +160,9 @@ export async function saveFile(
   options: {
     projectName?: string;
     target?: Promise<SaveTarget>;
-    fallbackToDownload?: boolean;
   } = {},
 ): Promise<SaveResult> {
   const target = await (options.target ?? beginSave());
-  const fallbackToDownload = options.fallbackToDownload ?? true;
   let warning: string | null = null;
 
   if (target.folder) {
@@ -198,9 +196,7 @@ export async function saveFile(
     }
   }
 
-  if (fallbackToDownload) {
-    triggerBrowserDownload(blob, fileName);
-  }
+  triggerBrowserDownload(blob, fileName);
 
   return { savedTo: null, warning: target.warning ?? warning ?? null };
 }
