@@ -3,6 +3,7 @@ Query parameters for the document list and status counts: project, free-text
 search, custom filters, status and sort order.
 */
 
+import { ApiProperty } from '@nestjs/swagger';
 import { IsEnum, IsIn, IsOptional, IsString } from 'class-validator';
 import { DocumentStatus } from '@prisma/client';
 
@@ -33,6 +34,7 @@ export class ListDocumentsQueryDto {
 
   @IsOptional()
   @IsEnum(DocumentStatus)
+  @ApiProperty({ enum: DocumentStatus, enumName: 'DocumentStatus' })
   status?: DocumentStatus;
 
   @IsOptional()

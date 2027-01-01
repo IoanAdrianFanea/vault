@@ -15,7 +15,14 @@ import {
   UploadedFile,
   Res,
 } from '@nestjs/common';
+import {
+  ApiBody,
+  ApiConsumes,
+  ApiOkResponse,
+  ApiProduces,
+} from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user';
+import { SuccessDto } from '../common/dto/success.dto';
 import type { Response } from 'express';
 import { DocumentReadService } from './document-read.service';
 import { DocumentUploadService } from './document-upload.service';
@@ -23,7 +30,19 @@ import { DocumentSearchService } from './document-search.service';
 import { DocumentDeleteService } from './document-delete.service';
 import { DocumentUploadInterceptor } from './upload-file.interceptor';
 import { SearchQueryDto } from './dto/search-query.dto';
-import { UploadDocumentDto } from './dto/upload-document.dto';
+import {
+  UploadDocumentDto,
+  UploadDocumentFormDto,
+} from './dto/upload-document.dto';
+import {
+  BulkDeleteResultDto,
+  DocumentDetailDto,
+  DocumentListItemDto,
+  DocumentStatusCountsDto,
+  DocumentTextDto,
+  SearchResultsDto,
+  UploadedDocumentDto,
+} from './dto/document-response.dto';
 import { BulkDeleteDocumentsDto } from './dto/bulk-delete-documents.dto';
 import { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import { ExportsService } from '../exports/exports.service';
@@ -41,11 +60,13 @@ export class DocumentsController {
   /** Upload a PDF, JPEG or PNG to a project, with optional filter values. Text is extracted after upload. */
   @Post('upload')
   @UseInterceptors(DocumentUploadInterceptor)
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ type: UploadDocumentFormDto })
   async uploadDocument(
     @UploadedFile() file: Express.Multer.File,
     @Body() dto: UploadDocumentDto,
     @CurrentUser('id') userId: string,
-  ) {
+  ): Promise<UploadedDocumentDto> {
     return this.uploadService.uploadDocument(
       userId,
       file,
@@ -59,7 +80,7 @@ export class DocumentsController {
   async searchDocuments(
     @Query() searchQuery: SearchQueryDto,
     @CurrentUser('id') userId: string,
-  ) {
+  ): Promise<SearchResultsDto> {
     return this.searchService.searchDocuments(userId, searchQuery.q);
   }
 
@@ -68,17 +89,19 @@ export class DocumentsController {
   async getDocumentText(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
-  ) {
+  ): Promise<DocumentTextDto> {
     return this.readService.getDocumentText(id, userId);
   }
 
   /** Download a document's original file. */
   @Get(':id/download')
+  @ApiProduces('application/pdf', 'image/jpeg', 'image/png')
+  @ApiOkResponse({ schema: { type: 'string', format: 'binary' } })
   async downloadDocument(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
     @Res() res: Response,
-  ) {
+  ): Promise<void> {
     const { buffer, filename, mimeType } =
       await this.exportsService.downloadDocument(id, userId);
 
@@ -92,7 +115,7 @@ export class DocumentsController {
   async getStatusCounts(
     @CurrentUser('id') userId: string,
     @Query() query: ListDocumentsQueryDto,
-  ) {
+  ): Promise<DocumentStatusCountsDto> {
     return this.readService.getStatusCounts(userId, query);
   }
 
@@ -101,7 +124,7 @@ export class DocumentsController {
   async getDocument(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
-  ) {
+  ): Promise<DocumentDetailDto> {
     return this.readService.getDocument(id, userId);
   }
 
@@ -110,7 +133,7 @@ export class DocumentsController {
   async listDocuments(
     @CurrentUser('id') userId: string,
     @Query() query: ListDocumentsQueryDto,
-  ) {
+  ): Promise<DocumentListItemDto[]> {
     return this.readService.listDocuments(userId, query);
   }
 
@@ -119,7 +142,7 @@ export class DocumentsController {
   async deleteDocument(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
-  ) {
+  ): Promise<SuccessDto> {
     await this.deleteService.deleteDocument(id, userId);
     return { success: true };
   }
@@ -129,7 +152,7 @@ export class DocumentsController {
   async bulkDeleteDocuments(
     @Body() dto: BulkDeleteDocumentsDto,
     @CurrentUser('id') userId: string,
-  ) {
+  ): Promise<BulkDeleteResultDto> {
     return this.deleteService.bulkDeleteDocuments(dto.documentIds, userId);
   }
 }
