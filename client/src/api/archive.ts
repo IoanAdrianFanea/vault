@@ -5,9 +5,8 @@ to the shared save helper.
 */
 
 
-import { getFilenameFromContentDisposition } from '../utils/contentDisposition';
 import { saveFile, type SaveResult, type SaveTarget } from '../utils/saveFile';
-import { apiFetch, readErrorMessage } from './http';
+import { apiDownload, apiRequest } from './http';
 import type { Schema } from './schema';
 
 export type ArchiveOperation = Schema<'ArchiveOperation'>;
@@ -16,38 +15,22 @@ export type ArchivedProject = Schema<'ArchivedProjectDto'>;
 export type ArchiveProjectResult = Schema<'ArchiveProjectResultDto'>;
 export type UnarchiveProjectResult = Schema<'UnarchiveProjectResultDto'>;
 
-export async function getArchivedProjects(): Promise<ArchivedProject[]> {
-  const response = await apiFetch('/archive');
-
-  if (!response.ok) {
-    throw new Error(await readErrorMessage(response, 'Failed to fetch archived projects'));
-  }
-
-  return response.json();
+export function getArchivedProjects(): Promise<ArchivedProject[]> {
+  return apiRequest('/archive', { fallback: 'Failed to fetch archived projects' });
 }
 
-export async function archiveProject(id: string): Promise<ArchiveProjectResult> {
-  const response = await apiFetch(`/archive/${encodeURIComponent(id)}`, {
+export function archiveProject(id: string): Promise<ArchiveProjectResult> {
+  return apiRequest(`/archive/${encodeURIComponent(id)}`, {
     method: 'POST',
+    fallback: 'Failed to archive project',
   });
-
-  if (!response.ok) {
-    throw new Error(await readErrorMessage(response, 'Failed to archive project'));
-  }
-
-  return response.json();
 }
 
-export async function unarchiveProject(id: string): Promise<UnarchiveProjectResult> {
-  const response = await apiFetch(`/archive/${encodeURIComponent(id)}/restore`, {
+export function unarchiveProject(id: string): Promise<UnarchiveProjectResult> {
+  return apiRequest(`/archive/${encodeURIComponent(id)}/restore`, {
     method: 'POST',
+    fallback: 'Failed to unarchive project',
   });
-
-  if (!response.ok) {
-    throw new Error(await readErrorMessage(response, 'Failed to unarchive project'));
-  }
-
-  return response.json();
 }
 
 export async function downloadProjectArchive(
@@ -55,30 +38,19 @@ export async function downloadProjectArchive(
   fallbackName: string,
   options: { target?: Promise<SaveTarget> } = {},
 ): Promise<SaveResult> {
-  const response = await apiFetch(`/archive/${encodeURIComponent(id)}/download`, {
-    method: 'GET',
-  });
-
-  if (!response.ok) {
-    throw new Error(await readErrorMessage(response, 'Failed to download project archive'));
-  }
-
-  const contentDisposition = response.headers.get('Content-Disposition');
-  const filename = getFilenameFromContentDisposition(
-    contentDisposition,
-    `${fallbackName}-archive.zip`,
+  const { blob, filename } = await apiDownload(
+    `/archive/${encodeURIComponent(id)}/download`,
+    {
+      fallback: 'Failed to download project archive',
+      fallbackName: `${fallbackName}-archive.zip`,
+    },
   );
-
-  const blob = await response.blob();
   return saveFile(blob, filename, { target: options.target });
 }
 
 export async function deleteArchivedProject(id: string): Promise<void> {
-  const response = await apiFetch(`/archive/${encodeURIComponent(id)}`, {
+  await apiRequest(`/archive/${encodeURIComponent(id)}`, {
     method: 'DELETE',
+    fallback: 'Failed to delete archived project',
   });
-
-  if (!response.ok) {
-    throw new Error(await readErrorMessage(response, 'Failed to delete archived project'));
-  }
 }
