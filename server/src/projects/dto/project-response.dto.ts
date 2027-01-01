@@ -34,7 +34,6 @@ export class ProjectDto {
    * Set only on archived projects. JSON has no BigInt, so a response for an
    * archived project fails with 500 (GET /projects/:id).
    */
-  @ApiProperty({ type: 'integer', nullable: true })
   archiveSizeBytes: bigint | null;
   @ApiProperty({
     enum: ArchiveOperation,
@@ -65,4 +64,9 @@ export class ProjectMembershipDto {
   userId: string;
   projectId: string;
   createdAt: Date;
+}
+
+/** How many memberships a remove request deleted. */
+export class CountDto {
+  count: number;
 }

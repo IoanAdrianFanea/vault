@@ -5,15 +5,14 @@ members.
 */
 
 import { Controller, Delete, Get, Patch, Post, Query } from '@nestjs/common';
-import { ApiOkResponse } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user';
 import { Roles } from '../auth/roles';
-import { CountDto } from '../common/dto/count.dto';
 import { ProjectsService } from './projects.service';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { AddProjectMemberDto } from './dto/add-project-member.dto';
 import {
+  CountDto,
   ProjectDetailDto,
   ProjectDto,
   ProjectMemberDto,
@@ -55,11 +54,8 @@ export class ProjectsController {
   }
 
   /** Delete a project: it moves to the recycle bin with its documents. */
-  // The service reads the project back by id, so its type allows null, but
-  // the project always exists at that point.
   @Delete(':id')
   @Roles('ADMIN')
-  @ApiOkResponse({ type: ProjectDto })
   async deleteProject(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,
