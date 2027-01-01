@@ -118,4 +118,25 @@ describe('API responses (e2e)', () => {
       .set(auth)
       .expect(200);
   });
+
+  it('keeps a page count of 0', async () => {
+    const project = await t.prisma.project.create({ data: { name: 'Pages' } });
+    const document = await t.prisma.document.create({
+      data: {
+        projectId: project.id,
+        originalFilename: 'empty.pdf',
+        storageKey: 'unused',
+        mimeType: 'application/pdf',
+        sizeBytes: 10,
+        status: 'PROCESSED',
+        text: { create: { extractedText: '', pageCount: 0 } },
+      },
+    });
+
+    const res = await request(server)
+      .get(`/documents/${document.id}`)
+      .set(auth)
+      .expect(200);
+    expect((res.body as { pageCount: number | null }).pageCount).toBe(0);
+  });
 });
