@@ -6,26 +6,16 @@ bulk helpers that tolerate partial failures.
 
 
 import { apiFetch, readErrorMessage } from './http';
+import type { Schema } from './schema';
 
-export type AccountStatus = 'PENDING' | 'ACTIVE' | 'REJECTED';
+export type AccountStatus = Schema<'AccountStatus'>;
+export type UserRole = Schema<'UserRole'>;
 
-export interface UserSummary {
-  id: string;
-  email: string;
-  fullName: string | null;
-  role: 'USER' | 'ADMIN';
-  accountStatus: AccountStatus;
-  createdAt: string;
-}
+export type UserSummary = Schema<'UserDto'>;
 
 export type UserWithStatus = UserSummary;
 
-export interface CreateUserPayload {
-  fullName: string;
-  email: string;
-  password: string;
-  role: 'USER' | 'ADMIN';
-}
+export type CreateUserPayload = Schema<'CreateUserDto'>;
 
 export async function createUser(payload: CreateUserPayload): Promise<UserSummary> {
   const response = await apiFetch('/users', {
@@ -64,7 +54,7 @@ export async function findAllUsers(): Promise<UserSummary[]> {
   return response.json();
 }
 
-export async function setUserRole(userId: string, role: 'USER' | 'ADMIN'): Promise<UserSummary> {
+export async function setUserRole(userId: string, role: UserRole): Promise<UserSummary> {
   const response = await apiFetch(`/users/${encodeURIComponent(userId)}/role`, {
     method: 'POST',
     headers: {
@@ -123,11 +113,7 @@ export async function updateUserAccountStatus(
   return response.json();
 }
 
-export interface AdminEditUserPayload {
-  fullName?: string;
-  email?: string;
-  password?: string;
-}
+export type AdminEditUserPayload = Schema<'AdminEditUserDto'>;
 
 export async function adminEditUser(userId: string, payload: AdminEditUserPayload): Promise<UserSummary> {
   const response = await apiFetch(`/users/${encodeURIComponent(userId)}`, {

@@ -5,15 +5,10 @@ renders, which differs from the raw API type.
 */
 
 
-export type DocumentStatus = 'UPLOADED' | 'QUEUED' | 'PROCESSING' | 'PROCESSED' | 'FAILED';
-export type FilterType = 'TEXT' | 'NUMBER' | 'DATE';
+import type { DocumentFilterValue, DocumentStatus } from './api/documents';
 
-export interface DocumentFilterValue {
-  filterDefinitionId: string;
-  name: string;
-  type: FilterType;
-  value: string | null;
-}
+// API types, re-exported for the UI code that imports them from here.
+export type { DocumentFilterValue, DocumentStatus } from './api/documents';
 
 export interface Document {
   id: string;

@@ -1,14 +1,18 @@
 /*
-Converts a document from the API shape into the display shape the document list
-and drawers render, with the size and date already formatted.
+Converts a document from the API into the display shape the document list and
+drawers render, with the size and date already formatted. It takes either API
+shape: a list row (with the uploader) or a single document (with a text preview
+and filter values).
 */
 
 
 import type { Document } from '../../types';
-import type { Document as ApiDocument } from '../../api/documents';
+import type { DocumentDetail, DocumentListItem } from '../../api/documents';
 import { formatDateTime, formatFileSize } from '../../utils/format';
 
-export function toUiDocument(apiDoc: ApiDocument): Document {
+export function toUiDocument(apiDoc: DocumentListItem | DocumentDetail): Document {
+  const listRow = 'uploadedByEmail' in apiDoc ? apiDoc : undefined;
+  const detail = 'textPreview' in apiDoc ? apiDoc : undefined;
   return {
     id: apiDoc.id,
     fileName: apiDoc.originalFilename,
@@ -16,11 +20,11 @@ export function toUiDocument(apiDoc: ApiDocument): Document {
     fileSize: formatFileSize(apiDoc.sizeBytes),
     status: apiDoc.status,
     uploadDate: formatDateTime(apiDoc.uploadedAt),
-    uploadedBy: apiDoc.uploadedByEmail,
+    uploadedBy: listRow?.uploadedByEmail ?? undefined,
     errorMessage: apiDoc.errorMessage ?? undefined,
-    pageCount: apiDoc.pageCount ?? undefined,
-    extractedText: apiDoc.textPreview ?? undefined,
-    filterValues: apiDoc.filterValues,
+    pageCount: detail?.pageCount ?? undefined,
+    extractedText: detail?.textPreview ?? undefined,
+    filterValues: detail?.filterValues,
     projectName: apiDoc.projectName,
     sizeBytes: apiDoc.sizeBytes,
     uploadedAt: apiDoc.uploadedAt,

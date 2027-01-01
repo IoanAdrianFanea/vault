@@ -6,13 +6,12 @@ user can see or upload to.
 
 
 import { apiFetch, readErrorMessage } from './http';
+import type { Schema } from './schema';
 
-export interface AdminProject {
-  id: string;
-  name: string;
-  createdAt: string;
-  _count: { memberships: number };
-}
+/** A project in a list, with its member count. */
+export type AdminProject = Schema<'ProjectSummaryDto'>;
+/** Every column of a project, as rename returns it. */
+export type ProjectRecord = Schema<'ProjectDto'>;
 
 export async function getProjects(): Promise<AdminProject[]> {
   const response = await apiFetch('/projects', { method: 'GET' });
@@ -24,7 +23,7 @@ export async function getProjects(): Promise<AdminProject[]> {
   return response.json();
 }
 
-export async function renameProject(id: string, name: string): Promise<AdminProject> {
+export async function renameProject(id: string, name: string): Promise<ProjectRecord> {
   const response = await apiFetch(`/projects/${id}`, {
     method: 'PATCH',
     headers: {
@@ -65,14 +64,7 @@ export async function deleteProject(id: string): Promise<void> {
   }
 }
 
-export interface ProjectMember {
-  user: {
-    id: string;
-    email: string;
-    fullName: string;
-    role: string;
-  };
-}
+export type ProjectMember = Schema<'ProjectMemberDto'>;
 
 export async function getProjectMembers(projectId: string): Promise<ProjectMember[]> {
   const response = await apiFetch(`/projects/${projectId}/members`);
@@ -103,10 +95,7 @@ export async function removeProjectMember(projectId: string, userId: string): Pr
   if (!response.ok) throw new Error('Failed to remove member');
 }
 
-export interface Project {
-  id: string;
-  name: string;
-}
+export type Project = AdminProject;
 
 export type ProjectsScope = 'all' | 'uploadable';
 

@@ -85,7 +85,7 @@ The client talks to `http://localhost:3000` by default. To change that, set `VIT
 | root | `setup` | Installs the server and the client |
 | root | `dev` | Runs the API and the client together |
 | root | `build` | Builds the client, then the API |
-| root | `api` | Regenerates the API contract (`server/openapi.yaml`). Run it after changing an endpoint or a DTO, and commit the result |
+| root | `api` | Regenerates the API contract (`server/openapi.yaml`) and the client types made from it (`client/src/api/generated/openapi.ts`). Run it after changing an endpoint or a DTO, and commit the results. CI fails if they are out of date |
 | server | `start:dev` | Runs the API in watch mode |
 | server | `build` | Compiles the API to `dist/` |
 | server | `build:full` | Builds the client, then the API. This is what Render runs |
@@ -102,6 +102,7 @@ The client talks to `http://localhost:3000` by default. To change that, set `VIT
 | client | `dev` | Runs the Vite dev server |
 | client | `build` | Type-checks and builds to `client/dist/` |
 | client | `lint` | Runs ESLint |
+| client | `api:types` | Generates the API types in `src/api/generated/openapi.ts` from `server/openapi.yaml` |
 | client | `test`, `test:watch` | Vitest tests with Testing Library, in a simulated browser (jsdom) |
 | client | `preview` | Serves the built client |
 

@@ -6,19 +6,13 @@ object.
 
 
 import { apiFetch, readErrorMessage } from './http';
+import type { Schema } from './schema';
 
-export type FilterType = 'TEXT' | 'NUMBER' | 'DATE';
+export type FilterType = Schema<'FilterType'>;
 
 export const MAX_ACTIVE_FILTERS = 5;
 
-export interface FilterDefinition {
-  id: string;
-  name: string;
-  type: FilterType;
-  order: number;
-  createdAt: string;
-  updatedAt: string;
-}
+export type FilterDefinition = Schema<'FilterDefinitionDto'>;
 
 export const filtersService = {
   /** Available to any authenticated user — filters power the upload form and document list for everyone. */
@@ -50,7 +44,7 @@ export const filtersService = {
   /** ADMIN ONLY */
   async updateFilter(
     id: string,
-    payload: { name?: string; type?: FilterType },
+    payload: Schema<'UpdateFilterDefinitionDto'>,
   ): Promise<FilterDefinition> {
     const response = await apiFetch(`/filters/${encodeURIComponent(id)}`, {
       method: 'PATCH',

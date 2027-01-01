@@ -6,33 +6,12 @@ address. Exposes them as the authService object.
 
 
 import { apiFetch } from './http';
+import type { Schema } from './schema';
 
-// Auth API response types
-export interface LoginResponse {
-  accessToken: string;
-  mustChangePassword: boolean;
-}
-
-export interface RegisterResponse {
-  message: string;
-}
-
-export interface User {
-  id: string;
-  email: string;
-  role: 'USER' | 'ADMIN';
-  fullName: string | null;
-  language: string | null;
-  timezone: string | null;
-  createdAt: string;
-}
-
-export interface UpdateMePayload {
-  fullName?: string;
-  email?: string;
-  language?: string;
-  timezone?: string;
-}
+export type LoginResponse = Schema<'LoginResponseDto'>;
+export type MessageResponse = Schema<'MessageDto'>;
+export type User = Schema<'UserProfileDto'>;
+export type UpdateMePayload = Schema<'ProfileDto'>;
 
 // Auth service
 export const authService = {
@@ -40,7 +19,7 @@ export const authService = {
    * Register a new user
    * @throws Error with message if registration fails
    */
-  async register(email: string, password: string, fullName?: string): Promise<RegisterResponse> {
+  async register(email: string, password: string, fullName?: string): Promise<MessageResponse> {
     const response = await apiFetch('/auth/register', {
       method: 'POST',
       auth: false,
@@ -152,7 +131,7 @@ export const authService = {
   /**
    * GET /auth/verify-email?token=xxx — verify email from link in inbox
    */
-  async verifyEmail(token: string): Promise<{ message: string }> {
+  async verifyEmail(token: string): Promise<MessageResponse> {
     const response = await apiFetch(
       `/auth/verify-email?token=${encodeURIComponent(token)}`,
       { method: 'GET', auth: false },
@@ -162,6 +141,6 @@ export const authService = {
     if (!response.ok) {
       throw new Error(data.message || 'Email verification failed');
     }
-    return data as { message: string };
+    return data as MessageResponse;
   },
 };
