@@ -15,8 +15,8 @@ import { useDocumentExport } from '../components/documents/actions/useDocumentEx
 import { useDocumentFilters } from '../components/documents/filters/useDocumentFilters';
 import { useDocumentList } from '../components/documents/list/useDocumentList';
 import { useDocumentPreview } from '../components/documents/detail/useDocumentPreview';
-import { useDocumentSelection } from '../components/documents/list/useDocumentSelection';
 import { usePageAlert } from '../hooks/usePageAlert';
+import { useRangeSelection } from '../hooks/useRangeSelection';
 
 export default function Documents() {
   const { id } = useParams<{ id: string }>();
@@ -27,8 +27,8 @@ export default function Documents() {
   const filters = useDocumentFilters();
   const { applied, statusFilter, sortBy, page, goToPage } = filters;
   const list = useDocumentList(applied, statusFilter, sortBy, page, goToPage);
-  const selection = useDocumentSelection(
-    list.rows,
+  const selection = useRangeSelection(
+    list.rows.map((d) => d.id),
     JSON.stringify([applied, statusFilter ?? null, sortBy, page]),
   );
   const pageAlert = usePageAlert();

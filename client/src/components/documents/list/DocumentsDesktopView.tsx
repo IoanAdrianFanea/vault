@@ -16,7 +16,7 @@ import type { BulkDelete } from '../actions/useBulkDelete';
 import type { DocumentExport } from '../actions/useDocumentExport';
 import type { DocumentFiltersState } from '../filters/useDocumentFilters';
 import type { DocumentListState } from './useDocumentList';
-import type { DocumentSelection } from './useDocumentSelection';
+import type { RangeSelection } from '../../../hooks/useRangeSelection';
 import type { PageAlert } from '../../../hooks/usePageAlert';
 
 // Retry and Generate register PDF stay hidden until the backend has their
@@ -27,7 +27,7 @@ const SHOW_REGISTER_PDF = false;
 interface DocumentsDesktopViewProps {
   filters: DocumentFiltersState;
   list: DocumentListState;
-  selection: DocumentSelection;
+  selection: RangeSelection;
   pageAlert: PageAlert;
   documentExport: DocumentExport;
   bulkDelete: BulkDelete;
@@ -44,7 +44,8 @@ export function DocumentsDesktopView({
   onOpenPreview,
 }: DocumentsDesktopViewProps) {
   const isAdmin = useIsAdmin();
-  const { selectedIds, selectedRows } = selection;
+  const { selectedIds } = selection;
+  const selectedRows = list.rows.filter((d) => selectedIds.has(d.id));
 
   const handleRetryProcessing = (_docId: string) => {
     void _docId;
@@ -124,7 +125,7 @@ export function DocumentsDesktopView({
             onSortChange={filters.handleSortChange}
             onOpenPreview={onOpenPreview}
             onToggleSelect={selection.toggle}
-            onSelectAll={selection.selectAll}
+            onSelectAll={selection.setAll}
             onDownload={documentExport.download}
             onRetry={SHOW_RETRY ? handleRetryProcessing : undefined}
           />
@@ -133,6 +134,7 @@ export function DocumentsDesktopView({
 
       <SelectedDocumentsActions
         selection={selection}
+        selectedRows={selectedRows}
         documentExport={documentExport}
         bulkDelete={bulkDelete}
       />

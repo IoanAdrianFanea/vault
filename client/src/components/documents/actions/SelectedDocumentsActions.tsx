@@ -8,18 +8,21 @@ import { formatCount } from '../../../utils/format';
 import { commonProjectName } from '../../../utils/saveFile';
 import { DocumentBulkBar } from './DocumentBulkBar';
 import { ZipExportModal } from './ZipExportModal';
-import type { DocumentSelection } from '../list/useDocumentSelection';
+import type { Document } from '../../../types';
+import type { RangeSelection } from '../../../hooks/useRangeSelection';
 import type { BulkDelete } from './useBulkDelete';
 import type { DocumentExport } from './useDocumentExport';
 
 interface SelectedDocumentsActionsProps {
-  selection: DocumentSelection;
+  selection: RangeSelection;
+  selectedRows: Document[];
   documentExport: DocumentExport;
   bulkDelete: BulkDelete;
 }
 
 export function SelectedDocumentsActions({
   selection,
+  selectedRows,
   documentExport,
   bulkDelete,
 }: SelectedDocumentsActionsProps) {
@@ -41,7 +44,7 @@ export function SelectedDocumentsActions({
         isOpen={documentExport.zip.isOpen}
         onClose={documentExport.zip.close}
         documentIds={Array.from(selection.selectedIds)}
-        projectName={commonProjectName(selection.selectedRows.map((d) => d.projectName))}
+        projectName={commonProjectName(selectedRows.map((d) => d.projectName))}
         onSaved={documentExport.showSaveResult}
       />
 

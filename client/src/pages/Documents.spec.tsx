@@ -1,7 +1,8 @@
 /*
 Tests for the documents page: actions whose backend doesn't exist yet (Retry
 on a failed document, Generate register PDF) are not shown, the list pages
-through the documents 50 at a time, and its state comes from the URL.
+through the documents 50 at a time, its state comes from the URL, and Shift-click
+ticks a range of rows.
 */
 
 import { render, screen } from '@testing-library/react';
@@ -156,5 +157,33 @@ describe('Documents page', () => {
       mainFilter: 'invoice',
       status: 'PROCESSED',
     });
+  });
+
+  it('ticks every row between two ticked rows on Shift-click', async () => {
+    setAccessToken('token-1');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const path = new URL(String(input)).pathname;
+        if (path === '/documents') {
+          const items = [1, 2, 3, 4].map((n) => listItem(`doc-${n}`, `file-${n}.pdf`));
+          return json({ items, total: 4, page: 1, pageSize: 50 });
+        }
+        if (path === '/documents/status-counts') return json({ PROCESSED: 4 });
+        return json([]);
+      }),
+    );
+    const user = userEvent.setup();
+
+    renderDocumentsPage();
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Select file-1.pdf' }));
+    await user.keyboard('{Shift>}');
+    await user.click(screen.getByRole('checkbox', { name: 'Select file-3.pdf' }));
+    await user.keyboard('{/Shift}');
+
+    expect(screen.getByText('3 selected')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Select file-2.pdf' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Select file-4.pdf' })).not.toBeChecked();
   });
 });

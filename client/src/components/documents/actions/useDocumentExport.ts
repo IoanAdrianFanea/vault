@@ -15,14 +15,14 @@ import {
   type SaveResult,
 } from '../../../utils/saveFile';
 import type { PageAlert } from '../../../hooks/usePageAlert';
-import type { DocumentSelection } from '../list/useDocumentSelection';
+import type { RangeSelection } from '../../../hooks/useRangeSelection';
 import { buildDocumentsCsv, documentsCsvFileName } from './documentCsv';
 
 export type DocumentExport = ReturnType<typeof useDocumentExport>;
 
 export function useDocumentExport(
   rows: Document[],
-  selection: DocumentSelection,
+  selection: RangeSelection,
   pageAlert: PageAlert,
 ) {
   const [isZipOpen, setIsZipOpen] = useState(false);
@@ -59,7 +59,7 @@ export function useDocumentExport(
   return {
     download,
     exportShownCsv: () => exportCsv(rows),
-    exportSelectedCsv: () => exportCsv(selection.selectedRows),
+    exportSelectedCsv: () => exportCsv(rows.filter((d) => selection.selectedIds.has(d.id))),
     showSaveResult,
     zip: {
       isOpen: isZipOpen,

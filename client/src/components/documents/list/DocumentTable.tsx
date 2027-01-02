@@ -24,7 +24,8 @@ export interface DocumentTableProps {
   sortBy: DocumentSortBy;
   onSortChange: (sortBy: DocumentSortBy) => void;
   onOpenPreview: (id: string) => void;
-  onToggleSelect: (id: string) => void;
+  /** `shiftKey` ticks every row between this one and the last one ticked. */
+  onToggleSelect: (id: string, shiftKey: boolean) => void;
   onSelectAll: (checked: boolean) => void;
   onDownload: (id: string) => void;
   /** Retry is shown on failed rows only when this is given. */
@@ -117,7 +118,9 @@ export function DocumentTable({
                   <Checkbox
                     aria-label={`Select ${doc.fileName}`}
                     checked={isSelected}
-                    onChange={() => onToggleSelect(doc.id)}
+                    onChange={(e) =>
+                      onToggleSelect(doc.id, (e.nativeEvent as MouseEvent).shiftKey)
+                    }
                   />
                 </TableCell>
                 <TableCell>

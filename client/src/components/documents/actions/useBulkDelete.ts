@@ -8,12 +8,12 @@ import { useState } from 'react';
 import { documentsService } from '../../../api/documents';
 import { formatCount, formatCountLabel } from '../../../utils/format';
 import type { PageAlert } from '../../../hooks/usePageAlert';
-import type { DocumentSelection } from '../list/useDocumentSelection';
+import type { RangeSelection } from '../../../hooks/useRangeSelection';
 
 export type BulkDelete = ReturnType<typeof useBulkDelete>;
 
 export function useBulkDelete(
-  selection: DocumentSelection,
+  selection: RangeSelection,
   reload: () => void,
   pageAlert: PageAlert,
 ) {
