@@ -16,7 +16,10 @@ import {
 } from '@nestjs/common';
 import { extname } from 'path';
 import { PrismaService } from '../prisma/prisma.service';
-import { ProjectAccessService } from '../projects/project-access.service';
+import {
+  ProjectAccessService,
+  type AccessUser,
+} from '../projects/project-access.service';
 import { WRITABLE_PROJECT_WHERE } from '../projects/project-visibility';
 import { BLOB_STORE, type BlobStore } from '../storage/blob-store.interface';
 import { activeDocumentKey, storageFileName } from '../storage/storage-keys';
@@ -62,83 +65,82 @@ export class DocumentEditService {
       throw new NotFoundException('Document not found');
     }
 
-    const extension = extname(document.originalFilename);
-    if (
-      name !== undefined &&
-      extname(name).toLowerCase() !== extension.toLowerCase()
-    ) {
-      throw new BadRequestException(
-        extension
-          ? `The name must end in ${extension}.`
-          : "The name can't have an extension.",
-      );
-    }
-
-    // Same checks as upload: the target must accept changes, then the user
-    // must be allowed to use it.
-    const targetProjectId =
-      projectId !== undefined && projectId !== document.projectId
-        ? projectId
-        : null;
-    if (targetProjectId) {
-      const target = await this.prisma.project.findFirst({
-        where: { id: targetProjectId, ...WRITABLE_PROJECT_WHERE },
-        select: { id: true },
-      });
-      if (!target) {
-        throw new BadRequestException('Invalid projectId');
+    if (name !== undefined) {
+      const extension = extname(document.originalFilename);
+      if (extname(name).toLowerCase() !== extension.toLowerCase()) {
+        throw new BadRequestException(
+          extension
+            ? `The name must end in ${extension}.`
+            : "The name can't have an extension.",
+        );
       }
-      await this.projectAccess.assertCanUseProject(user, targetProjectId);
     }
 
-    // The file moves into the new project's folder, not just the row: recovery
-    // code (failed uploads, interrupted archive restores) finds files by that
-    // folder layout rather than the stored key. Revisit when storage moves to
-    // OneDrive.
-    const oldKey = document.storageKey;
-    const newKey =
-      targetProjectId && oldKey
-        ? activeDocumentKey(targetProjectId, storageFileName(oldKey))
-        : oldKey;
-    const movesFile = newKey !== oldKey;
-
-    if (movesFile) {
-      await this.blobStore.copyFile(oldKey, newKey);
+    const movesProject =
+      projectId !== undefined && projectId !== document.projectId;
+    if (movesProject) {
+      await this.move(user, documentId, document.storageKey, projectId, name);
+    } else if (name !== undefined) {
+      await this.rename(documentId, document.storageKey, name);
     }
+
+    return this.readService.getDocument(documentId, userId);
+  }
+
+  /** Renames the document. Its file stays where it is. */
+  private async rename(documentId: string, storageKey: string, name: string) {
+    const updated = await this.prisma.document.updateMany({
+      where: this.unchangedSince(documentId, storageKey),
+      data: { originalFilename: name },
+    });
+    if (updated.count === 0) {
+      throw this.changedWhileSaving();
+    }
+  }
+
+  /**
+   * Moves the document to another project, renaming it too if a name is given.
+   * The file moves into the new project's folder, not just the row: recovery
+   * code (failed uploads, interrupted archive restores) finds files by that
+   * folder layout rather than the stored key. Revisit when storage moves to
+   * OneDrive.
+   */
+  private async move(
+    user: AccessUser,
+    documentId: string,
+    oldKey: string,
+    targetProjectId: string,
+    name: string | undefined,
+  ) {
+    await this.projectAccess.assertCanAddDocumentsToProject(
+      user,
+      targetProjectId,
+    );
+
+    const newKey = activeDocumentKey(targetProjectId, storageFileName(oldKey));
+    await this.blobStore.copyFile(oldKey, newKey);
 
     try {
       await this.prisma.$transaction(async (tx) => {
-        // Only if nothing changed since the checks above: the document is
-        // still live, its file hasn't moved, and both projects still accept
-        // changes (an archive may have started in the meantime).
         const updated = await tx.document.updateMany({
-          where: {
-            id: documentId,
-            storageKey: oldKey,
-            deletedAt: null,
-            project: WRITABLE_PROJECT_WHERE,
-          },
+          where: this.unchangedSince(documentId, oldKey),
           data: {
+            projectId: targetProjectId,
+            storageKey: newKey,
             ...(name !== undefined && { originalFilename: name }),
-            ...(targetProjectId && {
-              projectId: targetProjectId,
-              storageKey: newKey,
-            }),
           },
         });
+        // An archive of the target may have started since it was checked.
         const targetStillWritable =
-          !targetProjectId ||
           (await tx.project.count({
             where: { id: targetProjectId, ...WRITABLE_PROJECT_WHERE },
           })) > 0;
         if (updated.count === 0 || !targetStillWritable) {
-          throw new ConflictException(
-            'The document or project changed while saving. Please try again.',
-          );
+          throw this.changedWhileSaving();
         }
       });
     } catch (error) {
-      if (movesFile && !(await this.isFileInUse(documentId, newKey))) {
+      if (!(await this.isFileInUse(documentId, newKey))) {
         await this.blobStore.deleteFile(newKey).catch((cleanupError) => {
           this.logger.warn(
             `Could not remove the copy ${newKey} after a failed move: ${String(cleanupError)}`,
@@ -149,15 +151,33 @@ export class DocumentEditService {
     }
 
     // The move is saved. A failure here only leaves an unused old file.
-    if (movesFile && !(await this.isFileInUse(documentId, oldKey))) {
+    if (!(await this.isFileInUse(documentId, oldKey))) {
       await this.blobStore.deleteFile(oldKey).catch((error) => {
         this.logger.warn(
           `Moved document ${documentId}, but could not delete its old file ${oldKey}: ${String(error)}`,
         );
       });
     }
+  }
 
-    return this.readService.getDocument(documentId, userId);
+  /**
+   * Matches the document only if nothing changed since it was checked: it is
+   * still live, its file hasn't moved, and its project still accepts changes
+   * (an archive may have started in the meantime).
+   */
+  private unchangedSince(documentId: string, storageKey: string) {
+    return {
+      id: documentId,
+      storageKey,
+      deletedAt: null,
+      project: WRITABLE_PROJECT_WHERE,
+    };
+  }
+
+  private changedWhileSaving() {
+    return new ConflictException(
+      'The document or project changed while saving. Please try again.',
+    );
   }
 
   /**
