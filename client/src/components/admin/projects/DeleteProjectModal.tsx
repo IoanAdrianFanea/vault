@@ -5,8 +5,8 @@ the recycle bin. Used from the admin projects page.
 
 
 import { useEffect, useState } from 'react';
-import { deleteProject } from '../../api/projects';
-import { ConfirmDialog, InlineAlert } from '../ui';
+import { deleteProject } from '../../../api/projects';
+import { ConfirmDialog, InlineAlert } from '../../ui';
 
 export interface DeleteProjectModalProps {
   isOpen: boolean;

@@ -8,9 +8,9 @@ admin settings need a tablet or computer instead.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet } from 'react-router-dom';
-import { getPendingUsers } from '../../api/users';
-import { ButtonLink, EmptyState, PageHeader, Tabs, type TabItem } from '../ui';
-import { useIsPhone } from '../../hooks/useMediaQuery';
+import { getPendingUsers } from '../../../api/users';
+import { ButtonLink, EmptyState, PageHeader, Tabs, type TabItem } from '../../ui';
+import { useIsPhone } from '../../../hooks/useMediaQuery';
 import type { AdminOutletContext } from './adminLayoutContext';
 
 // Phones don't get the admin pages, so nothing under /admin renders or loads there.

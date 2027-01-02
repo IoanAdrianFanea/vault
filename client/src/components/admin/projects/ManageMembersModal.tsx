@@ -10,8 +10,8 @@ import {
   getProjectMembers,
   removeProjectMember,
   type ProjectMember,
-} from '../../api/projects';
-import { searchUsers, type UserSummary } from '../../api/users';
+} from '../../../api/projects';
+import { searchUsers, type UserSummary } from '../../../api/users';
 import {
   Avatar,
   Badge,
@@ -23,9 +23,9 @@ import {
   Input,
   Modal,
   Spinner,
-} from '../ui';
-import { roleBadge } from '../../utils/userBadges';
-import { formatCount } from '../../utils/format';
+} from '../../ui';
+import { roleBadge } from '../../../utils/userBadges';
+import { formatCount } from '../../../utils/format';
 
 export interface ManageMembersModalProps {
   isOpen: boolean;

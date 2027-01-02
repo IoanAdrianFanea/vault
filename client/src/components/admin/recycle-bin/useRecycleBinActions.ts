@@ -6,7 +6,7 @@ and whether one is running.
 */
 
 import { useState } from 'react';
-import type { AdminProject } from '../../api/projects';
+import type { AdminProject } from '../../../api/projects';
 import {
   permanentlyDeleteDocument,
   permanentlyDeleteProject,
@@ -14,9 +14,9 @@ import {
   restoreProject,
   type DeletedDocument,
   type DeletedProject,
-} from '../../api/recycleBin';
-import type { RangeSelection } from '../../hooks/useRangeSelection';
-import { formatCountLabel } from '../../utils/format';
+} from '../../../api/recycleBin';
+import type { RangeSelection } from '../../../hooks/useRangeSelection';
+import { formatCountLabel } from '../../../utils/format';
 
 export type PendingAction =
   | { type: 'restore-document-choice'; document: DeletedDocument }

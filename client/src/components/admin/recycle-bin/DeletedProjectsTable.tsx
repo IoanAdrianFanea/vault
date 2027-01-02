@@ -4,7 +4,7 @@ deleted them and when they expire. Each can be opened to see its documents,
 restored or deleted permanently.
 */
 
-import type { DeletedProject } from '../../api/recycleBin';
+import type { DeletedProject } from '../../../api/recycleBin';
 import {
   Badge,
   DataTable,
@@ -15,8 +15,8 @@ import {
   TextAction,
   getTabId,
   getTabPanelId,
-} from '../ui';
-import { formatCount, formatDate } from '../../utils/format';
+} from '../../ui';
+import { formatCount, formatDate } from '../../../utils/format';
 import { getExpiryDisplay } from './recycleBinExpiry';
 
 interface DeletedProjectsTableProps {

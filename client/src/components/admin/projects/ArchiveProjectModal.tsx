@@ -6,8 +6,8 @@ the archive.
 
 
 import { useEffect, useState } from 'react';
-import { archiveProject, type MissingArchiveDocument } from '../../api/archive';
-import { Button, InlineAlert, Modal, Spinner } from '../ui';
+import { archiveProject, type MissingArchiveDocument } from '../../../api/archive';
+import { Button, InlineAlert, Modal, Spinner } from '../../ui';
 
 export interface ArchiveProjectModalProps {
   isOpen: boolean;

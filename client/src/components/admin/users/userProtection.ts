@@ -5,7 +5,7 @@ admin users list.
 */
 
 
-import type { UserSummary } from '../../api/users';
+import type { UserSummary } from '../../../api/users';
 
 export const OWN_ACCOUNT_DELETE_REASON = "You can't delete your own account";
 export const OWN_ROLE_REASON = "You can't change your own role";

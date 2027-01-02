@@ -4,8 +4,8 @@ deleted them and when they expire. Rows can be selected for bulk actions, and
 each can be restored or deleted permanently.
 */
 
-import type { DeletedDocument } from '../../api/recycleBin';
-import type { RangeSelection } from '../../hooks/useRangeSelection';
+import type { DeletedDocument } from '../../../api/recycleBin';
+import type { RangeSelection } from '../../../hooks/useRangeSelection';
 import {
   Badge,
   Checkbox,
@@ -17,8 +17,8 @@ import {
   TextAction,
   getTabId,
   getTabPanelId,
-} from '../ui';
-import { formatDate, formatFileSize } from '../../utils/format';
+} from '../../ui';
+import { formatDate, formatFileSize } from '../../../utils/format';
 import { getExpiryDisplay } from './recycleBinExpiry';
 
 interface DeletedDocumentsTableProps {

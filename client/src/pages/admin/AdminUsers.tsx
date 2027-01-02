@@ -11,16 +11,16 @@ import {
   bulkDeleteUsers,
   type UserSummary,
 } from '../../api/users';
-import { ChangeRoleModal } from '../../components/admin/ChangeRoleModal';
-import { DeleteUserModal } from '../../components/admin/DeleteUserModal';
-import { CreateUserModal } from '../../components/admin/CreateUserModal';
-import { EditUserModal } from '../../components/admin/EditUserModal';
-import { AdminSection } from '../../components/admin/AdminSection';
-import { useAdminLayout } from '../../components/admin/adminLayoutContext';
+import { ChangeRoleModal } from '../../components/admin/users/ChangeRoleModal';
+import { DeleteUserModal } from '../../components/admin/users/DeleteUserModal';
+import { CreateUserModal } from '../../components/admin/users/CreateUserModal';
+import { EditUserModal } from '../../components/admin/users/EditUserModal';
+import { AdminSection } from '../../components/admin/frame/AdminSection';
+import { useAdminLayout } from '../../components/admin/frame/adminLayoutContext';
 import {
   countActiveAdmins,
   getUserProtection,
-} from '../../components/admin/userProtection';
+} from '../../components/admin/users/userProtection';
 import { useCurrentUser } from '../../components/layout/currentUser';
 import { useRangeSelection } from '../../hooks/useRangeSelection';
 import {

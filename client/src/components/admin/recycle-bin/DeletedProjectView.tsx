@@ -4,7 +4,7 @@ buttons to restore it or delete it permanently, and its deleted documents.
 */
 
 import type { ReactNode } from 'react';
-import type { DeletedDocument, DeletedProject } from '../../api/recycleBin';
+import type { DeletedDocument, DeletedProject } from '../../../api/recycleBin';
 import {
   Badge,
   Button,
@@ -14,8 +14,8 @@ import {
   TableHeaderCell,
   TableRow,
   TextAction,
-} from '../ui';
-import { formatCountLabel, formatDate, formatFileSize } from '../../utils/format';
+} from '../../ui';
+import { formatCountLabel, formatDate, formatFileSize } from '../../../utils/format';
 import { getExpiryDisplay } from './recycleBinExpiry';
 
 interface DeletedProjectViewProps {

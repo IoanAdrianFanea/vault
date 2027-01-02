@@ -15,15 +15,15 @@ import {
   type DeletedProject,
 } from '../../api/recycleBin';
 import { getProjects, type AdminProject } from '../../api/projects';
-import { AdminSection } from '../../components/admin/AdminSection';
-import { DeletedDocumentsTable } from '../../components/recycle-bin/DeletedDocumentsTable';
-import { DeletedProjectsTable } from '../../components/recycle-bin/DeletedProjectsTable';
-import { DeletedProjectView } from '../../components/recycle-bin/DeletedProjectView';
-import { RecycleBinDialogs } from '../../components/recycle-bin/RecycleBinDialogs';
+import { AdminSection } from '../../components/admin/frame/AdminSection';
+import { DeletedDocumentsTable } from '../../components/admin/recycle-bin/DeletedDocumentsTable';
+import { DeletedProjectsTable } from '../../components/admin/recycle-bin/DeletedProjectsTable';
+import { DeletedProjectView } from '../../components/admin/recycle-bin/DeletedProjectView';
+import { RecycleBinDialogs } from '../../components/admin/recycle-bin/RecycleBinDialogs';
 import {
   useRecycleBinActions,
   type PageAlert,
-} from '../../components/recycle-bin/useRecycleBinActions';
+} from '../../components/admin/recycle-bin/useRecycleBinActions';
 import { useApiData } from '../../hooks/useApiData';
 import { useRangeSelection } from '../../hooks/useRangeSelection';
 import {

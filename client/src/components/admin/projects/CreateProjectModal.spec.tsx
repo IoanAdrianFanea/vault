@@ -6,7 +6,7 @@ form shows the server's message.
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { setAccessToken } from '../../api/http';
+import { setAccessToken } from '../../../api/http';
 import { CreateProjectModal } from './CreateProjectModal';
 
 const RECYCLE_BIN_MESSAGE =

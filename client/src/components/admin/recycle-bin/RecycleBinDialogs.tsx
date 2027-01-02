@@ -3,7 +3,7 @@ The recycle bin's dialogs: choose a project to restore a document into, and
 confirm restoring a project or deleting items permanently.
 */
 
-import type { AdminProject } from '../../api/projects';
+import type { AdminProject } from '../../../api/projects';
 import {
   Button,
   ConfirmDialog,
@@ -11,8 +11,8 @@ import {
   InlineAlert,
   Modal,
   Select,
-} from '../ui';
-import { formatCountLabel } from '../../utils/format';
+} from '../../ui';
+import { formatCountLabel } from '../../../utils/format';
 import type { PendingAction } from './useRecycleBinActions';
 
 interface RecycleBinDialogsProps {

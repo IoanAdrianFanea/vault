@@ -1,11 +1,11 @@
 /*
-Modal form where an admin creates a user with a name, email, initial password
-and role. The new user is asked to set their own password at first sign-in.
+Modal form where an admin edits a user's name or email, or sets a new password.
+Only the fields that changed are sent.
 */
 
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { createUser, type UserSummary } from '../../api/users';
+import { adminEditUser, type UserSummary } from '../../../api/users';
 import {
   Button,
   FormField,
@@ -13,45 +13,50 @@ import {
   Input,
   Modal,
   PasswordInput,
-  Select,
-} from '../ui';
-import {
-  PASSWORD_MIN_LENGTH,
-  TEMPORARY_PASSWORD_TOO_SHORT_MESSAGE,
-} from '../../utils/passwordRules';
+} from '../../ui';
+import { PASSWORD_MIN_LENGTH } from '../../../utils/passwordRules';
 
-export interface CreateUserModalProps {
+export interface EditUserModalProps {
   isOpen: boolean;
+  user: UserSummary | null;
   onClose: () => void;
-  onCreated: (user: UserSummary) => void;
+  onUpdated: (updated: UserSummary) => void;
 }
 
 interface FormState {
   fullName: string;
   email: string;
   password: string;
-  role: 'USER' | 'ADMIN';
 }
 
-const empty: FormState = { fullName: '', email: '', password: '', role: 'USER' };
-
-export function CreateUserModal({
+export function EditUserModal({
   isOpen,
+  user,
   onClose,
-  onCreated,
-}: CreateUserModalProps) {
-  const [form, setForm] = useState<FormState>(empty);
+  onUpdated,
+}: EditUserModalProps) {
+  const [form, setForm] = useState<FormState>({
+    fullName: '',
+    email: '',
+    password: '',
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const firstInputRef = useRef<HTMLInputElement>(null);
   const formId = useId();
 
   useEffect(() => {
-    if (isOpen) {
-      setForm(empty);
+    if (isOpen && user) {
+      setForm({
+        fullName: user.fullName ?? '',
+        email: user.email,
+        password: '',
+      });
       setError('');
     }
-  }, [isOpen]);
+  }, [isOpen, user]);
+
+  if (!isOpen || !user) return null;
 
   function set(field: keyof FormState, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -62,37 +67,26 @@ export function CreateUserModal({
     e.preventDefault();
     const trimmedName = form.fullName.trim();
     const trimmedEmail = form.email.trim();
-    if (!trimmedName) {
-      setError('Full name is required.');
-      return;
-    }
+
     if (!trimmedEmail) {
       setError('Email is required.');
-      return;
-    }
-    if (!form.password) {
-      setError('Password is required.');
-      return;
-    }
-    if (form.password.length < PASSWORD_MIN_LENGTH) {
-      setError(TEMPORARY_PASSWORD_TOO_SHORT_MESSAGE);
       return;
     }
 
     setIsSubmitting(true);
     setError('');
     try {
-      const user = await createUser({
-        fullName: trimmedName,
-        email: trimmedEmail,
-        password: form.password,
-        role: form.role,
-      });
-      onCreated(user);
+      const payload: { fullName?: string; email?: string; password?: string } = {};
+      if (trimmedName !== (user.fullName ?? '')) payload.fullName = trimmedName;
+      if (trimmedEmail !== user.email) payload.email = trimmedEmail;
+      if (form.password) payload.password = form.password;
+
+      const updated = await adminEditUser(user.id, payload);
+      onUpdated(updated);
       onClose();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Failed to create user.',
+        err instanceof Error ? err.message : 'Failed to update user.',
       );
     } finally {
       setIsSubmitting(false);
@@ -104,8 +98,8 @@ export function CreateUserModal({
       isOpen={isOpen}
       onClose={onClose}
       size="md"
-      title="Create user"
-      description="They can sign in straight away and will be asked to set their own password."
+      title="Edit user"
+      description={user.email}
       closeDisabled={isSubmitting}
       initialFocusRef={firstInputRef}
       footer={
@@ -123,7 +117,7 @@ export function CreateUserModal({
             form={formId}
             loading={isSubmitting}
           >
-            Create user
+            Save changes
           </Button>
         </>
       }
@@ -131,57 +125,44 @@ export function CreateUserModal({
       <form id={formId} onSubmit={handleSubmit} className="space-y-3">
         {error && <InlineAlert tone="error">{error}</InlineAlert>}
 
-        <FormField label="Full name" htmlFor="create-user-fullname">
+        <FormField label="Full name" htmlFor="edit-user-fullname">
           <Input
             ref={firstInputRef}
-            id="create-user-fullname"
+            id="edit-user-fullname"
             type="text"
             value={form.fullName}
             onChange={(e) => set('fullName', e.target.value)}
             disabled={isSubmitting}
-            placeholder="e.g. Jane Doe"
-            maxLength={100}
+            placeholder="Full name"
           />
         </FormField>
 
-        <FormField label="Email" htmlFor="create-user-email">
+        <FormField label="Email" htmlFor="edit-user-email">
           <Input
-            id="create-user-email"
+            id="edit-user-email"
             type="email"
             value={form.email}
+            required
             onChange={(e) => set('email', e.target.value)}
             disabled={isSubmitting}
-            placeholder="e.g. jane@example.com"
+            placeholder="user@company.com"
           />
         </FormField>
 
         <FormField
-          label="Temporary password"
-          htmlFor="create-user-password"
-          hint={`Minimum ${PASSWORD_MIN_LENGTH} characters.`}
+          label="New temporary password"
+          htmlFor="edit-user-password"
+          hint={`Minimum ${PASSWORD_MIN_LENGTH} characters. Setting one signs them out on every device, and they'll be asked to set their own password at next sign-in.`}
         >
           <PasswordInput
-            id="create-user-password"
+            id="edit-user-password"
             autoComplete="new-password"
-            placeholder="Set a temporary password"
+            placeholder="Leave blank to keep the current password"
             value={form.password}
             onChange={(e) => set('password', e.target.value)}
             disabled={isSubmitting}
+            minLength={form.password ? PASSWORD_MIN_LENGTH : undefined}
           />
-        </FormField>
-
-        <FormField label="Role" htmlFor="create-user-role">
-          <Select
-            id="create-user-role"
-            value={form.role}
-            onChange={(e) =>
-              set('role', e.target.value as 'USER' | 'ADMIN')
-            }
-            disabled={isSubmitting}
-          >
-            <option value="USER">User</option>
-            <option value="ADMIN">Admin</option>
-          </Select>
         </FormField>
       </form>
     </Modal>

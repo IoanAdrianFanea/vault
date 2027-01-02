@@ -6,12 +6,12 @@ members, archive and delete them.
 
 import { useState } from 'react';
 import { getProjects, type AdminProject } from '../../api/projects';
-import { RenameProjectModal } from '../../components/admin/RenameProjectModal';
-import { DeleteProjectModal } from '../../components/admin/DeleteProjectModal';
-import { ArchiveProjectModal } from '../../components/admin/ArchiveProjectModal';
-import { ManageMembersModal } from '../../components/admin/ManageMembersModal';
-import { CreateProjectModal } from '../../components/admin/CreateProjectModal';
-import { AdminSection } from '../../components/admin/AdminSection';
+import { RenameProjectModal } from '../../components/admin/projects/RenameProjectModal';
+import { DeleteProjectModal } from '../../components/admin/projects/DeleteProjectModal';
+import { ArchiveProjectModal } from '../../components/admin/projects/ArchiveProjectModal';
+import { ManageMembersModal } from '../../components/admin/projects/ManageMembersModal';
+import { CreateProjectModal } from '../../components/admin/projects/CreateProjectModal';
+import { AdminSection } from '../../components/admin/frame/AdminSection';
 import {
   Button,
   DataTable,

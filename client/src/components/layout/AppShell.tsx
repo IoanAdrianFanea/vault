@@ -17,7 +17,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ProfileSettingsModal } from './ProfileSettingsModal';
+import { ProfileSettingsModal } from '../profile/ProfileSettingsModal';
 import { CurrentUserContext, type CurrentUserState } from './currentUser';
 import { DocumentStatusRefreshContext } from './documentStatusRefresh';
 import { ShellMenuDrawer } from './ShellMenuDrawer';

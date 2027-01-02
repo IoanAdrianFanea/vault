@@ -12,7 +12,7 @@ import {
   unarchiveProject,
   type ArchivedProject,
 } from '../../api/archive';
-import { AdminSection } from '../../components/admin/AdminSection';
+import { AdminSection } from '../../components/admin/frame/AdminSection';
 import {
   Badge,
   Button,

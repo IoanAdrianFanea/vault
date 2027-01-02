@@ -6,7 +6,7 @@ name, the form shows the server's message.
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { setAccessToken } from '../../api/http';
+import { setAccessToken } from '../../../api/http';
 import { RenameProjectModal } from './RenameProjectModal';
 
 const DUPLICATE_MESSAGE = 'A project with this name already exists.';

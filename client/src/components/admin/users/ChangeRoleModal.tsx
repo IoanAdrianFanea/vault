@@ -5,8 +5,8 @@ the admin users page.
 
 
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { setUserRole, type UserSummary } from '../../api/users';
-import { Button, InlineAlert, Modal } from '../ui';
+import { setUserRole, type UserSummary } from '../../../api/users';
+import { Button, InlineAlert, Modal } from '../../ui';
 
 export interface ChangeRoleModalProps {
   isOpen: boolean;

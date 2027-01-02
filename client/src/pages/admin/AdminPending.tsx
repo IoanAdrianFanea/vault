@@ -14,8 +14,8 @@ import {
   bulkDeleteUsers,
   type UserWithStatus,
 } from '../../api/users';
-import { AdminSection } from '../../components/admin/AdminSection';
-import { useAdminLayout } from '../../components/admin/adminLayoutContext';
+import { AdminSection } from '../../components/admin/frame/AdminSection';
+import { useAdminLayout } from '../../components/admin/frame/adminLayoutContext';
 import { useRangeSelection } from '../../hooks/useRangeSelection';
 import {
   Avatar,

@@ -23,7 +23,7 @@ import AdminPending from './pages/admin/AdminPending';
 import AdminArchive from './pages/admin/AdminArchive';
 import AdminRecycleBin from './pages/admin/AdminRecycleBin';
 
-import { AdminLayout } from './components/admin/AdminLayout';
+import { AdminLayout } from './components/admin/frame/AdminLayout';
 
 interface AdminGuardProps {
   children: ReactNode;
