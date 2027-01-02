@@ -46,8 +46,9 @@ export function ProjectsTable({ list, onOpenDialog }: ProjectsTableProps) {
 function ProjectsContent({ list, onOpenDialog }: ProjectsTableProps) {
   const { projects, visibleProjects, isLoading, error } = list;
 
-  if (isLoading && projects.length === 0) return null;
-  if (!error && projects.length === 0) {
+  // Nothing loaded yet, or the first load failed and the error shows above.
+  if (projects.length === 0 && (isLoading || error)) return null;
+  if (projects.length === 0) {
     return (
       <EmptyState
         className="rounded border border-line"

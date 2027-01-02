@@ -44,8 +44,9 @@ export function ArchivedProjectsTable({ archive, actions }: ArchivedProjectsTabl
 function ArchiveContent({ archive, actions }: ArchivedProjectsTableProps) {
   const { projects, visibleProjects, isLoading, error } = archive;
 
-  if (isLoading && projects.length === 0) return null;
-  if (!error && projects.length === 0) {
+  // Nothing loaded yet, or the first load failed and the error shows above.
+  if (projects.length === 0 && (isLoading || error)) return null;
+  if (projects.length === 0) {
     return (
       <EmptyState
         icon="inventory_2"
