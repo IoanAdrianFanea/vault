@@ -19,11 +19,14 @@ interface RecycleBinListProps {
 
 export function RecycleBinList({ contents, selection, actions }: RecycleBinListProps) {
   const { tab, isLoading, error } = contents;
+  // The first load failed, so there is nothing to show under the error.
+  const loadFailed =
+    Boolean(error) && contents.documents.length === 0 && contents.deletedProjects.length === 0;
   return (
     <>
       {error && <InlineAlert tone="error">{error}</InlineAlert>}
 
-      {contents.isBinEmpty ? (
+      {loadFailed ? null : contents.isBinEmpty ? (
         <EmptyState
           className="rounded border border-line"
           icon="delete"
