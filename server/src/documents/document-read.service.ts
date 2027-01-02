@@ -2,8 +2,7 @@
 Reading documents: listing with filters and sorting, status counts, and
 single documents with their text. Non-admins only see documents from
 projects they belong to, and soft-deleted documents never appear. Uploads are
-in DocumentUploadService, search in DocumentSearchService and deletion in
-DocumentDeleteService.
+in DocumentUploadService and deletion in DocumentDeleteService.
 */
 
 import { Injectable, NotFoundException } from '@nestjs/common';
@@ -15,6 +14,7 @@ import {
   type ListDocumentsQueryDto,
 } from './dto/list-documents-query.dto';
 import { LIVE_PROJECT_WHERE } from '../projects/project-visibility';
+import { buildSearchSnippet } from './search-snippet';
 
 export const DOCUMENTS_PAGE_SIZE = 50;
 
@@ -147,6 +147,8 @@ export class DocumentReadService {
 
     const orderBy = this.getDocumentsOrderBy(query.sortBy);
     const page = query.page ?? 1;
+    // With a keyword, each row also gets a snippet of where the keyword matched.
+    const keyword = query.mainFilter?.trim() || null;
 
     const [total, documents] = await this.prisma.$transaction([
       this.prisma.document.count({ where }),
@@ -175,6 +177,7 @@ export class DocumentReadService {
               name: true,
             },
           },
+          text: keyword ? { select: { extractedText: true } } : false,
         },
       }),
     ]);
@@ -190,6 +193,13 @@ export class DocumentReadService {
       status: doc.status,
       errorMessage: doc.errorMessage,
       uploadedByEmail: doc.uploadedBy?.email ?? doc.uploadedByEmail ?? null,
+      ...(keyword && {
+        snippet: buildSearchSnippet(
+          doc.originalFilename,
+          doc.text?.extractedText,
+          keyword,
+        ),
+      }),
     }));
     return { items, total, page, pageSize: DOCUMENTS_PAGE_SIZE };
   }

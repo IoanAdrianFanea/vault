@@ -136,18 +136,8 @@ export class DocumentUploadService implements OnApplicationBootstrap {
         throw new BadRequestException('projectId is required');
       }
 
-      const project = await this.prisma.project.findFirst({
-        where: { id: projectId, ...WRITABLE_PROJECT_WHERE },
-        select: { id: true },
-      });
-
-      if (!project) {
-        throw new BadRequestException('Invalid projectId');
-      }
-
-      // Upload policy: admins can upload anywhere, users only to assigned projects.
       const user = await this.projectAccess.findUser(userId);
-      await this.projectAccess.assertCanUseProject(user, projectId);
+      await this.projectAccess.assertCanAddDocumentsToProject(user, projectId);
 
       const documentCreateData = {
         uploadedById: userId,

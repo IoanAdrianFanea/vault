@@ -1,7 +1,7 @@
 /*
 Table building blocks with consistent styling: the scrolling container, sortable
-header cells, rows, cells and loading skeleton rows. Used by the documents and
-admin tables.
+header cells, rows, cells, loading skeleton rows, and the checkbox cells that
+tick rows. Used by the documents and admin tables.
 */
 
 
@@ -11,6 +11,8 @@ import type {
   TdHTMLAttributes,
   ThHTMLAttributes,
 } from 'react';
+import type { RangeSelection } from '../../hooks/useRangeSelection';
+import { Checkbox } from './Checkbox';
 
 export type SortDirection = 'ascending' | 'descending';
 
@@ -195,5 +197,50 @@ export function TableSkeletonRows({ columns, rows = 8 }: TableSkeletonRowsProps)
         </tr>
       ))}
     </>
+  );
+}
+
+export interface TableSelectAllCellProps {
+  /** For example "Select all users". */
+  label: string;
+  selection: RangeSelection;
+  disabled?: boolean;
+}
+
+/** The header cell whose checkbox ticks or clears every row shown. */
+export function TableSelectAllCell({ label, selection, disabled }: TableSelectAllCellProps) {
+  return (
+    <TableHeaderCell align="center" className="w-8 touch:w-13">
+      <Checkbox
+        aria-label={label}
+        checked={selection.allSelected}
+        indeterminate={selection.someSelected && !selection.allSelected}
+        disabled={disabled}
+        onChange={(e) => selection.setAll(e.target.checked)}
+      />
+    </TableHeaderCell>
+  );
+}
+
+export interface TableSelectCellProps {
+  id: string;
+  /** For example "Select report.pdf". */
+  label: string;
+  selection: RangeSelection;
+}
+
+/**
+ * The cell whose checkbox ticks one row. Shift-click ticks every row from the
+ * last one ticked. Clicks here don't reach the row's own click handler.
+ */
+export function TableSelectCell({ id, label, selection }: TableSelectCellProps) {
+  return (
+    <TableCell align="center" onClick={(e) => e.stopPropagation()}>
+      <Checkbox
+        aria-label={label}
+        checked={selection.selectedIds.has(id)}
+        onChange={(e) => selection.toggle(id, (e.nativeEvent as MouseEvent).shiftKey)}
+      />
+    </TableCell>
   );
 }

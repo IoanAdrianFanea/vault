@@ -1,6 +1,6 @@
 /*
 Shared front-end types for documents, used by the document list and
-drawers. The document shape here is the view model the UI
+preview window. The document shape here is the view model the UI
 renders, which differs from the raw API type.
 */
 
@@ -25,5 +25,7 @@ export interface Document {
   projectName?: string;
   sizeBytes?: number;
   uploadedAt?: string;
+  /** Where the keyword filter matched, with the match in <mark> tags. */
+  snippet?: string;
 }
 

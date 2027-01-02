@@ -355,26 +355,6 @@ paths:
       summary: Upload a PDF, JPEG or PNG to a project. Text is extracted after upload.
       tags:
         - Documents
-  /documents/search:
-    get:
-      operationId: DocumentsController_searchDocuments
-      parameters:
-        - name: q
-          required: true
-          in: query
-          schema:
-            minLength: 2
-            type: string
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SearchResultsDto'
-      summary: Search the extracted text of the documents the user can see (at most 20 results).
-      tags:
-        - Documents
   /documents/{id}/text:
     get:
       operationId: DocumentsController_getDocumentText
@@ -1268,32 +1248,6 @@ components:
       required:
         - status
         - id
-    SearchResultDto:
-      type: object
-      properties:
-        documentId:
-          type: string
-        filename:
-          type: string
-        snippet:
-          type: string
-          description: Text around the first match, with the match wrapped in <mark> tags.
-        projectName:
-          type: string
-      required:
-        - documentId
-        - filename
-        - snippet
-        - projectName
-    SearchResultsDto:
-      type: object
-      properties:
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/SearchResultDto'
-      required:
-        - results
     DocumentTextDto:
       type: object
       properties:
@@ -1402,6 +1356,11 @@ components:
         uploadedByEmail:
           type: string
           nullable: true
+        snippet:
+          type: string
+          description: |-
+            Only when the list is filtered by a keyword: the text around the first
+            match, or the file name, with the match wrapped in <mark> tags.
       required:
         - status
         - id

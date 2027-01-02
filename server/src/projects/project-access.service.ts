@@ -5,12 +5,14 @@ what a user can see, download or upload.
 */
 
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { UserRole, type User } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { WRITABLE_PROJECT_WHERE } from './project-visibility';
 
 export type AccessUser = Pick<User, 'id' | 'role' | 'email' | 'fullName'>;
 
@@ -65,5 +67,24 @@ export class ProjectAccessService {
     if (!membership) {
       throw new ForbiddenException('You are not assigned to this project');
     }
+  }
+
+  /**
+   * For uploading or moving a document into a project: the project must accept
+   * changes (400 if not, for example archived), and the user must be allowed
+   * to use it (403).
+   */
+  async assertCanAddDocumentsToProject(
+    user: AccessUser,
+    projectId: string,
+  ): Promise<void> {
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, ...WRITABLE_PROJECT_WHERE },
+      select: { id: true },
+    });
+    if (!project) {
+      throw new BadRequestException('Invalid projectId');
+    }
+    await this.assertCanUseProject(user, projectId);
   }
 }

@@ -1,6 +1,7 @@
 /*
-Authenticated HTTP endpoints for documents: upload, list, status counts,
-search, extracted text, download, rename or move, and single or bulk delete.
+Authenticated HTTP endpoints for documents: upload, list (with an optional
+keyword search), status counts, extracted text, download, rename or move, and
+single or bulk delete.
 */
 
 import {
@@ -29,11 +30,9 @@ import { SuccessDto } from '../common/dto/success.dto';
 import type { Response } from 'express';
 import { DocumentReadService } from './document-read.service';
 import { DocumentUploadService } from './document-upload.service';
-import { DocumentSearchService } from './document-search.service';
 import { DocumentDeleteService } from './document-delete.service';
 import { DocumentEditService } from './document-edit.service';
 import { DocumentUploadInterceptor } from './upload-file.interceptor';
-import { SearchQueryDto } from './dto/search-query.dto';
 import {
   UploadDocumentDto,
   UploadDocumentFormDto,
@@ -44,7 +43,6 @@ import {
   DocumentListPageDto,
   DocumentStatusCountsDto,
   DocumentTextDto,
-  SearchResultsDto,
   UploadedDocumentDto,
 } from './dto/document-response.dto';
 import { BulkDeleteDocumentsDto } from './dto/bulk-delete-documents.dto';
@@ -57,7 +55,6 @@ export class DocumentsController {
   constructor(
     private readonly readService: DocumentReadService,
     private readonly uploadService: DocumentUploadService,
-    private readonly searchService: DocumentSearchService,
     private readonly deleteService: DocumentDeleteService,
     private readonly editService: DocumentEditService,
     private readonly exportsService: ExportsService,
@@ -74,15 +71,6 @@ export class DocumentsController {
     @CurrentUser('id') userId: string,
   ): Promise<UploadedDocumentDto> {
     return this.uploadService.uploadDocument(userId, file, dto.projectId);
-  }
-
-  /** Search the extracted text of the documents the user can see (at most 20 results). */
-  @Get('search')
-  async searchDocuments(
-    @Query() searchQuery: SearchQueryDto,
-    @CurrentUser('id') userId: string,
-  ): Promise<SearchResultsDto> {
-    return this.searchService.searchDocuments(userId, searchQuery.q);
   }
 
   /** Get a document's extracted text. */
