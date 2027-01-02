@@ -3,27 +3,28 @@ One deleted project, opened from the recycle bin's Projects tab: its details,
 buttons to restore it or delete it permanently, and its deleted documents.
 */
 
-import type { ReactNode } from 'react';
 import type { DeletedDocument, DeletedProject } from '../../../api/recycleBin';
 import {
   Badge,
   Button,
   DataTable,
   EmptyState,
+  InlineAlert,
   TableCell,
   TableHeaderCell,
   TableRow,
   TextAction,
 } from '../../ui';
 import { formatCountLabel, formatDate, formatFileSize } from '../../../utils/format';
+import type { PageAlert } from '../../../hooks/usePageAlert';
 import { getExpiryDisplay } from './recycleBinExpiry';
 
 interface DeletedProjectViewProps {
   project: DeletedProject;
   documents: DeletedDocument[];
   isLoading: boolean;
-  /** The page's alert, shown above the documents. */
-  alert: ReactNode;
+  /** The page's message, shown above the documents. */
+  pageAlert: PageAlert;
   onBack: () => void;
   onRestore: () => void;
   onDelete: () => void;
@@ -33,7 +34,7 @@ export function DeletedProjectView({
   project,
   documents,
   isLoading,
-  alert,
+  pageAlert,
   onBack,
   onRestore,
   onDelete,
@@ -101,7 +102,11 @@ export function DeletedProjectView({
         </div>
       </div>
 
-      {alert}
+      {pageAlert.message && (
+        <InlineAlert tone={pageAlert.message.tone} onDismiss={pageAlert.dismiss}>
+          {pageAlert.message.message}
+        </InlineAlert>
+      )}
 
       {isLoading && documents.length === 0 ? null : documents.length === 0 ? (
         <EmptyState

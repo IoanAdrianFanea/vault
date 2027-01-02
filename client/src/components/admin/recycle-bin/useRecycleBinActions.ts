@@ -15,6 +15,7 @@ import {
   type DeletedDocument,
   type DeletedProject,
 } from '../../../api/recycleBin';
+import type { PageAlert } from '../../../hooks/usePageAlert';
 import type { RangeSelection } from '../../../hooks/useRangeSelection';
 import { formatCountLabel } from '../../../utils/format';
 
@@ -26,16 +27,13 @@ export type PendingAction =
   | { type: 'bulk-purge'; ids: string[] }
   | null;
 
-export interface PageAlert {
-  tone: 'success' | 'warning' | 'error';
-  message: string;
-}
+export type RecycleBinActions = ReturnType<typeof useRecycleBinActions>;
 
 interface RecycleBinActionsOptions {
   documents: DeletedDocument[];
   activeProjects: AdminProject[];
   selection: RangeSelection;
-  setPageAlert: (alert: PageAlert | null) => void;
+  pageAlert: PageAlert;
   /** Reloads the lists; closes the opened project if it was just removed. */
   reloadAfterAction: (removedProjectId?: string) => void;
 }
@@ -44,7 +42,7 @@ export function useRecycleBinActions({
   documents,
   activeProjects,
   selection,
-  setPageAlert,
+  pageAlert,
   reloadAfterAction,
 }: RecycleBinActionsOptions) {
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
@@ -61,10 +59,10 @@ export function useRecycleBinActions({
     }
 
     setIsActing(true);
-    setPageAlert(null);
+    pageAlert.show(null);
     try {
       await restoreDocument(doc.id);
-      setPageAlert({
+      pageAlert.show({
         tone: 'success',
         message: `"${doc.originalFilename}" was restored to ${doc.projectName}.`,
       });
@@ -73,7 +71,7 @@ export function useRecycleBinActions({
       );
       reloadAfterAction();
     } catch (err) {
-      setPageAlert({
+      pageAlert.show({
         tone: 'error',
         message: err instanceof Error ? err.message : 'Action failed',
       });
@@ -85,14 +83,14 @@ export function useRecycleBinActions({
   const handleConfirm = async () => {
     if (!pendingAction) return;
     setIsActing(true);
-    setPageAlert(null);
+    pageAlert.show(null);
 
     try {
       if (pendingAction.type === 'restore-document-choice') {
         const doc = pendingAction.document;
         await restoreDocument(doc.id, selectedProjectId);
         const chosenProject = activeProjects.find((p) => p.id === selectedProjectId);
-        setPageAlert({
+        pageAlert.show({
           tone: 'success',
           message: `"${doc.originalFilename}" was restored to ${chosenProject?.name ?? 'project'}.`,
         });
@@ -112,7 +110,7 @@ export function useRecycleBinActions({
       } else if (pendingAction.type === 'restore-project') {
         const proj = pendingAction.project;
         await restoreProject(proj.id);
-        setPageAlert({
+        pageAlert.show({
           tone: 'success',
           message: `"${proj.name}" was restored.`,
         });
@@ -136,7 +134,7 @@ export function useRecycleBinActions({
         }
         selection.retain(failedIds);
         if (failedCount > 0) {
-          setPageAlert({
+          pageAlert.show({
             tone: 'warning',
             message: `${formatCountLabel(failedCount, 'document', 'documents')} couldn't be deleted.`,
           });
@@ -145,7 +143,7 @@ export function useRecycleBinActions({
         reloadAfterAction();
       }
     } catch (err) {
-      setPageAlert({
+      pageAlert.show({
         tone: 'error',
         message: err instanceof Error ? err.message : 'Action failed',
       });
@@ -166,7 +164,7 @@ export function useRecycleBinActions({
 
     if (restorableNow.length === 0) {
       const names = skipped.map((d) => `"${d.originalFilename}"`).join(', ');
-      setPageAlert({
+      pageAlert.show({
         tone: 'warning',
         message: `None of the selected documents can be restored in bulk: ${names}. Restore them one at a time to choose a project, or restore their whole project.`,
       });
@@ -174,7 +172,7 @@ export function useRecycleBinActions({
     }
 
     setIsBulkRunning(true);
-    setPageAlert(null);
+    pageAlert.show(null);
     let restoredCount = 0;
     let failedCount = 0;
     const failedIds: string[] = [];
@@ -194,7 +192,7 @@ export function useRecycleBinActions({
     reloadAfterAction();
 
     if (skipped.length === 0 && failedCount === 0) {
-      setPageAlert({
+      pageAlert.show({
         tone: 'success',
         message: `Restored ${formatCountLabel(restoredCount, 'document', 'documents')}.`,
       });
@@ -210,7 +208,7 @@ export function useRecycleBinActions({
       if (failedCount > 0) {
         parts.push(`${formatCountLabel(failedCount, 'document', 'documents')} couldn't be restored.`);
       }
-      setPageAlert({
+      pageAlert.show({
         tone: 'warning',
         message: parts.join(' '),
       });
