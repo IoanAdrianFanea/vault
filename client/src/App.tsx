@@ -12,7 +12,6 @@ import ChangePassword from './pages/ChangePassword';
 import VerifyEmail from './pages/VerifyEmail';
 import Documents from './pages/Documents';
 import Upload from './pages/Upload';
-import Search from './pages/Search';
 import { AppShell } from './components/layout/AppShell';
 import { RequireAuth } from './components/layout/RequireAuth';
 import { ToastProvider } from './components/ui';
@@ -83,26 +82,6 @@ function App() {
             }
           />
           <Route path="/verify-email" element={<VerifyEmail />} />
-          <Route
-            path="/search"
-            element={
-              <RequireAuth>
-                <AppShell>
-                  <Search />
-                </AppShell>
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/search/:id"
-            element={
-              <RequireAuth>
-                <AppShell>
-                  <Search />
-                </AppShell>
-              </RequireAuth>
-            }
-          />
           <Route
             path="/upload"
             element={

@@ -28,5 +28,6 @@ export function toUiDocument(apiDoc: DocumentListItem | DocumentDetail): Documen
     projectName: apiDoc.projectName,
     sizeBytes: apiDoc.sizeBytes,
     uploadedAt: apiDoc.uploadedAt,
+    snippet: listRow?.snippet,
   };
 }

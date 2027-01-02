@@ -81,7 +81,6 @@ export function AppShell({ children }: AppShellProps) {
 
   const isDocumentsPage = location.pathname.startsWith('/documents');
   const isAdminPage = location.pathname.startsWith('/admin');
-  const isSearchPage = location.pathname.startsWith('/search');
 
   const [userState, setUserState] = useState<CurrentUserState>({ status: 'loading' });
   const [statusCounts, setStatusCounts] = useState<DocumentStatusCounts | null>(null);
@@ -95,7 +94,8 @@ export function AppShell({ children }: AppShellProps) {
     [statusRefreshVersion, refreshStatusCounts],
   );
 
-  const urlQuery = isSearchPage ? (searchParams.get('q') ?? '') : null;
+  // The search box shows the documents list's keyword filter, and sets it.
+  const urlQuery = isDocumentsPage ? (searchParams.get('keyword') ?? '') : null;
   const [syncedUrlQuery, setSyncedUrlQuery] = useState<string | null>(urlQuery);
   const [searchQuery, setSearchQuery] = useState(urlQuery ?? '');
 
@@ -109,7 +109,7 @@ export function AppShell({ children }: AppShellProps) {
   );
   const [isProfileSettingsOpen, setIsProfileSettingsOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isPhoneSearchOpen, setIsPhoneSearchOpen] = useState(isSearchPage);
+  const [isPhoneSearchOpen, setIsPhoneSearchOpen] = useState(Boolean(urlQuery));
   const isMountedRef = useRef(false);
 
   // The tablet menu closes on every navigation (including to the same URL) and
@@ -194,9 +194,17 @@ export function AppShell({ children }: AppShellProps) {
 
   const handleSearch = (e: FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim().length >= 2) {
-      navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+    const keyword = searchQuery.trim();
+    // On the documents list the other filters stay; elsewhere the list opens
+    // with just the keyword.
+    const nextParams = new URLSearchParams(isDocumentsPage ? searchParams : undefined);
+    if (keyword) {
+      nextParams.set('keyword', keyword);
+    } else {
+      nextParams.delete('keyword');
     }
+    nextParams.delete('page');
+    navigate({ pathname: '/documents', search: nextParams.toString() });
   };
 
   const handleStatusToggle = (status: DocumentStatus) => {
@@ -283,7 +291,7 @@ export function AppShell({ children }: AppShellProps) {
             leadingIcon="search"
             placeholder="Search files or document text…"
             aria-label="Search files or document text"
-            autoFocus={!isSearchPage}
+            autoFocus={!urlQuery}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />

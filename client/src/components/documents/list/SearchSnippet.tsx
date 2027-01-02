@@ -1,10 +1,10 @@
 /*
-Renders a search result snippet with the matched terms highlighted. Used by the
-search page.
+Renders the snippet under a document that matches the keyword filter, with the
+match highlighted.
 */
 
 
-import { parseSnippet } from './searchSnippet';
+import { parseSnippet } from './parseSnippet';
 
 export interface SearchSnippetProps {
   snippet: string;
@@ -15,7 +15,7 @@ export function SearchSnippet({ snippet, className }: SearchSnippetProps) {
   const segments = parseSnippet(snippet);
 
   return (
-    <p className={className}>
+    <span className={`block ${className ?? ''}`}>
       {segments.map((segment, index) =>
         segment.highlighted ? (
           <mark key={index}>{segment.text}</mark>
@@ -23,6 +23,6 @@ export function SearchSnippet({ snippet, className }: SearchSnippetProps) {
           <span key={index}>{segment.text}</span>
         ),
       )}
-    </p>
+    </span>
   );
 }

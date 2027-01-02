@@ -1,12 +1,14 @@
 /*
-Phone list of documents as cards: name, status, size, uploader and date, with a
-download button. Tapping a card opens the document view. Phones have no
+Phone list of documents as cards: name, where the keyword matched (when the
+list is filtered by one), status, size, uploader and date, with a download
+button. Tapping a card opens the document view. Phones have no
 selection, bulk actions or retry, so the cards have none either.
 */
 
 
 import type { Document } from '../../../types';
 import { IconButton, StatusBadge } from '../../ui';
+import { SearchSnippet } from './SearchSnippet';
 
 export interface DocumentCardListProps {
   documents: Document[];
@@ -57,6 +59,12 @@ export function DocumentCardList({
             <span className="line-clamp-2 text-[14px] font-medium leading-5 text-ink [overflow-wrap:anywhere]">
               {doc.fileName}
             </span>
+            {doc.snippet && (
+              <SearchSnippet
+                snippet={doc.snippet}
+                className="line-clamp-2 text-small text-ink-muted"
+              />
+            )}
             <span className="flex flex-wrap items-center gap-2">
               <StatusBadge status={doc.status} errorMessage={doc.errorMessage} />
               <span className="text-small text-ink-muted tabular-nums">{doc.fileSize}</span>

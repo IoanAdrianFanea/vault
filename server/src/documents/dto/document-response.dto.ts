@@ -19,6 +19,11 @@ export class DocumentListItemDto {
   status: DocumentStatus;
   errorMessage: string | null;
   uploadedByEmail: string | null;
+  /**
+   * Only when the list is filtered by a keyword: the text around the first
+   * match, or the file name, with the match wrapped in <mark> tags.
+   */
+  snippet?: string;
 }
 
 /** One page of the document list. */

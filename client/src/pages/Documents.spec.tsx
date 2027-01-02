@@ -1,11 +1,11 @@
 /*
 Tests for the documents page: actions whose backend doesn't exist yet (Retry
 on a failed document, Generate register PDF) are not shown, the list pages
-through the documents 50 at a time, its state comes from the URL, and Shift-click
-ticks a range of rows.
+through the documents 50 at a time, its state comes from the URL, Shift-click
+ticks a range of rows, and a keyword shows where it matched.
 */
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -157,6 +157,29 @@ describe('Documents page', () => {
       mainFilter: 'invoice',
       status: 'PROCESSED',
     });
+  });
+
+  it('shows where the keyword matched, with the match highlighted', async () => {
+    setAccessToken('token-1');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const path = new URL(String(input)).pathname;
+        if (path === '/documents') {
+          const item = { ...listItem('doc-1', 'weekly.pdf'), snippet: 'The <mark>concrete</mark> pour' };
+          return json({ items: [item], total: 1, page: 1, pageSize: 50 });
+        }
+        if (path === '/documents/status-counts') return json({ PROCESSED: 1 });
+        return json([]);
+      }),
+    );
+
+    renderDocumentsPage('/documents?keyword=concrete');
+
+    const table = await screen.findByRole('table', { name: 'Documents' });
+    const match = await within(table).findByText('concrete');
+    expect(match.tagName).toBe('MARK');
+    expect(match.parentElement).toHaveTextContent('The concrete pour');
   });
 
   it('ticks every row between two ticked rows on Shift-click', async () => {

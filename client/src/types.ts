@@ -25,5 +25,7 @@ export interface Document {
   projectName?: string;
   sizeBytes?: number;
   uploadedAt?: string;
+  /** Where the keyword filter matched, with the match in <mark> tags. */
+  snippet?: string;
 }
 

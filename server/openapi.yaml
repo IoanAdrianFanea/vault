@@ -1402,6 +1402,11 @@ components:
         uploadedByEmail:
           type: string
           nullable: true
+        snippet:
+          type: string
+          description: |-
+            Only when the list is filtered by a keyword: the text around the first
+            match, or the file name, with the match wrapped in <mark> tags.
       required:
         - status
         - id

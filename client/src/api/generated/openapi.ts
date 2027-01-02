@@ -823,6 +823,11 @@ export interface components {
             uploadedAt: string;
             errorMessage: string | null;
             uploadedByEmail: string | null;
+            /**
+             * @description Only when the list is filtered by a keyword: the text around the first
+             *     match, or the file name, with the match wrapped in <mark> tags.
+             */
+            snippet?: string;
         };
         DocumentListPageDto: {
             items: components["schemas"]["DocumentListItemDto"][];

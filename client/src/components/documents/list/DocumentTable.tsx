@@ -1,6 +1,7 @@
 /*
 Sortable, selectable table of documents with per-row download and retry actions.
-Sort changes and selection are reported back to the documents page.
+When the list is filtered by a keyword, each name shows where the keyword
+matched. Sort changes and selection are reported back to the documents page.
 */
 
 
@@ -16,6 +17,7 @@ import {
   TextAction,
 } from '../../ui';
 import type { DocumentSortBy } from '../filters/documentFilters';
+import { SearchSnippet } from './SearchSnippet';
 
 export interface DocumentTableProps {
   documents: Document[];
@@ -142,6 +144,12 @@ export function DocumentTable({
                       <span className="hidden md:max-lg:inline"> · {doc.uploadedBy}</span>
                     )}
                   </span>
+                  {doc.snippet && (
+                    <SearchSnippet
+                      snippet={doc.snippet}
+                      className="mt-0.5 line-clamp-2 text-small text-ink-muted"
+                    />
+                  )}
                 </TableCell>
                 <TableCell>
                   <StatusBadge status={doc.status} errorMessage={doc.errorMessage} />
