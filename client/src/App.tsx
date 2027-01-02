@@ -12,7 +12,6 @@ import ChangePassword from './pages/ChangePassword';
 import VerifyEmail from './pages/VerifyEmail';
 import Documents from './pages/Documents';
 import Upload from './pages/Upload';
-import Search from './pages/Search';
 import { AppShell } from './components/layout/AppShell';
 import { RequireAuth } from './components/layout/RequireAuth';
 import { ToastProvider } from './components/ui';
@@ -23,7 +22,7 @@ import AdminPending from './pages/admin/AdminPending';
 import AdminArchive from './pages/admin/AdminArchive';
 import AdminRecycleBin from './pages/admin/AdminRecycleBin';
 
-import { AdminLayout } from './components/admin/AdminLayout';
+import { AdminLayout } from './components/admin/frame/AdminLayout';
 
 interface AdminGuardProps {
   children: ReactNode;
@@ -83,26 +82,6 @@ function App() {
             }
           />
           <Route path="/verify-email" element={<VerifyEmail />} />
-          <Route
-            path="/search"
-            element={
-              <RequireAuth>
-                <AppShell>
-                  <Search />
-                </AppShell>
-              </RequireAuth>
-            }
-          />
-          <Route
-            path="/search/:id"
-            element={
-              <RequireAuth>
-                <AppShell>
-                  <Search />
-                </AppShell>
-              </RequireAuth>
-            }
-          />
           <Route
             path="/upload"
             element={

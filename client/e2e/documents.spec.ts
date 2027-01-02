@@ -45,9 +45,11 @@ test('upload, search, download, delete and restore a document', async ({
     await search.fill('survey');
     await search.press('Enter');
 
-    await expect(page).toHaveURL(/\/search\?q=survey/);
+    // Search filters the documents list and shows where the text matched.
+    await expect(page).toHaveURL(/\/documents\?keyword=survey$/);
+    await expect(row).toBeVisible();
     await expect(
-      page.getByRole('table', { name: 'Search results' }).getByText(FILE_NAME),
+      page.getByRole('table', { name: 'Documents' }).getByText('Alpha site survey'),
     ).toBeVisible();
   });
 

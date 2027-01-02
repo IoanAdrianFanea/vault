@@ -25,9 +25,6 @@ interface DocumentRow {
   id: string;
   projectId: string;
 }
-interface SearchBody {
-  results: Array<{ documentId: string }>;
-}
 interface TextBody {
   extractedText: string;
 }
@@ -148,7 +145,6 @@ describe('Access control (e2e)', () => {
     const cases: Array<[Method, string]> = [
       ['get', '/auth/me'],
       ['get', '/documents'],
-      ['get', '/documents/search?q=survey'],
       ['get', '/documents/status-counts'],
       ['get', '/documents/:docA'],
       ['get', '/documents/:docA/text'],
@@ -189,14 +185,16 @@ describe('Access control (e2e)', () => {
       for (const doc of docs) expect(doc.projectId).toBe(ids.projectA);
     });
 
-    it("finds A's documents in search but not B's", async () => {
-      for (const q of ['survey', 'report']) {
+    it("finds A's documents by keyword but not B's", async () => {
+      for (const mainFilter of ['survey', 'report']) {
         const res = await request(server)
-          .get('/documents/search')
-          .query({ q })
+          .get('/documents')
+          .query({ mainFilter })
           .set(bearer(tokens.memberA))
           .expect(200);
-        const found = bodyOf<SearchBody>(res).results.map((r) => r.documentId);
+        const found = bodyOf<{ items: DocumentRow[] }>(res).items.map(
+          (d) => d.id,
+        );
         expect(found).toContain(ids.docA);
         expect(found).not.toContain(ids.docB);
       }
@@ -465,11 +463,13 @@ describe('Access control (e2e)', () => {
       expect(listed).toEqual(expect.arrayContaining([ids.docA, ids.docB]));
 
       const search = await request(server)
-        .get('/documents/search')
-        .query({ q: 'survey' })
+        .get('/documents')
+        .query({ mainFilter: 'survey' })
         .set(bearer(tokens.admin))
         .expect(200);
-      const found = bodyOf<SearchBody>(search).results.map((r) => r.documentId);
+      const found = bodyOf<{ items: DocumentRow[] }>(search).items.map(
+        (d) => d.id,
+      );
       expect(found).toEqual(expect.arrayContaining([ids.docA, ids.docB]));
     });
 

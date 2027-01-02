@@ -1,6 +1,6 @@
 /*
 Converts a document from the API into the display shape the document list and
-drawers render, with the size and date already formatted. It takes either API
+preview window render, with the size and date already formatted. It takes either API
 shape: a list row (with the uploader) or a single document (with a text
 preview).
 */
@@ -28,5 +28,6 @@ export function toUiDocument(apiDoc: DocumentListItem | DocumentDetail): Documen
     projectName: apiDoc.projectName,
     sizeBytes: apiDoc.sizeBytes,
     uploadedAt: apiDoc.uploadedAt,
+    snippet: listRow?.snippet,
   };
 }

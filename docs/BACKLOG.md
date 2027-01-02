@@ -9,7 +9,7 @@ Open items only. Each one was checked against the current code.
 
 ## Manual checks
 
-- **Re-run the access scenarios against project-scoped visibility:** sign in as a user who belongs to Project A only, with one document in each of Projects A and B. The document list, search and status counts must show only A. `GET /documents/:id`, `/text` and `/download` for the B document must return 404, and `POST /exports` including it must return 404 and export nothing. Also check that a user outside a project can't upload to it and that an admin sees everything.
+- **Re-run the access scenarios against project-scoped visibility:** sign in as a user who belongs to Project A only, with one document in each of Projects A and B. The document list (with and without a keyword) and status counts must show only A. `GET /documents/:id`, `/text` and `/download` for the B document must return 404, and `POST /exports` including it must return 404 and export nothing. Also check that a user outside a project can't upload to it and that an admin sees everything.
 
 ## Accounts and security
 
@@ -18,14 +18,13 @@ Most of these are planned for Phase 5.5 in the [project plan](project-plan.md).
 - **Verification email expiry and resend:** the email says the link is valid for 24 hours, but no expiry is stored or checked, and a lost email can't be resent. Add an expiry column, or an `EmailVerification` table if password-reset tokens are also needed.
 - **Password reset:** there is no forgot-password flow.
 - **Restrict self-registration:** `POST /auth/register` is public. Accounts need verification and approval, and registration can't complete without SMTP. Optionally allow switching it off for closed deployments.
-- **Shared admin guard:** every admin-only handler repeats an inline role check, and `UsersController` throws `BadRequestException` in some places and `ForbiddenException` in others. A `@Roles('ADMIN')` decorator with a guard would remove the duplication and make responses consistent.
 - **Unused user fields:** remove `language` and `timezone` from `User`. Nothing reads them.
 
 ## Documents and search
 
-- **Search scalability:** `searchDocuments` loads every accessible document with text into memory and filters in JavaScript, returning 20 results. It needs a database-side rewrite (SQLite FTS5) before real data volumes. The list's keyword filter (`mainFilter`) also reads all the text, twice per page (once for the page, once for the total), so it belongs in the same rewrite. `npm run perf:bench` measures both.
+- **Search scalability:** the keyword filter (`mainFilter`), which is also the header search, reads all the text, twice per page (once for the page, once for the total). It needs a full-text index (SQLite FTS5) before real data volumes. `npm run perf:bench` measures it.
 - **Escape search snippets on the server:** the API wraps unescaped file names and text in `<mark>` tags. The client renders them safely, but the API should HTML-escape the text around the tags.
-- **Uploader on `GET /documents/:id`:** the response has `projectName` but not `uploadedByEmail`, so the Search drawer can't show who uploaded a document.
+- **Uploader on `GET /documents/:id`:** the response has `projectName` but not `uploadedByEmail`, so a document opened from a direct link (`/documents/:id`), not from the list, shows no uploader.
 - **Retry processing endpoint:** re-run extraction for a `FAILED` document. The Retry action in the Documents table is a `TODO(backend)` handler.
 - **Move and delete at the same moment:** deleting a document moves its file to `deleted/` before it marks the row deleted. A move (`PATCH /documents/:id`) that saves in that gap succeeds, so the row ends up deleted in the new project with the old project in its `DeletionLog`, and the moved copy is never purged. Nothing is lost: the document can still be restored. Fix by making delete claim the row (conditional on `storageKey`) before it moves the file, as restore does.
 - **Register PDF export:** render the filtered document register as a PDF. "Generate register PDF" in the export menu is a `TODO(backend)` handler.
@@ -33,7 +32,7 @@ Most of these are planned for Phase 5.5 in the [project plan](project-plan.md).
 
 ## Operations
 
-- **Automatic offsite backups:** nightly database copies stay on the persistent disk, and copying them off is manual. Planned for Phase 5.
+- **Automatic offsite backups:** nightly database copies stay on the persistent disk, and copying them off is manual. Postponed until the app is in use. The agreed approach: a nightly encrypted upload of the database and new or changed files to S3-compatible storage (for example Backblaze B2), kept for at least 30 days, with a restore script.
 - **Print document button:** print with a preview. Low priority, Phase 5 if time allows.
 
 ## Phase 7 ideas
@@ -44,6 +43,7 @@ Most of these are planned for Phase 5.5 in the [project plan](project-plan.md).
 
 ## Resolved
 
+- **Shared admin guard:** admin-only routes use `@Roles('ADMIN')`, checked by `RolesGuard`, which answers other users with 403.
 - **User deletion kept uploaded documents:** documents stay with `uploadedById` set to null and a stored copy of the uploader's email and name (Phase 4.5).
 - **Refresh token lookup:** tokens are looked up by session id (`jti`), so several devices can stay signed in (Phase 4.5).
 - **Admin account protection:** admins can't delete, demote or deactivate themselves, or remove the last active admin (409) (Phase 4.5).

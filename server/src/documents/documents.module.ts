@@ -8,7 +8,6 @@ import { Module } from '@nestjs/common';
 import { DocumentsController } from './documents.controller';
 import { DocumentReadService } from './document-read.service';
 import { DocumentUploadService } from './document-upload.service';
-import { DocumentSearchService } from './document-search.service';
 import { DocumentDeleteService } from './document-delete.service';
 import { DocumentEditService } from './document-edit.service';
 import { ExtractionService } from './extraction.service';
@@ -24,7 +23,6 @@ import { ExportsModule } from '../exports/exports.module';
   providers: [
     DocumentReadService,
     DocumentUploadService,
-    DocumentSearchService,
     DocumentDeleteService,
     DocumentEditService,
     ExtractionService,

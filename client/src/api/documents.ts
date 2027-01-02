@@ -1,7 +1,7 @@
 /*
 Client for the document endpoints: upload, a page of the list with filters and
-sorting, status counts, single document and extracted text, search, rename or
-move, and single or bulk delete. Also defines the document-related response
+sorting (and a keyword search), status counts, single document and extracted
+text, rename or move, and single or bulk delete. Also defines the document-related response
 types.
 */
 
@@ -131,14 +131,6 @@ export const documentsService = {
   },
 
   /**
-   * Search documents by filename and text content
-   */
-  searchDocuments(query: string): Promise<Schema<'SearchResultsDto'>> {
-    const params = new URLSearchParams({ q: query });
-    return apiRequest(`/documents/search?${params}`, { fallback: 'Search failed' });
-  },
-
-  /**
    * Delete a single document
    */
   deleteDocument(id: string): Promise<Schema<'SuccessDto'>> {
@@ -160,5 +152,4 @@ export const documentsService = {
   },
 };
 
-export type SearchResult = Schema<'SearchResultDto'>;
 export type DocumentText = Schema<'DocumentTextDto'>;
