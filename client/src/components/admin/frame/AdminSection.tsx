@@ -1,14 +1,19 @@
 /*
 Scrollable content wrapper used by each admin page, with an optional toolbar
-above the content and extra bottom space when a bulk action bar is showing.
+and page message above the content, and extra bottom space when a bulk action
+bar is showing.
 */
 
 
 import type { ReactNode } from 'react';
+import type { PageAlert } from '../../../hooks/usePageAlert';
+import { InlineAlert } from '../../ui';
 
 export interface AdminSectionProps {
   toolbarStart?: ReactNode;
   toolbarEnd?: ReactNode;
+  /** The page's message, such as the result of the last action. */
+  alert?: PageAlert;
   bulkBarSpace?: boolean;
   children: ReactNode;
 }
@@ -16,6 +21,7 @@ export interface AdminSectionProps {
 export function AdminSection({
   toolbarStart,
   toolbarEnd,
+  alert,
   bulkBarSpace = false,
   children,
 }: AdminSectionProps) {
@@ -32,6 +38,11 @@ export function AdminSection({
             <div className="ml-auto flex items-center gap-2">{toolbarEnd}</div>
           )}
         </div>
+      )}
+      {alert?.message && (
+        <InlineAlert tone={alert.message.tone} onDismiss={alert.dismiss}>
+          {alert.message.message}
+        </InlineAlert>
       )}
       {children}
     </div>
