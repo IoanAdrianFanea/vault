@@ -8,15 +8,17 @@ import type { DeletedDocument } from '../../../api/recycleBin';
 import type { RangeSelection } from '../../../hooks/useRangeSelection';
 import {
   Badge,
-  Checkbox,
   DataTable,
   EmptyState,
+  getTabId,
+  getTabPanelId,
   TableCell,
   TableHeaderCell,
   TableRow,
+  TableSelectAllCell,
+  TableSelectCell,
   TextAction,
-  getTabId,
-  getTabPanelId,
+  TextActionGroup,
 } from '../../ui';
 import { formatDate, formatFileSize } from '../../../utils/format';
 import { getExpiryDisplay } from './recycleBinExpiry';
@@ -58,16 +60,7 @@ export function DeletedDocumentsTable({
           >
             <thead>
               <TableRow>
-                <TableHeaderCell align="center" className="w-8 touch:w-13">
-                  <Checkbox
-                    aria-label="Select all documents"
-                    checked={selection.allSelected}
-                    indeterminate={
-                      selection.someSelected && !selection.allSelected
-                    }
-                    onChange={(e) => selection.setAll(e.target.checked)}
-                  />
-                </TableHeaderCell>
+                <TableSelectAllCell label="Select all documents" selection={selection} />
                 <TableHeaderCell>Document</TableHeaderCell>
                 <TableHeaderCell>Project</TableHeaderCell>
                 <TableHeaderCell>Deleted by</TableHeaderCell>
@@ -92,21 +85,7 @@ export function DeletedDocumentsTable({
                     key={doc.id}
                     selected={isSelected}
                   >
-                    <TableCell
-                      align="center"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <Checkbox
-                        aria-label={`Select ${doc.originalFilename}`}
-                        checked={isSelected}
-                        onChange={(e) =>
-                          selection.toggle(
-                            doc.id,
-                            (e.nativeEvent as MouseEvent).shiftKey,
-                          )
-                        }
-                      />
-                    </TableCell>
+                    <TableSelectCell id={doc.id} label={`Select ${doc.originalFilename}`} selection={selection} />
                     <TableCell>
                       <span
                         className="block truncate font-medium text-ink"
@@ -151,7 +130,7 @@ export function DeletedDocumentsTable({
                       align="end"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="inline-flex items-center gap-1.5">
+                      <TextActionGroup>
                         {doc.restorable ? (
                           <TextAction
                             tone="accent"
@@ -172,12 +151,6 @@ export function DeletedDocumentsTable({
                             </TextAction>
                           </span>
                         )}
-                        <span
-                          className="text-small text-line-strong"
-                          aria-hidden="true"
-                        >
-                          /
-                        </span>
                         <TextAction
                           tone="danger"
                           aria-label={`Permanently delete ${doc.originalFilename}`}
@@ -185,7 +158,7 @@ export function DeletedDocumentsTable({
                         >
                           Delete
                         </TextAction>
-                      </div>
+                      </TextActionGroup>
                     </TableCell>
                   </TableRow>
                 );

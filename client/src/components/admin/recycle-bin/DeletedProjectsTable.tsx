@@ -9,12 +9,13 @@ import {
   Badge,
   DataTable,
   EmptyState,
+  getTabId,
+  getTabPanelId,
   TableCell,
   TableHeaderCell,
   TableRow,
   TextAction,
-  getTabId,
-  getTabPanelId,
+  TextActionGroup,
 } from '../../ui';
 import { formatCount, formatDate } from '../../../utils/format';
 import { getExpiryDisplay } from './recycleBinExpiry';
@@ -121,38 +122,26 @@ export function DeletedProjectsTable({
                       align="end"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="inline-flex items-center gap-1.5">
+                      <TextActionGroup>
                         <TextAction
                           tone="accent"
                           onClick={() => onOpen(proj)}
                         >
                           View
                         </TextAction>
-                        <span
-                          className="text-small text-line-strong"
-                          aria-hidden="true"
-                        >
-                          /
-                        </span>
                         <TextAction
                           tone="accent"
                           onClick={() => onRestore(proj)}
                         >
                           Restore
                         </TextAction>
-                        <span
-                          className="text-small text-line-strong"
-                          aria-hidden="true"
-                        >
-                          /
-                        </span>
                         <TextAction
                           tone="danger"
                           onClick={() => onDelete(proj)}
                         >
                           Delete
                         </TextAction>
-                      </div>
+                      </TextActionGroup>
                     </TableCell>
                   </TableRow>
                 );

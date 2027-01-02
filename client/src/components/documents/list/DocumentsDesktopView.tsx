@@ -120,12 +120,10 @@ export function DocumentsDesktopView({
           <DocumentTable
             documents={list.rows}
             isLoading={list.isLoading}
-            selectedIds={selectedIds}
+            selection={selection}
             sortBy={filters.sortBy}
             onSortChange={filters.handleSortChange}
             onOpenPreview={onOpenPreview}
-            onToggleSelect={selection.toggle}
-            onSelectAll={selection.setAll}
             onDownload={documentExport.download}
             onRetry={SHOW_RETRY ? handleRetryProcessing : undefined}
           />

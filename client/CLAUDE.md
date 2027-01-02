@@ -58,11 +58,11 @@ Use only these role-based tokens in new or restyled UI:
 
 ### Components
 
-- Available in `components/ui/`: Avatar, Badge, BulkBar, Button and ButtonLink, Checkbox, Chip, ConfirmDialog, Dropdown, EmptyState, FormField, IconButton, InlineAlert, Input, Menu, Modal, PageHeader, PasswordChecklist, PasswordInput, Popover, SegmentedControl, Select, Spinner, StatusBadge, SummaryBar, the table primitives (DataTable, TableHeaderCell, TableRow, TableCell, TableSkeletonRows), Tabs, TextAction and Toast (with `ToastProvider` and `useToast`).
+- Available in `components/ui/`: Avatar, Badge, BulkBar, Button and ButtonLink, Checkbox, Chip, ConfirmDialog, Dropdown, EmptyState, FormField, IconButton, InlineAlert, Input, Menu, Modal, PageHeader, PasswordChecklist, PasswordInput, Popover, SegmentedControl, Select, Spinner, StatusBadge, SummaryBar, the table primitives (DataTable, TableHeaderCell, TableRow, TableCell, TableSkeletonRows, TableSelectAllCell, TableSelectCell), Tabs, TextAction and TextActionGroup, and Toast (with `ToastProvider` and `useToast`).
 - Build screens from `src/components/ui/` and import from its barrel (`components/ui`). No one-off copies of button, input, badge, dropdown, table, modal or alert styles.
 - Page titles use `PageHeader`. Signed-out pages use `components/layout/AuthLayout`. Admin pages render inside `components/admin/frame/AdminLayout` (title, routed tabs, pending count) and wrap their content in `AdminSection`; they never render their own title or tabs.
 - `Tabs` has a routed mode (links) and an in-page mode (tablist). `SegmentedControl` is the segmented look of the in-page mode, for 'Label (N)' switches.
-- Floating bulk actions use `BulkBar`. Selectable tables use `hooks/useRangeSelection` (Shift-click ranges, cleared when the view changes).
+- Floating bulk actions use `BulkBar`. Selectable tables use `hooks/useRangeSelection` (Shift-click ranges, cleared when the view changes), with `TableSelectAllCell` and `TableSelectCell` for the checkboxes.
 - Every password field uses `PasswordInput`. Self-chosen passwords show `PasswordChecklist`, and the rules live only in `utils/passwordRules.ts`.
 - A shared component is built in the change that first needs it, inside `components/ui/`, and exported from `index.ts`. Inside `components/ui/`, import siblings directly, not through `index.ts`.
 - Keep helpers and constants in `.ts` files (for example `buttonStyles.ts`, `statusTones.ts`) so `.tsx` files export only components.
@@ -70,7 +70,7 @@ Use only these role-based tokens in new or restyled UI:
 - Escape closes the innermost overlay only (stop propagation). Modals focus the first focusable element (or the panel) on open, trap Tab and Shift+Tab, and return focus to the trigger on close. Dropdowns also close on an outside click.
 - `Dropdown` picks one value (listbox). `Menu` lists actions (menu). `Popover` is the anchored panel for anything else, for example a filter form. All three close on Escape and on an outside click, and Popover also closes when focus leaves it.
 - Tables use `DataTable`, `TableHeaderCell`, `TableRow`, `TableCell` and `TableSkeletonRows`: a sticky 28px header, rows at least 32px, horizontal gridlines only, and `bg-selected` for selected rows.
-- Text actions use `TextAction` (uppercase 11px; accent, muted or danger). Router links styled as text actions use `textActionClassName`. Removable filters use `Chip`, empty states use `EmptyState`, table totals use `SummaryBar`, labelled fields use `FormField`, and native selects use `Select`.
+- Text actions use `TextAction` (uppercase 11px; accent, muted or danger). A row's actions sit in `TextActionGroup`, which puts a "/" between them. Router links styled as text actions use `textActionClassName`. Removable filters use `Chip`, empty states use `EmptyState`, table totals use `SummaryBar`, labelled fields use `FormField`, and native selects use `Select`.
 - Short, non-blocking feedback uses `useToast().showToast(message)` (from `components/ui`, provided by `ToastProvider` in `App.tsx`). Toasts sit bottom-right, close after 4 seconds, and show at most 3 at once. Use `InlineAlert` for anything the user must read or act on.
 - Destructive confirmations use `ConfirmDialog`. It has no close button, so Cancel is the first focusable element and takes focus.
 - Icons are Material Symbols in a `span` with `aria-hidden="true"`. Icon-only buttons use `IconButton`, whose required `label` becomes the `aria-label`.

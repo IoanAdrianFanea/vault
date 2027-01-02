@@ -42,6 +42,8 @@ export {
   TableCell,
   TableHeaderCell,
   TableRow,
+  TableSelectAllCell,
+  TableSelectCell,
   TableSkeletonRows,
 } from './Table';
 export type { SortDirection } from './Table';
@@ -51,7 +53,7 @@ export { Toast } from './Toast';
 export { ToastProvider } from './ToastProvider';
 export { useToast } from './toastContext';
 export type { TabItem } from './Tabs';
-export { TextAction } from './TextAction';
+export { TextAction, TextActionGroup } from './TextAction';
 export { textActionClassName } from './textActionStyles';
 export type { TextActionTone, TextActionVariant } from './textActionStyles';
 

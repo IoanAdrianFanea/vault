@@ -21,17 +21,18 @@ import {
   Avatar,
   BulkBar,
   Button,
-  Checkbox,
   ConfirmDialog,
   DataTable,
   EmptyState,
+  getTabId,
+  getTabPanelId,
   InlineAlert,
   SegmentedControl,
   TableCell,
   TableHeaderCell,
   TableRow,
-  getTabId,
-  getTabPanelId,
+  TableSelectAllCell,
+  TableSelectCell,
 } from '../../components/ui';
 import { formatCountLabel, formatDate } from '../../utils/format';
 
@@ -295,18 +296,9 @@ export default function AdminPending() {
           >
             <thead>
               <TableRow>
-                <TableHeaderCell align="center" className="w-8 touch:w-13">
-                  <Checkbox
-                    aria-label={`Select all ${
+                <TableSelectAllCell label={`Select all ${
                       tab === 'pending' ? 'pending' : 'rejected'
-                    } users`}
-                    checked={selection.allSelected}
-                    indeterminate={
-                      selection.someSelected && !selection.allSelected
-                    }
-                    onChange={(e) => selection.setAll(e.target.checked)}
-                  />
-                </TableHeaderCell>
+                    } users`} selection={selection} />
                 <TableHeaderCell>Name</TableHeaderCell>
                 <TableHeaderCell>Email</TableHeaderCell>
                 <TableHeaderCell className="w-[120px]">
@@ -328,21 +320,7 @@ export default function AdminPending() {
                       selected={isSelected}
                       onClick={(e) => selection.toggle(user.id, e.shiftKey)}
                     >
-                      <TableCell
-                        align="center"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <Checkbox
-                          aria-label={`Select ${displayName}`}
-                          checked={isSelected}
-                          onChange={(e) =>
-                            selection.toggle(
-                              user.id,
-                              (e.nativeEvent as MouseEvent).shiftKey,
-                            )
-                          }
-                        />
-                      </TableCell>
+                      <TableSelectCell id={user.id} label={`Select ${displayName}`} selection={selection} />
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <Avatar

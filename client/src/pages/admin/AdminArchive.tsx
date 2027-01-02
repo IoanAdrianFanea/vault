@@ -25,6 +25,7 @@ import {
   TableHeaderCell,
   TableRow,
   TextAction,
+  TextActionGroup,
 } from '../../components/ui';
 import {
   formatCount,
@@ -255,7 +256,7 @@ export default function AdminArchive() {
                     </span>
                   </TableCell>
                   <TableCell align="end">
-                    <div className="inline-flex items-center gap-1.5">
+                    <TextActionGroup>
                       <TextAction
                         tone="accent"
                         disabled={
@@ -269,12 +270,6 @@ export default function AdminArchive() {
                           ? 'Downloading…'
                           : 'Download ZIP'}
                       </TextAction>
-                      <span
-                        className="text-small text-line-strong"
-                        aria-hidden="true"
-                      >
-                        /
-                      </span>
                       <TextAction
                         tone="accent"
                         disabled={Boolean(project.operation) || isActing}
@@ -284,12 +279,6 @@ export default function AdminArchive() {
                       >
                         Restore
                       </TextAction>
-                      <span
-                        className="text-small text-line-strong"
-                        aria-hidden="true"
-                      >
-                        /
-                      </span>
                       <TextAction
                         tone="danger"
                         disabled={Boolean(project.operation) || isActing}
@@ -299,7 +288,7 @@ export default function AdminArchive() {
                       >
                         Delete
                       </TextAction>
-                    </div>
+                    </TextActionGroup>
                   </TableCell>
                 </TableRow>
               ))}

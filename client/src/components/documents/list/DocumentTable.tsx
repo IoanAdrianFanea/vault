@@ -7,28 +7,28 @@ matched. Sort changes and selection are reported back to the documents page.
 
 import type { Document } from '../../../types';
 import {
-  Checkbox,
   DataTable,
+  StatusBadge,
   TableCell,
   TableHeaderCell,
   TableRow,
+  TableSelectAllCell,
+  TableSelectCell,
   TableSkeletonRows,
-  StatusBadge,
   TextAction,
+  TextActionGroup,
 } from '../../ui';
+import type { RangeSelection } from '../../../hooks/useRangeSelection';
 import type { DocumentSortBy } from '../filters/documentFilters';
 import { SearchSnippet } from './SearchSnippet';
 
 export interface DocumentTableProps {
   documents: Document[];
   isLoading: boolean;
-  selectedIds: Set<string>;
+  selection: RangeSelection;
   sortBy: DocumentSortBy;
   onSortChange: (sortBy: DocumentSortBy) => void;
   onOpenPreview: (id: string) => void;
-  /** `shiftKey` ticks every row between this one and the last one ticked. */
-  onToggleSelect: (id: string, shiftKey: boolean) => void;
-  onSelectAll: (checked: boolean) => void;
   onDownload: (id: string) => void;
   /** Retry is shown on failed rows only when this is given. */
   onRetry?: (id: string) => void;
@@ -37,31 +37,22 @@ export interface DocumentTableProps {
 export function DocumentTable({
   documents,
   isLoading,
-  selectedIds,
+  selection,
   sortBy,
   onSortChange,
   onOpenPreview,
-  onToggleSelect,
-  onSelectAll,
   onDownload,
   onRetry,
 }: DocumentTableProps) {
-  const allSelected = documents.length > 0 && documents.every((doc) => selectedIds.has(doc.id));
-  const someSelected = documents.some((doc) => selectedIds.has(doc.id)) && !allSelected;
-
   return (
     <DataTable fixed busy={isLoading && documents.length > 0} label="Documents">
       <thead>
         <tr>
-          <TableHeaderCell className="w-10 touch:w-13" align="center">
-            <Checkbox
-              aria-label="Select all shown documents"
-              checked={allSelected}
-              indeterminate={someSelected}
-              disabled={documents.length === 0}
-              onChange={(e) => onSelectAll(e.target.checked)}
-            />
-          </TableHeaderCell>
+          <TableSelectAllCell
+            label="Select all shown documents"
+            selection={selection}
+            disabled={documents.length === 0}
+          />
           <TableHeaderCell
             sortDirection={
               sortBy === 'name-asc'
@@ -107,7 +98,7 @@ export function DocumentTable({
           <TableSkeletonRows columns={6} />
         ) : (
           documents.map((doc) => {
-            const isSelected = selectedIds.has(doc.id);
+            const isSelected = selection.selectedIds.has(doc.id);
             const isFailed = doc.status === 'FAILED';
 
             return (
@@ -116,15 +107,11 @@ export function DocumentTable({
                 selected={isSelected}
                 onClick={() => onOpenPreview(doc.id)}
               >
-                <TableCell align="center" onClick={(e) => e.stopPropagation()}>
-                  <Checkbox
-                    aria-label={`Select ${doc.fileName}`}
-                    checked={isSelected}
-                    onChange={(e) =>
-                      onToggleSelect(doc.id, (e.nativeEvent as MouseEvent).shiftKey)
-                    }
-                  />
-                </TableCell>
+                <TableSelectCell
+                  id={doc.id}
+                  label={`Select ${doc.fileName}`}
+                  selection={selection}
+                />
                 <TableCell>
                   <button
                     type="button"
@@ -161,7 +148,7 @@ export function DocumentTable({
                   {doc.uploadDate}
                 </TableCell>
                 <TableCell align="end" onClick={(e) => e.stopPropagation()}>
-                  <div className="inline-flex items-center gap-1.5">
+                  <TextActionGroup>
                     {isFailed && onRetry ? (
                       <TextAction
                         tone="danger"
@@ -179,9 +166,6 @@ export function DocumentTable({
                         Preview
                       </TextAction>
                     )}
-                    <span className="text-small text-line-strong" aria-hidden="true">
-                      /
-                    </span>
                     <TextAction
                       tone="muted"
                       aria-label={`Download ${doc.fileName}`}
@@ -189,7 +173,7 @@ export function DocumentTable({
                     >
                       Download
                     </TextAction>
-                  </div>
+                  </TextActionGroup>
                 </TableCell>
               </TableRow>
             );
