@@ -18,7 +18,6 @@ Most of these are planned for Phase 5.5 in the [project plan](project-plan.md).
 - **Verification email expiry and resend:** the email says the link is valid for 24 hours, but no expiry is stored or checked, and a lost email can't be resent. Add an expiry column, or an `EmailVerification` table if password-reset tokens are also needed.
 - **Password reset:** there is no forgot-password flow.
 - **Restrict self-registration:** `POST /auth/register` is public. Accounts need verification and approval, and registration can't complete without SMTP. Optionally allow switching it off for closed deployments.
-- **Shared admin guard:** every admin-only handler repeats an inline role check, and `UsersController` throws `BadRequestException` in some places and `ForbiddenException` in others. A `@Roles('ADMIN')` decorator with a guard would remove the duplication and make responses consistent.
 - **Unused user fields:** remove `language` and `timezone` from `User`. Nothing reads them.
 
 ## Documents and search
@@ -33,7 +32,7 @@ Most of these are planned for Phase 5.5 in the [project plan](project-plan.md).
 
 ## Operations
 
-- **Automatic offsite backups:** nightly database copies stay on the persistent disk, and copying them off is manual. Planned for Phase 5.
+- **Automatic offsite backups:** nightly database copies stay on the persistent disk, and copying them off is manual. Postponed until the app is in use. The agreed approach: a nightly encrypted upload of the database and new or changed files to S3-compatible storage (for example Backblaze B2), kept for at least 30 days, with a restore script.
 - **Print document button:** print with a preview. Low priority, Phase 5 if time allows.
 
 ## Phase 7 ideas
@@ -44,6 +43,7 @@ Most of these are planned for Phase 5.5 in the [project plan](project-plan.md).
 
 ## Resolved
 
+- **Shared admin guard:** admin-only routes use `@Roles('ADMIN')`, checked by `RolesGuard`, which answers other users with 403.
 - **User deletion kept uploaded documents:** documents stay with `uploadedById` set to null and a stored copy of the uploader's email and name (Phase 4.5).
 - **Refresh token lookup:** tokens are looked up by session id (`jti`), so several devices can stay signed in (Phase 4.5).
 - **Admin account protection:** admins can't delete, demote or deactivate themselves, or remove the last active admin (409) (Phase 4.5).

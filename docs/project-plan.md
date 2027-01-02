@@ -43,7 +43,7 @@ Status: **not started.** SMTP, environment validation and nightly database backu
 | Item | Notes |
 |---|---|
 | OneDrive storage | Add a `BlobStore` implementation to replace `LocalBlobStore`. The interface has `saveFile`, `readFile`, `createReadStream`, `writeStream`, `withLocalFile`, `exists`, `getSize`, `moveFile`, `copyFile` and `deleteFile`. The `active/`, `archived/` and `deleted/` key layout should carry over unchanged. |
-| Automatic offsite backups | Backups currently stay on the persistent disk, and copying them off is manual ([deploy guide](deploy.md)). Copy them to separate storage automatically. |
+| Automatic offsite backups | Backups currently stay on the persistent disk, and copying them off is manual ([deploy guide](deploy.md)). Copy them to separate storage automatically. Postponed until the app is in use; the agreed approach is in the [backlog](BACKLOG.md). |
 | Structured logging | Only Nest's default `Logger` is used today. |
 | HTTPS | Confirm and document HTTPS for the production domain. |
 | Print button | Optional: print a document with a preview, if time allows. |
@@ -59,14 +59,13 @@ Status: **not started.** Follows Phase 5, so the storage change (OneDrive) is se
 | Encryption in transit | Confirm HTTPS only | Check that the production domain only serves HTTPS and that plain HTTP redirects. Helmet already sends an HSTS header. |
 | Encryption at rest | Encrypt stored files | Documents, the database and backups are currently stored unencrypted. Encrypt files in the `BlobStore` layer (for example AES-256-GCM, with a key from an environment variable), and plan key rotation. Decide how this works with OneDrive, and whether Render's own disk encryption is enough for the database. |
 | Encryption at rest | Encrypt backups before they leave the server | Applies to the offsite copies from Phase 5. |
-| Dependencies | Patch known vulnerabilities | `npm audit` reports high and critical findings in the server and client. Update `multer`, NestJS and `nodemailer` first, then run the audit in CI so it can't drift. |
+| Dependencies | Keep known vulnerabilities out | The client has none. The server has 2 moderate findings in `glob` and `minimatch`, which come in through `archiver`. They can't be reached: they only run when `archiver` zips files by pattern, and the app only appends streams. Run `npm audit` in CI so new findings are seen. |
 | Accounts | Expire and resend verification links | Add an expiry and a resend action, as in the [backlog](BACKLOG.md). |
 | Accounts | Password reset | Single-use, expiring reset links by email. |
 | Accounts | Apply the password policy to admin-set passwords | Or force a policy-compliant password at first sign-in, which already happens. |
 | Accounts | Per-account sign-in lockout | Rate limits are per IP and held in memory, so they reset on every restart. |
 | Sessions | Keep the access token out of `sessionStorage` | Hold it in memory and rely on the refresh cookie after a reload. |
 | Sessions | Audit log of sign-ins and admin actions | The deletion log is the only audit trail today. |
-| API | Shared admin guard | Replace the repeated inline admin checks, as in the backlog. |
 | API | Escape search snippets on the server | As in the backlog. |
 | Operations | Secret rotation steps | Document how to rotate the JWT secrets and the encryption key. |
 
