@@ -79,15 +79,3 @@ export class BulkDeleteResultDto {
   /** Ids of the documents that could not be deleted. */
   failed: string[];
 }
-
-export class SearchResultDto {
-  documentId: string;
-  filename: string;
-  /** Text around the first match, with the match wrapped in <mark> tags. */
-  snippet: string;
-  projectName: string;
-}
-
-export class SearchResultsDto {
-  results: SearchResultDto[];
-}

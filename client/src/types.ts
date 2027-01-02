@@ -1,6 +1,6 @@
 /*
 Shared front-end types for documents, used by the document list and
-drawers. The document shape here is the view model the UI
+preview window. The document shape here is the view model the UI
 renders, which differs from the raw API type.
 */
 

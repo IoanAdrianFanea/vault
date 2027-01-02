@@ -2,8 +2,7 @@
 Reading documents: listing with filters and sorting, status counts, and
 single documents with their text. Non-admins only see documents from
 projects they belong to, and soft-deleted documents never appear. Uploads are
-in DocumentUploadService, search in DocumentSearchService and deletion in
-DocumentDeleteService.
+in DocumentUploadService and deletion in DocumentDeleteService.
 */
 
 import { Injectable, NotFoundException } from '@nestjs/common';

@@ -58,11 +58,10 @@ Use only these role-based tokens in new or restyled UI:
 
 ### Components
 
-- Available in `components/ui/`: Avatar, Badge, BulkBar, Button and ButtonLink, Checkbox, Chip, ConfirmDialog, Drawer, Dropdown, EmptyState, FormField, IconButton, InlineAlert, Input, Menu, Modal, PageHeader, PasswordChecklist, PasswordInput, Popover, SegmentedControl, Select, Spinner, StatusBadge, SummaryBar, the table primitives (DataTable, TableHeaderCell, TableRow, TableCell, TableSkeletonRows), Tabs, TextAction and Toast (with `ToastProvider` and `useToast`).
+- Available in `components/ui/`: Avatar, Badge, BulkBar, Button and ButtonLink, Checkbox, Chip, ConfirmDialog, Dropdown, EmptyState, FormField, IconButton, InlineAlert, Input, Menu, Modal, PageHeader, PasswordChecklist, PasswordInput, Popover, SegmentedControl, Select, Spinner, StatusBadge, SummaryBar, the table primitives (DataTable, TableHeaderCell, TableRow, TableCell, TableSkeletonRows), Tabs, TextAction and Toast (with `ToastProvider` and `useToast`).
 - Build screens from `src/components/ui/` and import from its barrel (`components/ui`). No one-off copies of button, input, badge, dropdown, table, modal or alert styles.
 - Page titles use `PageHeader`. Signed-out pages use `components/layout/AuthLayout`. Admin pages render inside `components/admin/frame/AdminLayout` (title, routed tabs, pending count) and wrap their content in `AdminSection`; they never render their own title or tabs.
 - `Tabs` has a routed mode (links) and an in-page mode (tablist). `SegmentedControl` is the segmented look of the in-page mode, for 'Label (N)' switches.
-- `Drawer` is a non-modal 360px panel docked beside the page content, pushing it aside. Render it as a sibling of the page's `main`.
 - Floating bulk actions use `BulkBar`. Selectable tables use `hooks/useRangeSelection` (Shift-click ranges, cleared when the view changes).
 - Every password field uses `PasswordInput`. Self-chosen passwords show `PasswordChecklist`, and the rules live only in `utils/passwordRules.ts`.
 - A shared component is built in the change that first needs it, inside `components/ui/`, and exported from `index.ts`. Inside `components/ui/`, import siblings directly, not through `index.ts`.

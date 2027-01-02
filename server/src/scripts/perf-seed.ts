@@ -29,7 +29,7 @@ const ADMIN_COUNT = 2;
 const MEMBER_COUNT = 18;
 const DOCUMENT_COUNT = 20_000;
 const SPAN_DAYS = 3 * 365;
-// A word found in very few documents, for the search benchmark.
+// A word found in very few documents, for the keyword benchmark.
 const RARE_TERM = 'zephyrquartz';
 const COMMON_TERM = 'concrete';
 const MIGRATIONS_DIR = path.resolve(

@@ -1,8 +1,8 @@
 /*
 Times the real document services against the database built by perf-seed.ts:
-the documents list (first and last page, one project, each sort order,
-keyword), status counts, one document and search, each as an admin and as a
-member. Every scenario runs a few times untimed, then RUNS times, and the
+the documents list (first and last page, one project, each sort order, a
+common and a rare keyword), status counts and one document, each as an admin
+and as a member. Every scenario runs a few times untimed, then RUNS times, and the
 script reports the median and slowest time, flagging anything over TARGET_MS.
 It works on a throwaway copy of perf.db (see perf-environment.ts). Run it with
 `npm run perf:bench -- <folder>`. It is not part of CI.
@@ -21,7 +21,6 @@ import {
   DOCUMENTS_PAGE_SIZE,
   DocumentReadService,
 } from '../documents/document-read.service';
-import { DocumentSearchService } from '../documents/document-search.service';
 import type { PerfInfo } from './perf-seed';
 
 const WARM_UP_RUNS = 3;
@@ -102,7 +101,6 @@ async function main(): Promise<void> {
       logger: ['error', 'warn'],
     });
     const read = app.get(DocumentReadService, { strict: false });
-    const search = app.get(DocumentSearchService, { strict: false });
 
     const sortOrders = [
       'upload-newest',
@@ -136,6 +134,10 @@ async function main(): Promise<void> {
         name: `List, keyword "${info.commonTerm}"`,
         run: (u) => read.listDocuments(u, { mainFilter: info.commonTerm }),
       },
+      {
+        name: `List, keyword "${info.rareTerm}"`,
+        run: (u) => read.listDocuments(u, { mainFilter: info.rareTerm }),
+      },
       { name: 'Status counts', run: (u) => read.getStatusCounts(u, {}) },
       {
         name: 'Status counts, one project',
@@ -145,14 +147,6 @@ async function main(): Promise<void> {
       {
         name: 'One document',
         run: (u) => read.getDocument(info.documentId, u),
-      },
-      {
-        name: `Search "${info.commonTerm}"`,
-        run: (u) => search.searchDocuments(u, info.commonTerm),
-      },
-      {
-        name: `Search "${info.rareTerm}"`,
-        run: (u) => search.searchDocuments(u, info.rareTerm),
       },
     ];
 

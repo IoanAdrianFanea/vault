@@ -14,7 +14,6 @@ export type { ButtonSize, ButtonVariant } from './buttonStyles';
 export { Checkbox } from './Checkbox';
 export { Chip } from './Chip';
 export { ConfirmDialog } from './ConfirmDialog';
-export { Drawer } from './Drawer';
 export { Dropdown } from './Dropdown';
 export type { DropdownOption } from './Dropdown';
 export { EmptyState } from './EmptyState';

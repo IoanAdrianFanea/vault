@@ -263,23 +263,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/documents/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Search the extracted text of the documents the user can see (at most 20 results). */
-        get: operations["DocumentsController_searchDocuments"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/documents/{id}/text": {
         parameters: {
             query?: never;
@@ -770,16 +753,6 @@ export interface components {
         UploadedDocumentDto: {
             status: components["schemas"]["DocumentStatus"];
             id: string;
-        };
-        SearchResultDto: {
-            documentId: string;
-            filename: string;
-            /** @description Text around the first match, with the match wrapped in <mark> tags. */
-            snippet: string;
-            projectName: string;
-        };
-        SearchResultsDto: {
-            results: components["schemas"]["SearchResultDto"][];
         };
         DocumentTextDto: {
             documentId: string;
@@ -1415,28 +1388,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadedDocumentDto"];
-                };
-            };
-        };
-    };
-    DocumentsController_searchDocuments: {
-        parameters: {
-            query: {
-                q: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SearchResultsDto"];
                 };
             };
         };
