@@ -5,8 +5,8 @@ selection, bulk actions or retry, so the cards have none either.
 */
 
 
-import type { Document } from '../../types';
-import { IconButton, StatusBadge } from '../ui';
+import type { Document } from '../../../types';
+import { IconButton, StatusBadge } from '../../ui';
 
 export interface DocumentCardListProps {
   documents: Document[];

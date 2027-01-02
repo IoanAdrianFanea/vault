@@ -7,9 +7,9 @@ server's message.
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { setAccessToken } from '../../api/http';
-import type { Document } from '../../types';
-import { ToastProvider } from '../ui';
+import { setAccessToken } from '../../../api/http';
+import type { Document } from '../../../types';
+import { ToastProvider } from '../../ui';
 import { DocumentEditActions } from './DocumentEditActions';
 
 const json = (body: unknown, status = 200) =>

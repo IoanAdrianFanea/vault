@@ -7,12 +7,12 @@ documents.
 */
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import type { Document } from '../../types';
-import { documentsService } from '../../api/documents';
-import { projectsService, type Project } from '../../api/projects';
-import { useApiData } from '../../hooks/useApiData';
-import { Button, FormField, Input, Modal, Select, useToast } from '../ui';
-import { toUiDocument } from './documentConvert';
+import type { Document } from '../../../types';
+import { documentsService } from '../../../api/documents';
+import { projectsService, type Project } from '../../../api/projects';
+import { useApiData } from '../../../hooks/useApiData';
+import { Button, FormField, Input, Modal, Select, useToast } from '../../ui';
+import { toUiDocument } from '../documentConvert';
 
 export interface DocumentEditActionsProps {
   document: Document;

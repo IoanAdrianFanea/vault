@@ -5,15 +5,15 @@ filter.
 */
 
 
-import type { DocumentStatusCounts } from '../../api/documents';
-import { SummaryBar, TextAction } from '../ui';
+import type { DocumentStatusCounts } from '../../../api/documents';
+import { SummaryBar, TextAction } from '../../ui';
 import {
   formatCount,
   formatCountLabel,
   formatFileSize,
   formatTime,
-} from '../../utils/format';
-import { getInProgressCount } from './documentFilters';
+} from '../../../utils/format';
+import { getInProgressCount } from '../filters/documentFilters';
 
 export interface DocumentsSummaryBarProps {
   total: number;

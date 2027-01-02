@@ -3,7 +3,7 @@ Shown in place of the documents list when it couldn't load (with Try again),
 when no documents match the filters, or when there are no documents yet.
 */
 
-import { Button, ButtonLink, EmptyState, InlineAlert } from '../ui';
+import { Button, ButtonLink, EmptyState, InlineAlert } from '../../ui';
 
 interface DocumentsEmptyStateProps {
   loadError: string;

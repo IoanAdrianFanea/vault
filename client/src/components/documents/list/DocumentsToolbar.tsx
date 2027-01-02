@@ -7,22 +7,22 @@ projects.
 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { Project } from '../../api/projects';
+import type { Project } from '../../../api/projects';
 import {
   Dropdown,
   Menu,
   textActionClassName,
   type DropdownOption,
   type MenuItem,
-} from '../ui';
+} from '../../ui';
 import {
   ALL_PROJECTS,
   DOCUMENT_SORT_OPTIONS,
   type AppliedFilters,
   type DocumentSortBy,
-} from './documentFilters';
-import { DocumentFilterPopover } from './DocumentFilterPopover';
-import { useIsPhone } from '../../hooks/useMediaQuery';
+} from '../filters/documentFilters';
+import { DocumentFilterPopover } from '../filters/DocumentFilterPopover';
+import { useIsPhone } from '../../../hooks/useMediaQuery';
 
 export interface DocumentsToolbarProps {
   projects: Project[];

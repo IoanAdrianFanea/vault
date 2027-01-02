@@ -10,7 +10,7 @@ import {
   documentsService,
   type DocumentStatus,
   type DocumentStatusCounts,
-} from '../../api/documents';
+} from '../../../api/documents';
 import {
   Button,
   DOCUMENT_STATUS_ORDER,
@@ -19,8 +19,8 @@ import {
   Input,
   Modal,
   TextAction,
-} from '../ui';
-import { formatCount } from '../../utils/format';
+} from '../../ui';
+import { formatCount } from '../../../utils/format';
 import {
   DOCUMENT_SORT_OPTIONS,
   normaliseFilters,

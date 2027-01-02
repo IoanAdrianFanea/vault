@@ -6,11 +6,11 @@ text itself once the document is processed.
 
 
 import { useEffect, useState } from 'react';
-import type { Document } from '../../types';
-import { documentsService } from '../../api/documents';
-import { downloadDocument } from '../../api/exports';
-import { formatDateTime } from '../../utils/format';
-import { beginSave, describeSaveResult } from '../../utils/saveFile';
+import type { Document } from '../../../types';
+import { documentsService } from '../../../api/documents';
+import { downloadDocument } from '../../../api/exports';
+import { formatDateTime } from '../../../utils/format';
+import { beginSave, describeSaveResult } from '../../../utils/saveFile';
 import { DocumentEditActions } from './DocumentEditActions';
 import {
   Button,
@@ -19,7 +19,7 @@ import {
   Spinner,
   StatusBadge,
   TextAction,
-} from '../ui';
+} from '../../ui';
 
 export type DrawerDocumentState =
   | { status: 'loading' }

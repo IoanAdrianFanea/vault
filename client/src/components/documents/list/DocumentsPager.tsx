@@ -3,8 +3,8 @@ Previous and Next buttons under the documents list, with the page number.
 Shown only when the documents fill more than one page.
 */
 
-import { formatCount } from '../../utils/format';
-import { Button } from '../ui';
+import { formatCount } from '../../../utils/format';
+import { Button } from '../../ui';
 
 export interface DocumentsPagerProps {
   page: number;

@@ -5,9 +5,9 @@ BulkBar.
 */
 
 
-import { BulkBar, type BulkBarAction } from '../ui';
+import { BulkBar, type BulkBarAction } from '../../ui';
 
-export interface BulkActionBarProps {
+export interface DocumentBulkBarProps {
   selectedCount: number;
   onExport: () => void;
   onDelete: () => void;
@@ -15,13 +15,13 @@ export interface BulkActionBarProps {
   onExportCsv?: () => void;
 }
 
-export function BulkActionBar({
+export function DocumentBulkBar({
   selectedCount,
   onExport,
   onDelete,
   onClear,
   onExportCsv,
-}: BulkActionBarProps) {
+}: DocumentBulkBarProps) {
   const actions: BulkBarAction[] = [
     { key: 'zip', label: 'Download ZIP', icon: 'folder_zip', onClick: onExport },
     ...(onExportCsv

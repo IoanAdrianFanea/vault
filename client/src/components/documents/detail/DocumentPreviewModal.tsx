@@ -8,9 +8,9 @@ file in a new tab, and no rename or move.
 
 
 import { Fragment, useEffect, useId, useState } from 'react';
-import type { Document } from '../../types';
-import { downloadDocument, getDocumentBlob } from '../../api/exports';
-import { documentsService } from '../../api/documents';
+import type { Document } from '../../../types';
+import { downloadDocument, getDocumentBlob } from '../../../api/exports';
+import { documentsService } from '../../../api/documents';
 import {
   Button,
   EmptyState,
@@ -18,9 +18,9 @@ import {
   Modal,
   Spinner,
   StatusBadge,
-} from '../ui';
-import { beginSave, describeSaveResult } from '../../utils/saveFile';
-import { useIsPhone } from '../../hooks/useMediaQuery';
+} from '../../ui';
+import { beginSave, describeSaveResult } from '../../../utils/saveFile';
+import { useIsPhone } from '../../../hooks/useMediaQuery';
 import { DocumentEditActions } from './DocumentEditActions';
 
 export interface DocumentPreviewModalProps {

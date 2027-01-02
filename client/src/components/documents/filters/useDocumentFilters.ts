@@ -9,13 +9,16 @@ projects.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { DocumentStatus } from '../../types';
-import { projectsService, type Project } from '../../api/projects';
-import { DOCUMENT_STATUS_ORDER } from '../ui';
+import type { DocumentStatus } from '../../../types';
+import { projectsService, type Project } from '../../../api/projects';
+import { DOCUMENT_STATUS_ORDER } from '../../ui';
 import {
   ALL_PROJECTS,
   DOCUMENT_SORT_OPTIONS,
+  buildFilterChips,
+  countAppliedFilters,
   createEmptyFilters,
+  hasActiveFilters,
   readStoredProjectId,
   writeStoredProjectId,
   type AppliedFilters,
@@ -26,6 +29,8 @@ const DEFAULT_SORT: DocumentSortBy = 'upload-newest';
 const EMPTY_PROJECTS: Project[] = [];
 
 type ListParam = 'project' | 'keyword' | 'status' | 'sort' | 'page';
+
+export type DocumentFiltersState = ReturnType<typeof useDocumentFilters>;
 
 export function useDocumentFilters() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -155,6 +160,11 @@ export function useDocumentFilters() {
     updateParams({ status: 'FAILED' });
   };
 
+  const projectName =
+    applied.projectId === ALL_PROJECTS
+      ? null
+      : projects.find((p) => p.id === applied.projectId)?.name ?? null;
+
   return {
     statusFilter,
     applied,
@@ -162,6 +172,11 @@ export function useDocumentFilters() {
     page,
     goToPage,
     projects,
+    /** The applied filters as removable chips. */
+    chips: buildFilterChips({ filters: applied, projectName, status: statusFilter }),
+    /** How many of the project and keyword filters are set (status is separate). */
+    appliedFilterCount: countAppliedFilters(applied),
+    hasFilters: hasActiveFilters(applied, statusFilter),
     handleProjectChange,
     handleApplyFilters,
     handleApplyFilterSheet,

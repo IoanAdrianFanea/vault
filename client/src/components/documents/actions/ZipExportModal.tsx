@@ -5,12 +5,12 @@ the save as soon as the user clicks, so browsers still allow the folder picker.
 
 
 import { useState } from 'react';
-import { exportDocuments } from '../../api/exports';
-import { Button, InlineAlert, Modal } from '../ui';
-import { formatCountLabel } from '../../utils/format';
-import { beginSave, type SaveResult } from '../../utils/saveFile';
+import { exportDocuments } from '../../../api/exports';
+import { Button, InlineAlert, Modal } from '../../ui';
+import { formatCountLabel } from '../../../utils/format';
+import { beginSave, type SaveResult } from '../../../utils/saveFile';
 
-export interface ExportModalProps {
+export interface ZipExportModalProps {
   isOpen: boolean;
   onClose: () => void;
   documentIds: string[];
@@ -18,13 +18,13 @@ export interface ExportModalProps {
   onSaved?: (result: SaveResult) => void;
 }
 
-export function ExportModal({
+export function ZipExportModal({
   isOpen,
   onClose,
   documentIds,
   projectName,
   onSaved,
-}: ExportModalProps) {
+}: ZipExportModalProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [error, setError] = useState<string>('');
 

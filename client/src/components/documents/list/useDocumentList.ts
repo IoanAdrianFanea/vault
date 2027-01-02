@@ -7,12 +7,13 @@ when some finish, and stops after ten minutes of visible time.
 */
 
 import { useEffect, useRef, useState } from 'react';
-import type { Document, DocumentStatus } from '../../types';
-import { documentsService, type DocumentStatusCounts } from '../../api/documents';
-import { useDocumentStatusRefresh } from '../layout/documentStatusRefresh';
-import { useToast } from '../ui';
-import { toUiDocument } from './documentConvert';
-import { toListQuery, type AppliedFilters, type DocumentSortBy } from './documentFilters';
+import type { Document, DocumentStatus } from '../../../types';
+import { documentsService, type DocumentStatusCounts } from '../../../api/documents';
+import { useDocumentStatusRefresh } from '../../layout/documentStatusRefresh';
+import { useToast } from '../../ui';
+import { formatCount, formatCountLabel } from '../../../utils/format';
+import { toUiDocument } from '../documentConvert';
+import { toListQuery, type AppliedFilters, type DocumentSortBy } from '../filters/documentFilters';
 import { countFinished, describeFinished, isInProgress } from './documentProgress';
 
 interface ListSnapshot {
@@ -30,6 +31,8 @@ const EMPTY_DOCUMENTS: Document[] = [];
 // for at most POLL_MAX_MS of visible time.
 const POLL_INTERVAL_MS = 5_000;
 const POLL_MAX_MS = 10 * 60_000;
+
+export type DocumentListState = ReturnType<typeof useDocumentList>;
 
 export function useDocumentList(
   applied: AppliedFilters,
@@ -183,9 +186,24 @@ export function useDocumentList(
     setReloadKey((k) => k + 1);
   };
 
+  const total = snapshot?.total ?? 0;
+  const isCapped = total > rows.length;
+  const firstShown = snapshot ? (page - 1) * snapshot.pageSize + 1 : 0;
+  const countLabel = !snapshot
+    ? null
+    : isCapped
+    ? `Showing ${formatCount(firstShown)}–${formatCount(firstShown + rows.length - 1)} of ${formatCount(total)} documents`
+    : `Showing ${formatCountLabel(rows.length, 'document', 'documents')}`;
+
   return {
     snapshot,
     rows,
+    total,
+    /** Whether more documents match than this page shows. */
+    isCapped,
+    pageCount: snapshot ? Math.ceil(total / snapshot.pageSize) : 1,
+    countLabel,
+    totalBytes: rows.reduce((acc, doc) => acc + (doc.sizeBytes ?? 0), 0),
     counts,
     isLoading,
     loadError,

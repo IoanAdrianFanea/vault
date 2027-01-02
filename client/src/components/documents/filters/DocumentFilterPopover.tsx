@@ -5,8 +5,8 @@ applies it only on submit.
 
 
 import { useId, useState, type FormEvent } from 'react';
-import type { Project } from '../../api/projects';
-import { Badge, Button, FormField, Input, Popover, Select } from '../ui';
+import type { Project } from '../../../api/projects';
+import { Badge, Button, FormField, Input, Popover, Select } from '../../ui';
 import {
   ALL_PROJECTS,
   normaliseFilters,

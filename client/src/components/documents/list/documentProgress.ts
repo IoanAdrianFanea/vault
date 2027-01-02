@@ -4,8 +4,8 @@ still being processed, and how many documents finished between two lists.
 */
 
 
-import type { Document, DocumentStatus } from '../../types';
-import { formatCountLabel } from '../../utils/format';
+import type { Document, DocumentStatus } from '../../../types';
+import { formatCountLabel } from '../../../utils/format';
 
 const IN_PROGRESS_STATUSES: readonly DocumentStatus[] = ['UPLOADED', 'QUEUED', 'PROCESSING'];
 

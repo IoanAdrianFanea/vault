@@ -10,9 +10,9 @@ import type {
   DocumentStatus,
   DocumentStatusCounts,
   ListDocumentsFilters,
-} from '../../api/documents';
-import type { DropdownOption } from '../ui';
-import { documentStatusStyles } from '../ui';
+} from '../../../api/documents';
+import type { DropdownOption } from '../../ui';
+import { documentStatusStyles } from '../../ui';
 
 export const ALL_PROJECTS = 'all';
 export const PROJECT_STORAGE_KEY = 'documents:selectedProject';

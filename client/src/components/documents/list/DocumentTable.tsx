@@ -4,7 +4,7 @@ Sort changes and selection are reported back to the documents page.
 */
 
 
-import type { Document } from '../../types';
+import type { Document } from '../../../types';
 import {
   Checkbox,
   DataTable,
@@ -14,8 +14,8 @@ import {
   TableSkeletonRows,
   StatusBadge,
   TextAction,
-} from '../ui';
-import type { DocumentSortBy } from './documentFilters';
+} from '../../ui';
+import type { DocumentSortBy } from '../filters/documentFilters';
 
 export interface DocumentTableProps {
   documents: Document[];

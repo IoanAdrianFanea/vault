@@ -28,13 +28,13 @@ import {
   TableSkeletonRows,
   TextAction,
 } from '../components/ui';
-import { BulkActionBar } from '../components/documents/BulkActionBar';
+import { DocumentBulkBar } from '../components/documents/actions/DocumentBulkBar';
 import {
   DocumentDrawer,
   type DrawerDocumentState,
-} from '../components/documents/DocumentDrawer';
-import { DocumentPreviewModal } from '../components/documents/DocumentPreviewModal';
-import { ExportModal } from '../components/documents/ExportModal';
+} from '../components/documents/detail/DocumentDrawer';
+import { DocumentPreviewModal } from '../components/documents/detail/DocumentPreviewModal';
+import { ZipExportModal } from '../components/documents/actions/ZipExportModal';
 import { SearchSnippet } from '../components/search/SearchSnippet.tsx';
 import { toUiDocument } from '../components/documents/documentConvert';
 import { useRangeSelection } from '../hooks/useRangeSelection';
@@ -500,7 +500,7 @@ export default function Search() {
       )}
 
       {!isPhone && selection.selectedIds.size > 0 && (
-        <BulkActionBar
+        <DocumentBulkBar
           selectedCount={selection.selectedIds.size}
           onExport={handleExportSelected}
           onDelete={handleRequestBulkDelete}
@@ -508,7 +508,7 @@ export default function Search() {
         />
       )}
 
-      <ExportModal
+      <ZipExportModal
         isOpen={showExportModal}
         onClose={() => setShowExportModal(false)}
         documentIds={Array.from(selection.selectedIds)}

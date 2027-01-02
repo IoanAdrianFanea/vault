@@ -4,9 +4,9 @@ list when it is there, otherwise fetched on its own.
 */
 
 import { useEffect, useState } from 'react';
-import type { Document } from '../../types';
-import { documentsService } from '../../api/documents';
-import { toUiDocument } from './documentConvert';
+import type { Document } from '../../../types';
+import { documentsService } from '../../../api/documents';
+import { toUiDocument } from '../documentConvert';
 
 export function useDocumentPreview(id: string | undefined, rows: Document[]) {
   const [selectedDocument, setSelectedDocument] = useState<Document | null>(null);

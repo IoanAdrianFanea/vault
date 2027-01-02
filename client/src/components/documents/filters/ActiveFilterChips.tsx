@@ -4,20 +4,20 @@ list, with a clear-all action.
 */
 
 
-import { Chip, TextAction } from '../ui';
+import { Chip, TextAction } from '../../ui';
 import type { FilterChip } from './documentFilters';
 
-export interface DocumentFilterChipsProps {
+export interface ActiveFilterChipsProps {
   chips: FilterChip[];
   onRemove: (key: string) => void;
   onClearAll: () => void;
 }
 
-export function DocumentFilterChips({
+export function ActiveFilterChips({
   chips,
   onRemove,
   onClearAll,
-}: DocumentFilterChipsProps) {
+}: ActiveFilterChipsProps) {
   if (chips.length === 0) {
     return null;
   }
