@@ -12,7 +12,7 @@ import { DocumentsListArea } from './DocumentsListArea';
 import { DocumentsPhoneToolbar } from './DocumentsPhoneToolbar';
 import { TakePhotoBar } from './TakePhotoBar';
 import type { DocumentListState } from './useDocumentList';
-import type { PageAlert } from './usePageAlert';
+import type { PageAlert } from '../../../hooks/usePageAlert';
 
 interface DocumentsPhoneViewProps {
   filters: DocumentFiltersState;

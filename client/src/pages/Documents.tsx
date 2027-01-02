@@ -16,7 +16,7 @@ import { useDocumentFilters } from '../components/documents/filters/useDocumentF
 import { useDocumentList } from '../components/documents/list/useDocumentList';
 import { useDocumentPreview } from '../components/documents/detail/useDocumentPreview';
 import { useDocumentSelection } from '../components/documents/list/useDocumentSelection';
-import { usePageAlert } from '../components/documents/list/usePageAlert';
+import { usePageAlert } from '../hooks/usePageAlert';
 
 export default function Documents() {
   const { id } = useParams<{ id: string }>();

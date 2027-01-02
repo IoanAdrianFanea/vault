@@ -1,11 +1,11 @@
 /*
-The one message shown above the documents list: the result of the last action,
-or a notice passed in by the previous page (for example after an upload).
+The one message shown at the top of a page: the result of the last action, or
+a notice passed in by the previous page (for example after an upload).
 */
 
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { readRouteNotice } from '../../../utils/routeNotice';
+import { readRouteNotice } from '../utils/routeNotice';
 
 export interface PageAlertMessage {
   tone: 'error' | 'warning' | 'success';

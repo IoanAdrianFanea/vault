@@ -7,7 +7,7 @@ the page alert.
 import { useState } from 'react';
 import { documentsService } from '../../../api/documents';
 import { formatCount, formatCountLabel } from '../../../utils/format';
-import type { PageAlert } from '../list/usePageAlert';
+import type { PageAlert } from '../../../hooks/usePageAlert';
 import type { DocumentSelection } from '../list/useDocumentSelection';
 
 export type BulkDelete = ReturnType<typeof useBulkDelete>;

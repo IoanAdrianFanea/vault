@@ -17,7 +17,7 @@ import type { DocumentExport } from '../actions/useDocumentExport';
 import type { DocumentFiltersState } from '../filters/useDocumentFilters';
 import type { DocumentListState } from './useDocumentList';
 import type { DocumentSelection } from './useDocumentSelection';
-import type { PageAlert } from './usePageAlert';
+import type { PageAlert } from '../../../hooks/usePageAlert';
 
 // Retry and Generate register PDF stay hidden until the backend has their
 // endpoints (see the TODO(backend) handlers below).

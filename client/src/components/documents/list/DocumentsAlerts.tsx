@@ -6,7 +6,7 @@ loading status.
 
 import { InlineAlert } from '../../ui';
 import type { DocumentListState } from './useDocumentList';
-import type { PageAlert } from './usePageAlert';
+import type { PageAlert } from '../../../hooks/usePageAlert';
 
 interface DocumentsAlertsProps {
   list: DocumentListState;
